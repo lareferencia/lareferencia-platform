@@ -8,6 +8,8 @@
 
 ### Fixes
 
+- Scheduled dARK staging keeps the same fingerprint across harvester restarts. Changing only the target URL updates the existing ARK once. Previously stored fingerprints may trigger one additional update.
+
 - dARK saves the last reservation or metadata attempt on the existing tracking row. Confirmed results survive a worker rollback. Interrupted reservations reuse the OAI identifier, and an unconfirmed metadata submission requires review before resending.
 
 - dARK advances the confirmed payload hash after successful staging, reconciles every selected ARK across pages, and discards unsaved minter settings when the administrator cancels editing.
