@@ -4,7 +4,7 @@
 
 ### Features
 
-- The dARK admin can evaluate an entire harvested collection with a temporary L1 mapping and inspect preparation failures and optional field coverage before reserving ARKs.
+- The dARK admin can evaluate the latest completed harvest for a network with a temporary L1 mapping. The evaluation reports failure reasons and optional field coverage across all active records, including records without an ARK. It runs in the background without reserving ARKs or saving the mapping. The harvester keeps the ten most recent evaluations in memory. [Management API](docs/HARVESTER_MANAGEMENT_API_V5.md)
 
 - The dARK admin can select an imported L1 transformer. Preview and staging use the same profile and the distribution includes a base template for records whose only bibliographic field is a title.
 
@@ -16,17 +16,19 @@
 
 - The built-in dARK mapping lets the harvester preview and submit records with a title even when authors or a publication year are missing.
 
-- dARK saves the last reservation or metadata attempt on the existing tracking row. Confirmed results survive a worker rollback. Interrupted reservations reuse the OAI identifier, and an unconfirmed metadata submission requires review before resending.
+- The Harvester API reports when a transformer is selected for dARK L1 and protects it from deletion while it is in use.
+
+- dARK saves the last reservation or metadata attempt on the existing tracking row. Confirmed results survive a worker rollback. Interrupted reservations reuse the OAI identifier, and an unconfirmed metadata submission requires review before resending. This change requires no database migration.
 
 - dARK advances the confirmed payload hash after successful staging, reconciles every selected ARK across pages, and discards unsaved minter settings when the administrator cancels editing.
 
 - Scheduled dARK staging retries a signed batch explicitly refused before reservation and defers it during a prolonged authority outage. The same OAI identifiers are used when staging resumes.
 
-- Githelper allows local configuration and generated files during workspace checkout when Git can preserve them. Git reports any files that block the change.
+- Githelper allows local configuration and generated files during workspace checkout when Git can preserve them. Git reports any files that block the change, and tag and lock checkouts protect ignored files from being overwritten.
 
 ### Metadata export
 
-- Metadata tools reads and prepares Gemma classification texts for first-level FORD and ODS 1–17 alongside the existing second-level FORD profile.
+- Metadata Tools can prepare classification datasets for the six first-level FORD areas and for ODS 1–17 when the input supplies those labels. Second-level FORD remains the default. Prediction inherits the training label profile when using `--recipe-from`, and vector exports retain the reference labels.
 
 - FORD annotation profile 1.1 maps 29 reviewed branches of the Peruvian FORD vocabulary to second-level BECyT labels. Original subjects and occurrence provenance are retained, and equivalent codes produce one label. [FORD annotation guide](lareferencia-metadata-tools/docs/EMBEDDING_METADATA.md)
 - XOAI grouped projections accept `authority` and `confidence` before the first `value` and omit groups that contain only those auxiliary fields.
@@ -37,11 +39,17 @@
 
 ### Repository dashboard
 
-- The dashboard ships with dARK identifiers and usage statistics enabled. The dARK report lists identifiers assigned to each repository. Users can filter by state, update date or identifier and download all matching rows as CSV.
+- The dashboard ships with dARK identifiers and usage statistics enabled. The dARK report limits results to the selected repository and displays its configured NAAN, or a message when it is missing. Users can filter by state, update date or identifier and download all matching rows as CSV from the filter panel. [Docker verification](docs/DASHBOARD_DARK_DOCKER.md)
 
 - Opening or closing the harvest comparison preserves dates entered in the history filter until the user applies or resets them.
 - The dashboard's TypeScript record type matches historical validation responses. Rule IDs can be strings or numbers, and metadata, outcomes and occurrence fields can be absent or null.
 - The production build now type-checks the dashboard tests in CI. The history tests cover applying draft dates, resetting them and retrying a failed read. [Review and verification](https://github.com/lareferencia/lareferencia-repository-dashboard/blob/ea9bcbfca418442f37172709201096411d2c6e41/docs/CODE_REVIEW.md#rc6-follow-up)
+
+### Development and documentation
+
+- The platform registers `codex/rc6-pre` as a coordinated branch set for the eight modules with development branches.
+
+- Updated the metadata export and enrichment guides and repository skills to cover FORD classification, reusable training recipes, vector publication in JSONL and SQLite, and per-record label verification. [Metadata export guide](docs/METADATA_EXPORT.md) · [Metadata exchange format](docs/METADATA_EXCHANGE_FORMAT.md)
 
 ## 5.0.0-rc5
 
