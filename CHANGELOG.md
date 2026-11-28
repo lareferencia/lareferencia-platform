@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Features
+
+- The dARK admin can select an imported L1 transformer. Preview and staging use the same profile and the distribution includes a base template for records whose only bibliographic field is a title.
+
 ### Fixes
 
 - dARK saves the last reservation or metadata attempt on the existing tracking row. Confirmed results survive a worker rollback. Interrupted reservations reuse the OAI identifier, and an unconfirmed metadata submission requires review before resending.
