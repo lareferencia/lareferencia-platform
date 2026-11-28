@@ -4,11 +4,15 @@
 
 ### Features
 
+- The dARK admin can evaluate an entire harvested collection with a temporary L1 mapping and inspect preparation failures and optional field coverage before reserving ARKs.
+
 - The dARK admin can select an imported L1 transformer. Preview and staging use the same profile and the distribution includes a base template for records whose only bibliographic field is a title.
 
 ### Fixes
 
 - Scheduled dARK staging keeps the same fingerprint across harvester restarts. Changing only the target URL updates the existing ARK once. Previously stored fingerprints may trigger one additional update.
+
+- The harvester admin uses consistent Spanish, English and Portuguese labels for ARK management, collection evaluation and dARK settings, including status and error messages.
 
 - The built-in dARK mapping lets the harvester preview and submit records with a title even when authors or a publication year are missing.
 
