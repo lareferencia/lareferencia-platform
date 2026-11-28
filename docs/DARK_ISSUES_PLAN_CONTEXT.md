@@ -84,8 +84,8 @@ durable y se implementará solo para el motor legacy.
 La preparación actual carga el XML original, transforma L2, selecciona una URL,
 construye L1 y calcula el hash del payload.
 
-L1 requiere actualmente título, autor y año. El autor se obtiene de `dc.creator`,
-con fallback a `dc.contributor.author`.
+El título es el único campo bibliográfico obligatorio de L1. El mapeo integrado
+toma los autores de `dc.creator` o, en su ausencia, de `dc.contributor.author`.
 
 La prioridad acordada es `DOI > primera URL normal > Handle`. La implementación
 actual sigue ese orden para `https://doi.org/`, pero todavía no reconoce todas las
@@ -148,16 +148,15 @@ acciones habilitadas.
 
 ### Política de metadata y URL
 
-El envío requiere:
+Para enviar un registro se necesitan estos datos.
 
 - `dc.title` no vacío;
-- autor desde `dc.creator` o `dc.contributor.author`;
-- año parseable desde `dc.date.issued`, `dc.date.created` o `dc.date`;
 - URL target válida;
 - L2 transformable y serializable.
 
-La ausencia o invalidez falla solo ese registro. No se inventan valores, no se
-aplican placeholders y no se envía L1 parcial.
+Si falta un dato obligatorio, falla la preparación de ese registro. El mapeo
+integrado incluye los autores disponibles y el primer año que puede extraer de
+`dc.date.issued`, `dc.date.created` o `dc.date`, en ese orden.
 
 La selección de URL es determinista:
 
@@ -489,7 +488,7 @@ del contrato acordado y deben cerrarse antes de considerar completa la issue.
 ### Unidad
 
 - creator y fallback contributor.author;
-- título, autor o año faltante y fecha inválida;
+- rechazo de un título vacío y envío con autores ausentes o sin año extraíble;
 - L2 inválido y tamaños;
 - prioridad DOI, URL normal y Handle;
 - ausencia de URL;
@@ -557,7 +556,7 @@ consulta el comando hasta estado final. No persiste operaciones localmente.
 - El estado remoto decide si el `PUT` crea `DRAFT` o `UPDATE`.
 - `DRAFT` y `UPDATE` requieren reconciliación antes de otro envío.
 - Un error individual no impide procesar los demás registros.
-- L1 exige título, autor y año; la URL sigue `DOI > primera URL normal > Handle`.
+- L1 exige un título con contenido. La URL sigue `DOI > primera URL normal > Handle`.
 - Un `413` nunca omite automáticamente L2.
 - La UI interpreta errores JSON nuevos y errores históricos de texto.
 - El progreso muestra fase y conteos sin prometer historial durable.
