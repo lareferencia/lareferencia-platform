@@ -4,6 +4,8 @@
 
 ### Features
 
+- The **Test this rule** panel in both rule editors guides administrators through two steps. First, choose a repository and harvest, select the first active record or search by exact OAI-PMH identifier, and load its original or published XML. Then use **Validate this XML** to see the draft rule’s result and occurrences, or **Transform this XML** to compare the input and output. Sample-loading errors, rule failures and validation diagnostics follow the selected Spanish, English or Portuguese language.
+
 - The dARK admin can evaluate the latest completed harvest for a network with a temporary L1 mapping. The evaluation reports failure reasons and optional field coverage across all active records, including records without an ARK. It runs in the background without reserving ARKs or saving the mapping. The harvester keeps the ten most recent evaluations in memory. [Management API](docs/HARVESTER_MANAGEMENT_API_V5.md)
 
 - The dARK admin can select an imported L1 transformer. Preview and staging use the same profile and the distribution includes a base template for records whose only bibliographic field is a title.

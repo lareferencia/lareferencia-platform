@@ -267,6 +267,19 @@ El catálogo se obtiene desde:
 
 El último endpoint comprueba una `configuration` sin persistir cambios. Cada entrada contiene nombre, clase, identificador y JSON Schema generado a partir de las implementaciones de regla instaladas. También publica `help` y `uiSchema`: una representación neutral de la ayuda, orden y widgets del formulario legacy, apta para renderizadores JSON Schema modernos como RJSF. No expone la definición específica de Angular Schema Form.
 
+### Probar una regla en un registro cosechado
+
+Los dos editores usan los siguientes endpoints con el rol `ADMIN`.
+
+| Método | Ruta relativa a `/api/v5/rule-samples` | Resultado |
+|---|---|---|
+| GET | `/networks` | Repositorios con cosechas disponibles. |
+| GET | `/networks/{id}/snapshots` | Cosechas del repositorio. |
+| GET | `/snapshots/{id}/record` | Primer registro activo o coincidencia exacta con `identifier`. Con `version=ORIGINAL` o `PUBLISHED`, incluye el XML y su `hash`. |
+| POST | `/snapshots/{id}/preview` | Ejecuta el borrador sobre la versión elegida en memoria. |
+
+Para probar una regla se envían `identifier`, `version` y `hash` de la muestra cargada, junto con `typeId`, `configuration` y, para validadores, `quantifier` y `mandatory`. El validador devuelve `valid` y `occurrences` para esa regla. Cada ocurrencia conserva su `receivedValue`. Los mensajes generados por el motor incluyen además un código opcional `diagnostic` que permite traducirlos. El transformador devuelve `xml`, `xmlChanged` y el `identifier` resultante. Cada ejecución parte del XML almacenado. Si cambió su hash desde la carga, la API devuelve HTTP 409 y el editor permite recargar la muestra.
+
 ### Snapshots, logs y diagnóstico
 
 Los snapshots son solo de lectura: los crea el workflow de cosecha.
