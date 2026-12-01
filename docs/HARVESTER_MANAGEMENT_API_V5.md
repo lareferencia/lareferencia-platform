@@ -38,7 +38,7 @@ la estructura paginada de Spring Data (`content`, `totalElements`, `number`,
 | GET | `/validation/source/{acronym}/{snapshotId}/invalid_occrs/{ruleId}` | Ocurrencias inválidas por regla. |
 | GET | `/validation/source/{acronym}/{snapshotId}/metadata?identifier={idOai}` | XML histórico publicado, en JSON `{"xml":"…"}`. |
 
-Ambas consultas dARK requieren permiso sobre la red y seleccionan por `source_network_id`. Admiten `q` (parte literal del ARK o identificador OAI), `state` (RESERVED, DRAFT, UPDATE, PUBLISHED, TOMBSTONE o ERROR), `from` y `to` (días UTC inclusivos sobre la última actualización, formato YYYY-MM-DD). Listan primero las actualizaciones más recientes y desempatan por ARK. El CSV en UTF-8 usa punto y coma y contiene `ark`, `oai_id`, `state` y `updated_at_utc`.
+Ambas consultas dARK requieren permiso sobre la red y seleccionan por `source_network_id`. Admiten `q` (parte literal del ARK o identificador OAI), `state` (RESERVED, DRAFT, UPDATE, PUBLISHED, TOMBSTONE o ERROR), `from` y `to` (días UTC inclusivos sobre la última actualización, formato YYYY-MM-DD). Listan primero las actualizaciones más recientes y desempatan por ARK. El CSV para consumidores usa UTF-8 sin BOM, coma como separador y la cabecera exacta `oai_identifier,dark`. Cada fila contiene el identificador OAI y el ARK asignado. La descarga incluye todas las coincidencias sin límite de filas.
 
 El resumen, los registros y las frecuencias aceptan los mismos filtros opcionales. `valid_rules` e `invalid_rules` admiten parámetros repetidos. Los criterios se combinan por intersección. `oai_identifier` busca por contenido. Las frecuencias cuentan cada ocurrencia de los registros seleccionados y abarcan todas las páginas. Sin filtros se obtiene el informe global.
 
