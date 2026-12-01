@@ -231,11 +231,15 @@ La eliminación devuelve `202 Accepted`, invoca `NETWORK_DELETE_ACTION` y queda 
 | `/api/v5/validators/{id}/usage` | Expone las redes y relaciones que impiden borrarlo. |
 | `/api/v5/validators/{id}/rules` | Lista o crea reglas de validación. |
 | `/api/v5/validators/{id}/rules/{ruleId}` | Actualiza o elimina una regla. |
+| `/api/v5/validators/{id}/rules/copies` | POST con `{"rules": [...]}`. Crea copias independientes de los borradores sin ID en una transacción. |
+| `/api/v5/validators/{id}/rules/delete` | POST con `{"ruleIds": [...]}`. Elimina la selección en una transacción y exige que todas las reglas pertenezcan al perfil. |
 | `/api/v5/validators/{id}/rules/order` | Reordena las reglas del validador. |
 | `/api/v5/transformers` | Operaciones equivalentes para transformadores, incluido `PATCH /{id}`. |
 | `/api/v5/transformers/{id}/usage` | Expone las redes y relaciones que impiden borrarlo. |
 | `/api/v5/transformers/{id}/rules` | Lista o crea reglas de transformación. |
 | `/api/v5/transformers/{id}/rules/{ruleId}` | Actualiza o elimina una regla. |
+| `/api/v5/transformers/{id}/rules/copies` | POST con `{"rules": [...]}`. Crea copias independientes de los borradores sin ID en una transacción. Las transformaciones se añaden al final en el orden recibido. |
+| `/api/v5/transformers/{id}/rules/delete` | POST con `{"ruleIds": [...]}`. Elimina la selección en una transacción y exige que todas las reglas pertenezcan al perfil. |
 | `/api/v5/transformers/{id}/rules/order` | Recalcula `runOrder` de reglas de transformación. |
 
 No se puede eliminar un validador o transformador que esté vinculado a alguna red; la API responde `409 Conflict`.

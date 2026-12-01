@@ -59,13 +59,13 @@
       "name": "lareferencia-lrharvester-app",
       "path": "lareferencia-lrharvester-app",
       "url": "https://github.com/lareferencia/lareferencia-lrharvester-app",
-      "commit": "9f5cdefb0e9bfdd05c3476f1da1ef4eb89f1ff71"
+      "commit": "4a654b846eba4e8b16613d1b14d7c26147a79af7"
     },
     {
       "name": "lareferencia-lrharvester-admin-web",
       "path": "lareferencia-lrharvester-admin-web",
       "url": "https://github.com/lareferencia/lareferencia-lrharvester-admin-web",
-      "commit": "e8067ea7001132dde9d7f98a710ed8cf63f006d5"
+      "commit": "617f63f52b510a2ddbfdb2b93e36606f49639037"
     },
     {
       "name": "lareferencia-entity-rest",

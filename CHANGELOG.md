@@ -4,6 +4,12 @@
 
 ### Features
 
+- Both rule editors can copy a rule from the icon beside Edit or from the open rule. Administrators can also select individual rows or all rules and copy them to another profile of the same type. The dialog flags unsaved edits and includes them in the copies. Each copy gets its own ID, so editing it leaves the source rule and its draft intact. Copied transformations are appended in the order shown in the source list.
+
+- Administrators can delete selected rules together in either editor. The confirmation lists the affected rules, including new drafts. Canceling keeps the selection, and deleting it preserves edits to other rules. The copy and delete dialogs are available in Spanish, English and Portuguese.
+
+- The management API creates rule copies and deletes selected rules in a single transaction per operation. An invalid draft or a rule ID outside the selected profile rejects the entire batch. [Management API](docs/HARVESTER_MANAGEMENT_API_V5.md)
+
 - The **Test this rule** panel in both rule editors guides administrators through two steps. First, choose a repository and harvest, select the first active record or search by exact OAI-PMH identifier, and load its original or published XML. Then use **Validate this XML** to see the draft rule’s result and occurrences, or **Transform this XML** to compare the input and output. Sample-loading errors, rule failures and validation diagnostics follow the selected Spanish, English or Portuguese language.
 
 - The dARK admin can evaluate the latest completed harvest for a network with a temporary L1 mapping. The evaluation reports failure reasons and optional field coverage across all active records, including records without an ARK. It runs in the background without reserving ARKs or saving the mapping. The harvester keeps the ten most recent evaluations in memory. [Management API](docs/HARVESTER_MANAGEMENT_API_V5.md)
