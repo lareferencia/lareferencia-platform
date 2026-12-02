@@ -43,7 +43,7 @@ setup()      { sandbox::create; }
 @test "wizard start, nothing pending: no Solr question, platform started" {
   wizard "🚀"
   assert_success
-  ! grep -q "Keep the current Solr schema" "${GUM_LOG}"
+  ! grep -q "Keep the Current Solr Schema" "${GUM_LOG}"
   assert_called " up -d --remove-orphans"
 }
 
@@ -51,7 +51,7 @@ setup()      { sandbox::create; }
   with_solr_trie_index
   wizard "🚀" "📌"
   assert_success
-  grep -q "choose: 📌 Keep the current Solr schema for now" "${GUM_LOG}"
+  grep -q "choose: 📌 Keep the Current Solr Schema for Now" "${GUM_LOG}"
   assert_called " up -d --remove-orphans"
   refute_called "solr migrate"
 }
@@ -60,7 +60,7 @@ setup()      { sandbox::create; }
   with_solr_trie_index
   wizard "🚀" "⬆️" "yes"
   assert_success
-  grep -q "choose: ⬆️  Migrate oai after starting" "${GUM_LOG}"
+  grep -q "choose: ⬆️  Migrate oai After Starting" "${GUM_LOG}"
   grep -q "confirm: Empty the index of oai and migrate after starting? → yes" "${GUM_LOG}"
   local up migrate
   up="$(call_line " up -d --remove-orphans")"
@@ -94,21 +94,21 @@ setup()      { sandbox::create; }
   with_solr_trie_index
   wizard "🔄" "📌"
   assert_success
-  grep -q "choose: 📌 Keep the current Solr schema for now" "${GUM_LOG}"
+  grep -q "choose: 📌 Keep the Current Solr Schema for Now" "${GUM_LOG}"
 }
 
 # --- wizard: 🔎 Solr menu ------------------------------------------------------------------
 
 @test "wizard menu: the Solr entry shows the available migration and migrates on request" {
   with_solr_trie_index
-  wizard "🔎" "⬆️" "yes"
+  wizard "🗄️" "🔎" "⬆️" "yes"
   assert_success
-  grep -q "choose: 🔎 Solr \[schema migration available: oai\]" "${GUM_LOG}"
+  grep -q "choose: 🔎 Solr \[Schema Migration Available: oai\]" "${GUM_LOG}"
   assert_called "run --rm --no-deps -T solr migrate"
 }
 
 @test "wizard menu: without pending migrations the Solr screen only offers verify" {
-  wizard "🔎" "🔍"
+  wizard "🗄️" "🔎" "🔍"
   assert_success
   grep -q "choose: 🔎 Solr$" "${GUM_LOG}"
   assert_called "stage-cores.sh --check"

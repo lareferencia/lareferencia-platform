@@ -198,8 +198,8 @@ CRON
 # --- wizard: 💾 System Backup → 🗓️ Daily database dumps only ----------------------------
 
 @test "wizard daily database dumps: shows the option and the current status" {
-  wizard "💾" "🗓" no
-  grep -qF "choose: 🗓️  Daily database dumps only" "${GUM_LOG}"
+  wizard "🗄️" "💾" "🗓" no
+  grep -qF "choose: 🗓️  Daily Database Dumps" "${GUM_LOG}"
   grep -qF "confirm: Enable the daily database dump? → no" "${GUM_LOG}"
   assert_output_contains "Current status: disabled"
   assert_output_contains "Daily database dump is disabled."
@@ -209,7 +209,7 @@ CRON
   docker_sh backup-db --schedule "${DEST}"
   echo "7 3 * * * cd ${SANDBOX_ROOT} && bash .system_backup.sh >> x.log 2>&1" >> "$(crontab_file)"
 
-  wizard "💾" "🗓" no
+  wizard "🗄️" "💾" "🗓" no
   assert_output_contains "Current status: enabled (cron, daily at 03:"
   ! grep -q "db_backup.sh" "$(crontab_file)"
   grep -qF "bash .system_backup.sh" "$(crontab_file)"

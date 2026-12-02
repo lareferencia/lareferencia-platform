@@ -59,19 +59,19 @@ wizard::solr_preflight() {
     "   be installed with an empty index and a reindex."
   local choice
   choice=$(gum choose \
-    "📌 Keep the current Solr schema for now (recommended: no downtime)" \
-    "⬆️  Migrate ${cores} after starting (empty index, then reindex)" \
+    "📌 Keep the Current Solr Schema for Now (recommended: no downtime)" \
+    "⬆️  Migrate ${cores} After Starting (empty index then reindex)" \
     "❌ Cancel") || return 1
 
   case "${choice}" in
     "📌"*)
-      gum style --foreground 114 "📌 Keeping the current schema. Migrate later from the menu: 🔎 Solr."
+      gum style --foreground 114 "📌 Keeping the current schema. Migrate later from: 🗄️ Data & Databases › 🔎 Solr."
       sleep 1.5
       return 0
       ;;
     "⬆️"*)
       _wizard::solr_explain_migration "${cores}"
-      if gum confirm "Empty the index of ${cores} and migrate after starting?"; then
+      if gum confirm --default=false "Empty the index of ${cores} and migrate after starting?"; then
         WIZARD_SOLR_MIGRATE=true
       else
         gum style --foreground 114 "📌 Keeping the current schema."
@@ -97,10 +97,10 @@ wizard::solr_after_start() {
 
 wizard::solr_menu_label() {
   local cores
-  solr::is_local || { echo "🔎 Solr [external]"; return 0; }
+  solr::is_local || { echo "🔎 Solr [External]"; return 0; }
   cores="$(solr::pending_cores)"
   if [ -n "${cores}" ]; then
-    echo "🔎 Solr [schema migration available: ${cores}]"
+    echo "🔎 Solr [Schema Migration Available: ${cores}]"
   else
     echo "🔎 Solr"
   fi
@@ -116,8 +116,8 @@ wizard::solr_screen() {
 
     local cores options=()
     cores="$(solr::pending_cores)"
-    [ -n "${cores}" ] && options+=("⬆️  Migrate ${cores} now (empty index, then reindex)")
-    options+=("🔍 Verify (modules == staging == installed)")
+    [ -n "${cores}" ] && options+=("⬆️  Migrate ${cores} Now (empty index then reindex)")
+    options+=("🔍 Verify Schemas (modules == staging == installed)")
     options+=("🔙 Back")
 
     local choice
@@ -125,7 +125,7 @@ wizard::solr_screen() {
     case "${choice}" in
       "⬆️"*)
         _wizard::solr_explain_migration "${cores}"
-        if gum confirm "Empty the index of ${cores} and migrate now?"; then
+        if gum confirm --default=false "Empty the index of ${cores} and migrate now?"; then
           if wizard::run_command "Solr Schema Migration" solr migrate; then
             _wizard::solr_reindex_hint
           fi

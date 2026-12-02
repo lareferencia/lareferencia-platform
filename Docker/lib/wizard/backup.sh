@@ -195,9 +195,9 @@ _backup_view::full_plan() {
 
 # --- Screen ------------------------------------------------------------------------------
 
-WIZARD_BACKUP_DB_OPTION="🗄️  Database dump only (PostgreSQL + VuFind, now)"
-WIZARD_BACKUP_DB_SCHEDULE_OPTION="🗓️  Daily database dumps only (schedule PostgreSQL + VuFind)"
-WIZARD_BACKUP_FULL_OPTION="📦 Full backup plan (sources, configs, volumes, dumps + daily schedule)"
+WIZARD_BACKUP_DB_OPTION="🗄️  Database Dump Now (PostgreSQL + VuFind)"
+WIZARD_BACKUP_DB_SCHEDULE_OPTION="🗓️  Daily Database Dumps (PostgreSQL + VuFind schedule)"
+WIZARD_BACKUP_FULL_OPTION="📦 Full Backup Plan (sources + configs + volumes + dumps + daily schedule)"
 
 wizard::backup_screen() {
   ui::clear_screen

@@ -9,7 +9,7 @@ WIZARD_BACK_OPTION="🔙 Back"
 wizard::shell_screen() {
   while true; do
     ui::clear_screen
-    ui::banner "💻 ENTER CONTAINER SHELL" "Select a running service or access the interactive platform shell"
+    ui::banner "💻 Open Container Shell" "Select a running service or the interactive platform shell"
 
     local options=("${WIZARD_LRSHELL_OPTION}") svc
     while IFS= read -r svc; do
@@ -17,11 +17,8 @@ wizard::shell_screen() {
     done <<< "$(compose::running_services)"
     options+=("${WIZARD_BACK_OPTION}")
 
-    echo "⚡ AVAILABLE SHELLS:"
-    echo
-
     local choice
-    choice=$(gum choose "${options[@]}") || true
+    choice=$(gum choose --header="⚡ Available Shells" "${options[@]}") || true
 
     case "${choice}" in
       "${WIZARD_BACK_OPTION}"|"")
