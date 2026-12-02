@@ -300,6 +300,14 @@ Ejemplo de cuerpo para `POST /api/v5/validators/{id}/rules`. Este perfil XOAI id
 
 El prefijo predefinido `xoai` corresponde a `http://www.lyncode.com/xoai` y funciona también cuando el XML declara ese espacio de nombres como predeterminado. Para otro vocabulario se puede añadir a `configuration` un mapa como `"namespaces": {"mods": "http://www.loc.gov/mods/v3"}` y usar ese prefijo en ambas expresiones. Una expresión inválida o un resultado del tipo equivocado produce HTTP 422 al probar o guardar el borrador. El cuerpo del error identifica `field` y `code`.
 
+#### Selectores de ocurrencias XPath
+
+Los tipos nuevos son `validator--content-length-validator-rule-xpath`, `validator--regex-content-validator-rule-xpath`, `transformer--remove-duplicate-occurrences-rule-xpath` y `transformer--remove-empty-occurrences-rule-xpath`. La API sigue aceptando los identificadores anteriores terminados en `-v5` y los nombres de clase terminados en `RuleV5` en los perfiles guardados o exportados. El selector se guarda en `configuration.expression` y los prefijos personalizados en `configuration.namespaces`. Los validadores admiten los mismos límites de longitud o patrón y cuantificadores que sus equivalentes de campo.
+
+Con `validator--controlled-value-validator-rule-xpath`, indicá los términos admitidos en `configuration.controlledValues`. Cada valor seleccionado se compara de forma exacta y el cuantificador determina el resultado. Con `transformer--remove-all-but-first-occurrences-rule-xpath`, se conserva el primer valor de toda la selección en orden documental y se eliminan los siguientes. Ambas reglas omiten los elementos sin contenido, igual que sus equivalentes de campo XOAI.
+
+En **Selector de ocurrencias (XPath)** se puede escribir una expresión o usar **Generar XPath desde campo XOAI**, por ejemplo con `dc.title.*`. Cada vez que el campo XOAI es válido, el selector muestra automáticamente el XPath generado. Podés editarlo directamente antes de probar la regla. Seleccioná elementos de valor sin elementos hijos. **Ver coincidencias** muestra el total de elementos seleccionados, incluidos los vacíos, y hasta diez valores de muestra. La limpieza de vacías considera también los elementos que contienen únicamente espacios. La deduplicación conserva la primera aparición de cada valor en orden documental.
+
 ### Probar una regla en un registro cosechado
 
 Los dos editores usan los siguientes endpoints con el rol `ADMIN`.
@@ -310,6 +318,7 @@ Los dos editores usan los siguientes endpoints con el rol `ADMIN`.
 | GET | `/networks/{id}/snapshots` | Cosechas del repositorio. |
 | GET | `/snapshots/{id}/record` | Primer registro activo o coincidencia exacta con `identifier`. Con `version=ORIGINAL` o `PUBLISHED`, incluye el XML y su `hash`. |
 | POST | `/snapshots/{id}/preview` | Ejecuta el borrador sobre la versión elegida en memoria. |
+| POST | `/snapshots/{id}/preview-selection` | Recibe `identifier`, `version`, `hash`, `expression` y el mapa opcional `namespaces`. Devuelve `count` y `sample` sobre el XML cargado. |
 | POST | `/snapshots/{id}/preview-condition` | Evalúa únicamente la condición XPath de aplicabilidad sobre la versión cargada. Devuelve `{"applies": true}` o `{"applies": false}`. |
 
 Para probar una regla se envían `identifier`, `version` y `hash` de la muestra cargada, junto con `typeId`, `configuration` y, para validadores, `quantifier` y `mandatory`. El validador devuelve `applicable`, `valid` y `occurrences` para esa regla. Cada ocurrencia conserva su `receivedValue`. Los mensajes generados por el motor incluyen además un código opcional `diagnostic` que permite traducirlos. El transformador devuelve `xml`, `xmlChanged` y el `identifier` resultante. Cada ejecución parte del XML almacenado. Si cambió su hash desde la carga, la API devuelve HTTP 409 y el editor permite recargar la muestra.

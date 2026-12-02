@@ -4,6 +4,12 @@
 
 ### Features
 
+- Both rule editors now offer a searchable catalog in Spanish, English and Portuguese. Administrators can filter by task and read each rule’s purpose, usage example and parameters before adding it or changing a draft’s type.
+
+- Six new rules select occurrences with XPath. The three validators check value length, regular-expression format and membership in a controlled vocabulary. The three transformers remove duplicate values, remove empty occurrences and keep the first selected value in document order. Existing XOAI rules remain available. Profiles and exports using the former V5 names for the length, regex, duplicate and empty rules still load.
+
+- Entering a valid XOAI field updates the editable XPath as you type. Both editors show the match count and sample values on the original or published XML before saving. The optional custom XPath prefixes section opens automatically for rules with configured prefixes. [Management API](docs/HARVESTER_MANAGEMENT_API_V5.md#selectores-de-ocurrencias-xpath)
+
 - Validation profiles can use XPath 1.0 to check a boolean condition or count selected XML nodes. The editor lets administrators choose what must match and which records the rule applies to, with a corresponding XOAI example. For a rule requiring an author or editor for books, administrators can test the book condition alone on the loaded XML before writing the author or editor check or saving the draft. Testing the full draft on original or published XML shows the condition result and, for node selections, the expected count, actual count and sample values. Both the harvester admin and the repository dashboard show skipped rules as **Not applicable**. These rules contribute to neither the pass nor the failure count. [Management API](docs/HARVESTER_MANAGEMENT_API_V5.md#regla-de-validación-xpath)
 
 - Both rule editors can copy a rule from the icon beside Edit or from the open rule. Administrators can also select individual rows or all rules and copy them to another profile of the same type. The dialog flags unsaved edits and includes them in the copies. Each copy gets its own ID, so editing it leaves the source rule and its draft intact. Copied transformations are appended in the order shown in the source list.
