@@ -4,6 +4,8 @@
 
 ### Features
 
+- Validation profiles can use XPath 1.0 to check a boolean condition or count selected XML nodes. The editor lets administrators choose what must match and which records the rule applies to, with a corresponding XOAI example. For a rule requiring an author or editor for books, administrators can test the book condition alone on the loaded XML before writing the author or editor check or saving the draft. Testing the full draft on original or published XML shows the condition result and, for node selections, the expected count, actual count and sample values. Both the harvester admin and the repository dashboard show skipped rules as **Not applicable**. These rules contribute to neither the pass nor the failure count. [Management API](docs/HARVESTER_MANAGEMENT_API_V5.md#regla-de-validación-xpath)
+
 - Both rule editors can copy a rule from the icon beside Edit or from the open rule. Administrators can also select individual rows or all rules and copy them to another profile of the same type. The dialog flags unsaved edits and includes them in the copies. Each copy gets its own ID, so editing it leaves the source rule and its draft intact. Copied transformations are appended in the order shown in the source list.
 
 - Administrators can delete selected rules together in either editor. The confirmation lists the affected rules, including new drafts. Canceling keeps the selection, and deleting it preserves edits to other rules. The copy and delete dialogs are available in Spanish, English and Portuguese.
@@ -17,6 +19,8 @@
 - The dARK admin can select an imported L1 transformer. Preview and staging use the same profile and the distribution includes a base template for records whose only bibliographic field is a title.
 
 ### Fixes
+
+- Swagger UI can load the Harvester v5 OpenAPI specification again. The condition preview documents its required inputs and the JSON response that indicates whether a rule applies to the selected record. In Docker development, Swagger’s **Try it out** uses the gateway’s published port.
 
 - Scheduled dARK staging keeps the same fingerprint across harvester restarts. Changing only the target URL updates the existing ARK once. Previously stored fingerprints may trigger one additional update.
 

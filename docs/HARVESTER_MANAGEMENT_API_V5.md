@@ -271,6 +271,35 @@ El catálogo se obtiene desde:
 
 El último endpoint comprueba una `configuration` sin persistir cambios. Cada entrada contiene nombre, clase, identificador y JSON Schema generado a partir de las implementaciones de regla instaladas. También publica `help` y `uiSchema`: una representación neutral de la ayuda, orden y widgets del formulario legacy, apta para renderizadores JSON Schema modernos como RJSF. No expone la definición específica de Angular Schema Form.
 
+#### Regla de validación XPath
+
+`validator--xpath-validator-rule` evalúa XPath 1.0 sobre el documento XML de metadatos. La condición opcional `applyWhen` debe devolver un booleano. Si se omite, la regla se aplica a todos los registros. Si da falso, el resultado es **No aplica** y se omite la expresión principal, incluso para una regla obligatoria.
+
+| `configuration.mode` | `configuration.expression` | Criterio de cumplimiento |
+|---|---|---|
+| `BOOLEAN` (predeterminado) | Una expresión booleana, por ejemplo `boolean(//xoai:field[@name='value'])`. | La expresión da verdadero. |
+| `NODE_COUNT` | Una selección de nodos. | El número de nodos cumple el `quantifier` de la regla. Se admite `ONE_ONLY` (uno), `ONE_OR_MORE` (al menos uno) o `ZERO_ONLY` (ninguno). |
+
+En el editor, **Qué debe cumplirse** permite exigir al menos una coincidencia, exactamente una, ninguna o que una expresión sea verdadera. Según la opción, **Qué nodos buscar** o **Condición que debe cumplirse** muestra un ejemplo XPath para XOAI. En **A qué registros se aplica** se puede elegir entre todos los registros y solo los que cumplan la condición `applyWhen`. Al probar un recuento, el panel muestra cuántas coincidencias encontró y cuántas exigía la regla.
+
+Ejemplo de cuerpo para `POST /api/v5/validators/{id}/rules`. Este perfil XOAI identifica los libros mediante el valor `info:eu-repo/semantics/book` en `dc.type`, los autores mediante `dc.creator` y los editores mediante `dc.contributor.editor`. La unión `|` reúne los valores de autor y editor, y el predicado `normalize-space(.) != ''` descarta los vacíos. Basta con que quede un valor en cualquiera de los dos campos.
+
+```json
+{
+  "typeId": "validator--xpath-validator-rule",
+  "name": "Los libros deben tener autor o editor",
+  "mandatory": true,
+  "quantifier": "ONE_OR_MORE",
+  "configuration": {
+    "applyWhen": "boolean(/xoai:metadata/xoai:element[@name='dc']/xoai:element[@name='type']//xoai:field[@name='value' and normalize-space(.)='info:eu-repo/semantics/book'])",
+    "mode": "NODE_COUNT",
+    "expression": "/xoai:metadata/xoai:element[@name='dc']/xoai:element[@name='creator']//xoai:field[@name='value' and normalize-space(.) != ''] | /xoai:metadata/xoai:element[@name='dc']/xoai:element[@name='contributor']/xoai:element[@name='editor']//xoai:field[@name='value' and normalize-space(.) != '']"
+  }
+}
+```
+
+El prefijo predefinido `xoai` corresponde a `http://www.lyncode.com/xoai` y funciona también cuando el XML declara ese espacio de nombres como predeterminado. Para otro vocabulario se puede añadir a `configuration` un mapa como `"namespaces": {"mods": "http://www.loc.gov/mods/v3"}` y usar ese prefijo en ambas expresiones. Una expresión inválida o un resultado del tipo equivocado produce HTTP 422 al probar o guardar el borrador. El cuerpo del error identifica `field` y `code`.
+
 ### Probar una regla en un registro cosechado
 
 Los dos editores usan los siguientes endpoints con el rol `ADMIN`.
@@ -281,8 +310,41 @@ Los dos editores usan los siguientes endpoints con el rol `ADMIN`.
 | GET | `/networks/{id}/snapshots` | Cosechas del repositorio. |
 | GET | `/snapshots/{id}/record` | Primer registro activo o coincidencia exacta con `identifier`. Con `version=ORIGINAL` o `PUBLISHED`, incluye el XML y su `hash`. |
 | POST | `/snapshots/{id}/preview` | Ejecuta el borrador sobre la versión elegida en memoria. |
+| POST | `/snapshots/{id}/preview-condition` | Evalúa únicamente la condición XPath de aplicabilidad sobre la versión cargada. Devuelve `{"applies": true}` o `{"applies": false}`. |
 
-Para probar una regla se envían `identifier`, `version` y `hash` de la muestra cargada, junto con `typeId`, `configuration` y, para validadores, `quantifier` y `mandatory`. El validador devuelve `valid` y `occurrences` para esa regla. Cada ocurrencia conserva su `receivedValue`. Los mensajes generados por el motor incluyen además un código opcional `diagnostic` que permite traducirlos. El transformador devuelve `xml`, `xmlChanged` y el `identifier` resultante. Cada ejecución parte del XML almacenado. Si cambió su hash desde la carga, la API devuelve HTTP 409 y el editor permite recargar la muestra.
+Para probar una regla se envían `identifier`, `version` y `hash` de la muestra cargada, junto con `typeId`, `configuration` y, para validadores, `quantifier` y `mandatory`. El validador devuelve `applicable`, `valid` y `occurrences` para esa regla. Cada ocurrencia conserva su `receivedValue`. Los mensajes generados por el motor incluyen además un código opcional `diagnostic` que permite traducirlos. El transformador devuelve `xml`, `xmlChanged` y el `identifier` resultante. Cada ejecución parte del XML almacenado. Si cambió su hash desde la carga, la API devuelve HTTP 409 y el editor permite recargar la muestra.
+
+La respuesta XPath añade `xpath.condition` (nulo si se omitió `applyWhen`) y el resultado del modo elegido, `xpath.booleanValue` o `xpath.nodeCount`. En modo `NODE_COUNT`, `xpath.sample` muestra hasta diez valores seleccionados. Por ejemplo, al probar la regla anterior con un libro que tiene una editora, la respuesta es la siguiente.
+
+```json
+{
+  "valid": true,
+  "applicable": true,
+  "occurrences": [],
+  "xpath": {"condition": true, "booleanValue": null, "nodeCount": 1, "sample": ["Ana Costa"]}
+}
+```
+
+En un libro sin autor ni editor, `applicable` sigue siendo verdadero, `valid` es falso y `nodeCount` vale cero. En otro tipo de registro, `applicable` es falso, la condición da falso, ambos campos de resultado son nulos y la muestra está vacía. Los clientes deben leer primero `applicable` para mostrar **No aplica**. En ese caso, `valid` conserva el valor neutro `true` por compatibilidad.
+
+#### Probar solo la condición
+
+En el editor de validadores, **Probar solo la condición** permite saber si el registro seleccionado entra en el alcance de una regla XPath. Se puede usar con el borrador sin guardar y la expresión principal aún vacía. `POST /api/v5/rule-samples/snapshots/{id}/preview-condition` recibe `identifier`, `version` y `hash` de la muestra cargada, el XPath booleano `applyWhen` y, opcionalmente, el mapa `namespaces`. Solo se evalúa `applyWhen`. Un resultado verdadero indica que corresponde evaluar la regla completa.
+
+Este cuerpo prueba la condición de libros con el XML original del registro `3331` del snapshot 6 de AREANDINA.
+
+```json
+{
+  "identifier": "oai:digitk.areandina.edu.co:areandina/3331",
+  "version": "ORIGINAL",
+  "hash": "CB821531DCF960FA",
+  "applyWhen": "boolean(/xoai:metadata/xoai:element[@name='dc']/xoai:element[@name='type']//xoai:field[@name='value' and normalize-space(.)='info:eu-repo/semantics/book'])"
+}
+```
+
+La respuesta es `{"applies": true}`. Para obtener el resultado de la comprobación de autor o editor, se usa **Validar este XML**. Si se carga el registro `oai:digitk.areandina.edu.co:areandina/1000` del mismo snapshot, con hash original `48B461B29669DD2D`, la condición de libros devuelve `{"applies": false}`.
+
+Si falta `applyWhen` o contiene solo espacios, el endpoint devuelve HTTP 422 con el código `XPATH_CONDITION_REQUIRED`. Un XPath inválido o de tipo incorrecto también devuelve HTTP 422. Si el hash de la muestra cambió, el endpoint devuelve HTTP 409 y se debe volver a cargar el XML.
 
 ### Snapshots, logs y diagnóstico
 
@@ -320,6 +382,8 @@ Las reglas del resumen corresponden al snapshot consultado. El campo nullable
 las nuevas validaciones. Un valor nulo identifica evidencia histórica insuficiente.
 Los antiguos snapshots sin definición archivada pueden devolver una etiqueta
 numérica y metadatos de regla nulos. [Semántica y pruebas históricas](DASHBOARD_ETAPA_2_EVIDENCIAS.md).
+
+El diagnóstico de cada registro incluye las reglas con resultado **No aplica** en `notApplicableRuleIds` (API de administración) o `notApplicableRulesID` (API del dashboard). Una regla omitida deja intacta la validez del registro. Se excluye de los recuentos de cumplimiento e incumplimiento por regla, de los filtros `RULE_VALID` y `RULE_INVALID` para esa regla y de las ocurrencias.
 
 ### Identidad y perfiles de atributos
 
