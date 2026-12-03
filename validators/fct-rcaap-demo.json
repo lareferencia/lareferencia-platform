@@ -1,0 +1,137 @@
+{
+  "format": "lareferencia-harvester-configuration",
+  "version": 1,
+  "kind": "validator",
+  "exportedAt": "2026-12-03T16:52:13.009077+00:00",
+  "configuration": {
+    "name": "FCT/RCAAP · Demonstração de validação de metadados",
+    "description": "Perfil de demonstração em português para XML XOAI. Exemplos da colheita 6 de AREANDINA: /3331 (livro), /3522 (tipo doctoralThesis) e /3346 (licenciatura). Os limites e vocabulários são ilustrativos.",
+    "rules": [
+      {
+        "typeId": "validator--content-length-validator-rule-xpath",
+        "className": "org.lareferencia.core.worker.validation.validator.ContentLengthValidatorRuleXPath",
+        "name": "Extensão do título principal",
+        "description": "O título principal deve ter entre 5 e 250 caracteres. A seleção de dc.title.none permite ver o valor avaliado mesmo quando o registo também tem um subtítulo.",
+        "mandatory": true,
+        "quantifier": "ONE_OR_MORE",
+        "configuration": {
+          "expression": "/xoai:metadata/xoai:element[@name='dc']/xoai:element[@name='title']/xoai:element[@name='none']//xoai:field[@name='value']",
+          "minLength": 5,
+          "maxLength": 250
+        }
+      },
+      {
+        "typeId": "validator--xpath-validator-rule",
+        "className": "org.lareferencia.core.worker.validation.validator.XPathValidatorRule",
+        "name": "Livros com autor ou editor",
+        "description": "Para livros identificados pelo tipo OpenAIRE, basta um autor ou editor com nome. Em AREANDINA/3331, os editores satisfazem a regra.",
+        "mandatory": true,
+        "quantifier": "ONE_OR_MORE",
+        "configuration": {
+          "mode": "NODE_COUNT",
+          "expression": "/xoai:metadata/xoai:element[@name='dc']/xoai:element[@name='contributor']/xoai:element[@name='author' or @name='editor']//xoai:field[@name='value'][normalize-space(.) != ''] | /xoai:metadata/xoai:element[@name='dc']/xoai:element[@name='creator']//xoai:field[@name='value'][normalize-space(.) != '']",
+          "applyWhen": "boolean(/xoai:metadata/xoai:element[@name='dc']/xoai:element[@name='type']//xoai:field[@name='value'][normalize-space(.)='info:eu-repo/semantics/book'])"
+        }
+      },
+      {
+        "typeId": "validator--regex-content-validator-rule-xpath",
+        "className": "org.lareferencia.core.worker.validation.validator.RegexContentValidatorRuleXPath",
+        "name": "Formato da data bibliográfica",
+        "description": "Verifica se pelo menos uma data de publicação ou criação tem a forma AAAA ou AAAA-MM-DD. A expressão verifica o formato textual.",
+        "mandatory": true,
+        "quantifier": "ONE_OR_MORE",
+        "configuration": {
+          "expression": "/xoai:metadata/xoai:element[@name='dc']/xoai:element[@name='date']/xoai:element[@name='issued' or @name='created']//xoai:field[@name='value']",
+          "regexString": "[0-9]{4}(-[0-9]{2}-[0-9]{2})?"
+        }
+      },
+      {
+        "typeId": "validator--controlled-value-validator-rule-xpath",
+        "className": "org.lareferencia.core.worker.validation.validator.ControlledValueValidatorRuleXPath",
+        "name": "Idioma no vocabulário de demonstração",
+        "description": "Compara cada código de dc.language.iso com a lista ilustrativa pt, es e en. Uma divergência gera um aviso e permite demonstrar a edição do vocabulário.",
+        "mandatory": false,
+        "quantifier": "ALL",
+        "configuration": {
+          "expression": "/xoai:metadata/xoai:element[@name='dc']/xoai:element[@name='language']/xoai:element[@name='iso']//xoai:field[@name='value']",
+          "controlledValues": [
+            "pt",
+            "es",
+            "en"
+          ]
+        }
+      },
+      {
+        "typeId": "validator--xpath-validator-rule",
+        "className": "org.lareferencia.core.worker.validation.validator.XPathValidatorRule",
+        "name": "Um URI HTTP ou HTTPS",
+        "description": "Conta os valores de dc.identifier.uri que começam por http:// ou https://. Nesta demonstração espera-se exatamente um.",
+        "mandatory": true,
+        "quantifier": "ONE_ONLY",
+        "configuration": {
+          "mode": "NODE_COUNT",
+          "expression": "/xoai:metadata/xoai:element[@name='dc']/xoai:element[@name='identifier']/xoai:element[@name='uri']//xoai:field[@name='value'][starts-with(normalize-space(.), 'http://') or starts-with(normalize-space(.), 'https://')]"
+        }
+      },
+      {
+        "typeId": "validator--xpath-validator-rule",
+        "className": "org.lareferencia.core.worker.validation.validator.XPathValidatorRule",
+        "name": "Orientador em teses de mestrado ou doutoramento",
+        "description": "Exemplo de regra condicional: exige orientador para masterThesis ou doctoralThesis. Uma licenciatura continua no perfil e esta regra fica como não aplicável.",
+        "mandatory": true,
+        "quantifier": "ONE_OR_MORE",
+        "configuration": {
+          "mode": "NODE_COUNT",
+          "expression": "/xoai:metadata/xoai:element[@name='dc']/xoai:element[@name='contributor']/xoai:element[@name='advisor' or @name='supervisor']//xoai:field[@name='value'][normalize-space(.) != '']",
+          "applyWhen": "boolean(/xoai:metadata/xoai:element[@name='dc']/xoai:element[@name='type']//xoai:field[@name='value'][normalize-space(.)='info:eu-repo/semantics/masterThesis' or normalize-space(.)='info:eu-repo/semantics/doctoralThesis'])"
+        }
+      },
+      {
+        "typeId": "validator--xpath-validator-rule",
+        "className": "org.lareferencia.core.worker.validation.validator.XPathValidatorRule",
+        "name": "Idioma do título e idioma declarado",
+        "description": "Quando ambos os campos existem, pelo menos um código do título principal deve coincidir exatamente com um valor de dc.language.iso. Em /3522 ambos contêm spa; em /3331, es_ES e es são distintos.",
+        "mandatory": false,
+        "quantifier": "ONE_OR_MORE",
+        "configuration": {
+          "mode": "BOOLEAN",
+          "applyWhen": "boolean(/xoai:metadata/xoai:element[@name='dc']/xoai:element[@name='title']/xoai:element[@name='none']/xoai:field[@name='language'][normalize-space(.) != '']) and boolean(/xoai:metadata/xoai:element[@name='dc']/xoai:element[@name='language']/xoai:element[@name='iso']/xoai:field[@name='value'][normalize-space(.) != ''])",
+          "expression": "/xoai:metadata/xoai:element[@name='dc']/xoai:element[@name='title']/xoai:element[@name='none']/xoai:field[@name='language'][normalize-space(.) != ''] = /xoai:metadata/xoai:element[@name='dc']/xoai:element[@name='language']/xoai:element[@name='iso']/xoai:field[@name='value'][normalize-space(.) != '']"
+        }
+      },
+      {
+        "typeId": "validator--field-expression-validator-rule",
+        "className": "org.lareferencia.core.worker.validation.validator.FieldExpressionValidatorRule",
+        "name": "Título com autor ou editor",
+        "description": "Exige um título principal e pelo menos um autor ou editor em dc.contributor. Abra «Como foi avaliada» no livro /3331 para ver os três editores e o ramo do autor sem valores.",
+        "mandatory": false,
+        "quantifier": "ONE_OR_MORE",
+        "configuration": {
+          "expression": "dc.title.none=%'.+' AND (dc.contributor.author=%'.+' OR dc.contributor.editor=%'.+')"
+        }
+      },
+      {
+        "typeId": "validator--field-expression-validator-rule",
+        "className": "org.lareferencia.core.worker.validation.validator.FieldExpressionValidatorRule",
+        "name": "Data de fim de embargo",
+        "description": "Um registo cumpre se não declarar o valor de embargo ou se uma data contiver o fim do embargo no formato indicado. Compare /1000 com /3526 e observe o efeito de NOT sobre a comparação de direitos.",
+        "mandatory": false,
+        "quantifier": "ONE_OR_MORE",
+        "configuration": {
+          "expression": "NOT (dc.rights.*=='info:eu-repo/semantics/embargoedAccess') OR dc.date.*=%'info:eu-repo/date/embargoEnd/\\d{4}-\\d{2}-\\d{2}'"
+        }
+      },
+      {
+        "typeId": "validator--field-expression-validator-rule",
+        "className": "org.lareferencia.core.worker.validation.validator.FieldExpressionValidatorRule",
+        "name": "Título principal sem marcadores provisórios",
+        "description": "Procura títulos como «Sem título», «Sin título» ou «Untitled», ignorando maiúsculas e espaços nas extremidades. Com o critério «Exatamente zero», a ausência de correspondências satisfaz a regra. A existência de título é avaliada separadamente.",
+        "mandatory": false,
+        "quantifier": "ZERO_ONLY",
+        "configuration": {
+          "expression": "dc.title.none=%'(?iu)\\s*(sem título|sin título|untitled)\\s*'"
+        }
+      }
+    ]
+  }
+}

@@ -4,6 +4,12 @@
 
 ### Features
 
+- The validation and transformation rule pickers display searchable configuration guidance and worked examples from each rule’s annotations in Spanish, English and European Portuguese across 13 validators and 26 transformers.
+
+- The FCT/RCAAP demo includes importable [validation](validators/fct-rcaap-demo.json) and [transformation](transformers/fct-rcaap-demo.json) profiles with Portuguese walkthroughs for [validation](validators/fct-rcaap-demo.md) and [transformation](transformers/fct-rcaap-demo.md) on harvested AREANDINA records.
+
+- In validator previews, **How it was evaluated** shows the values and match count for each XOAI comparison, grouped under the boolean operators that determined the verdict. The additional detail is collected only for the preview.
+
 - Both rule editors use the capabilities and localized catalog guidance published by the core. Annotated extensions can expose XPath occurrence selection, applicability testing and per-value results without registering rule IDs in the admin application. A test-only title-prefix validator checks discovery, localized guidance and validation of an unsaved draft.
 
 - Transformation previews show the ordered values of each changed field before and after the rule, including duplicate and empty occurrences. Identifier changes also show the old and new OAI-PMH identifiers. **View differences** opens a single-column XML diff with additions (+), removals (−) and up to three lines of context on each side. The comparison ignores serialization formatting and preserves whitespace inside values. The diff and both full XML documents start collapsed. The panel is available in Spanish, English and Portuguese.
@@ -31,6 +37,8 @@
 - The dARK admin can select an imported L1 transformer. Preview and staging use the same profile and the distribution includes a base template for records whose only bibliographic field is a title.
 
 ### Fixes
+
+- Field-expression validation now checks the full boolean expression and every regular expression when previewing or saving a draft. The editor identifies the offending fragment and its position in Spanish, English and Portuguese.
 
 - Validator previews show one record verdict. For field-content rules, the panel explains whether the selected quantifier permits an absent field and lists the evaluated values with their individual results and valid count. The evaluated XML opens on demand.
 

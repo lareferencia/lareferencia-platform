@@ -1,0 +1,42 @@
+{
+  "format": "lareferencia-harvester-configuration",
+  "version": 1,
+  "kind": "transformer",
+  "exportedAt": "2026-12-03T08:23:31.404805+00:00",
+  "configuration": {
+    "name": "FCT/RCAAP · Demonstração de transformação de metadados",
+    "description": "Perfil de demonstração para a recolha 6 de AREANDINA. Limpa o Handle vazio, elimina assuntos ARMARC repetidos e conserva a primeira data de disponibilidade. Registos de exemplo: /1000 e /3943.",
+    "rules": [
+      {
+        "typeId": "transformer--remove-empty-occurrences-rule-xpath",
+        "className": "org.lareferencia.core.worker.validation.transformer.RemoveEmptyOccurrencesRuleXPath",
+        "name": "Remover o Handle vazio",
+        "description": "Remove o campo handle de others quando está vazio ou contém apenas espaços. O identificador OAI-PMH mantém-se.",
+        "runOrder": 0,
+        "configuration": {
+          "expression": "/xoai:metadata/xoai:element[@name='others']/xoai:field[@name='handle']"
+        }
+      },
+      {
+        "typeId": "transformer--remove-duplicate-occurrences-rule-xpath",
+        "className": "org.lareferencia.core.worker.validation.transformer.RemoveDuplicateOccurrencesRuleXPath",
+        "name": "Eliminar assuntos ARMARC repetidos",
+        "description": "Compara os valores de dc.subject.armarc e conserva a primeira ocorrência de cada termo, pela ordem do XML.",
+        "runOrder": 1,
+        "configuration": {
+          "expression": "/xoai:metadata/xoai:element[@name='dc']/xoai:element[@name='subject']/xoai:element[@name='armarc']/xoai:field[@name='value']"
+        }
+      },
+      {
+        "typeId": "transformer--remove-all-but-first-occurrences-rule-xpath",
+        "className": "org.lareferencia.core.worker.validation.transformer.RemoveAllButFirstOccurrencesRuleXPath",
+        "name": "Conservar a primeira data de disponibilidade",
+        "description": "Em dc.date.available, conserva o primeiro valor pela ordem do XML. As datas de entrada e de publicação mantêm-se.",
+        "runOrder": 2,
+        "configuration": {
+          "expression": "/xoai:metadata/xoai:element[@name='dc']/xoai:element[@name='date']/xoai:element[@name='available']/xoai:field[@name='value']"
+        }
+      }
+    ]
+  }
+}
