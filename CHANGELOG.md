@@ -4,6 +4,8 @@
 
 ### Features
 
+- Transformation previews show the ordered values of each changed field before and after the rule, including duplicate and empty occurrences. Identifier changes also show the old and new OAI-PMH identifiers. **View differences** opens a single-column XML diff with additions (+), removals (−) and up to three lines of context on each side. The comparison ignores serialization formatting and preserves whitespace inside values. The diff and both full XML documents start collapsed. The panel is available in Spanish, English and Portuguese.
+
 - dARK reconciliation requests lifecycle states in batches and skips fetching metadata when Minter supports the lightweight view.
 
 - Both rule editors now offer a searchable catalog in Spanish, English and Portuguese. Administrators can filter by task and read each rule’s purpose, usage example and parameters before adding it or changing a draft’s type.
@@ -27,6 +29,8 @@
 - The dARK admin can select an imported L1 transformer. Preview and staging use the same profile and the distribution includes a base template for records whose only bibliographic field is a title.
 
 ### Fixes
+
+- Validator previews show one record verdict. For field-content rules, the panel explains whether the selected quantifier permits an absent field and lists the evaluated values with their individual results and valid count. The evaluated XML opens on demand.
 
 - Swagger UI can load the Harvester v5 OpenAPI specification again. The condition preview documents its required inputs and the JSON response that indicates whether a rule applies to the selected record. In Docker development, Swagger’s **Try it out** uses the gateway’s published port.
 
