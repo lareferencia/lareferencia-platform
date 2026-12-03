@@ -4,6 +4,8 @@
 
 ### Features
 
+- dARK reconciliation requests lifecycle states in batches and skips fetching metadata when Minter supports the lightweight view.
+
 - Both rule editors now offer a searchable catalog in Spanish, English and Portuguese. Administrators can filter by task and read each rule’s purpose, usage example and parameters before adding it or changing a draft’s type.
 
 - Six new rules select occurrences with XPath. The three validators check value length, regular-expression format and membership in a controlled vocabulary. The three transformers remove duplicate values, remove empty occurrences and keep the first selected value in document order. Existing XOAI rules remain available. Profiles and exports using the former V5 names for the length, regex, duplicate and empty rules still load.
