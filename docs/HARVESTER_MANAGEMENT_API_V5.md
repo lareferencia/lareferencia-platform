@@ -271,6 +271,15 @@ El catálogo se obtiene desde:
 
 El último endpoint comprueba una `configuration` sin persistir cambios. Cada entrada contiene nombre, clase, identificador y JSON Schema generado a partir de las implementaciones de regla instaladas. También publica `help` y `uiSchema`: una representación neutral de la ayuda, orden y widgets del formulario legacy, apta para renderizadores JSON Schema modernos como RJSF. No expone la definición específica de Angular Schema Form.
 
+El catálogo incluye dos objetos adicionales por tipo de regla.
+
+| Objeto | Cómo lo usa el editor |
+|---|---|
+| `guide` | `task` clasifica la regla, `example` describe su uso en el idioma solicitado y `xoaiField` ofrece un ejemplo de campo. |
+| `capabilities` | `occurrenceSelector` habilita generar XPath desde XOAI y probar la selección, `xpathAssertion` habilita la comprobación y su condición opcional, `individualValues` indica que cada entrada representa un valor, y `fixedQuantifier` identifica un cuantificador fijo si corresponde. |
+
+Las extensiones declaran su categoría y documentación en `@ValidatorRuleMeta`. La core reconoce los contratos `XPathSelectedRule` e `IValidatorFieldContentRule` incluso cuando se heredan. El formulario obtiene los campos y sus valores iniciales de `@SchemaProperty`. Para probar el borrador se envían el `typeId` descubierto y la configuración actual del formulario.
+
 #### Regla de validación XPath
 
 `validator--xpath-validator-rule` evalúa XPath 1.0 sobre el documento XML de metadatos. La condición opcional `applyWhen` debe devolver un booleano. Si se omite, la regla se aplica a todos los registros. Si da falso, el resultado es **No aplica** y se omite la expresión principal, incluso para una regla obligatoria.

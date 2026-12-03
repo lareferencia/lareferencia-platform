@@ -4,6 +4,8 @@
 
 ### Features
 
+- Both rule editors use the capabilities and localized catalog guidance published by the core. Annotated extensions can expose XPath occurrence selection, applicability testing and per-value results without registering rule IDs in the admin application. A test-only title-prefix validator checks discovery, localized guidance and validation of an unsaved draft.
+
 - Transformation previews show the ordered values of each changed field before and after the rule, including duplicate and empty occurrences. Identifier changes also show the old and new OAI-PMH identifiers. **View differences** opens a single-column XML diff with additions (+), removals (−) and up to three lines of context on each side. The comparison ignores serialization formatting and preserves whitespace inside values. The diff and both full XML documents start collapsed. The panel is available in Spanish, English and Portuguese.
 
 - dARK reconciliation requests lifecycle states in batches and skips fetching metadata when Minter supports the lightweight view.
