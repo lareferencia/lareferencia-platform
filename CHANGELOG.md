@@ -38,6 +38,8 @@
 
 ### Fixes
 
+- The dARK harvester defers reservation batches when Minter explicitly reports a retryable authority or NAAN lookup failure before allocating ARKs. It keeps the original item IDs for deferred batches and for recovery after a lost response.
+
 - Field-expression validation now checks the full boolean expression and every regular expression when previewing or saving a draft. The editor identifies the offending fragment and its position in Spanish, English and Portuguese.
 
 - Validator previews show one record verdict. For field-content rules, the panel explains whether the selected quantifier permits an absent field and lists the evaluated values with their individual results and valid count. The evaluated XML opens on demand.
