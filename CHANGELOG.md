@@ -77,6 +77,8 @@
 
 ### Repository dashboard
 
+- Usage statistics now use LRHW 2.0.1. The embedded widget automatically adjusts its height to fit its content.
+
 - The dARK dashboard CSV now uses the consumer format with the UTF-8 header `oai_identifier,dark`, comma-separated values and all matching rows.
 
 - The dashboard ships with dARK identifiers and usage statistics enabled. The dARK report limits results to the selected repository and displays its configured NAAN, or a message when it is missing. Users can filter by state, update date or identifier and download all matching rows as CSV from the filter panel. [Docker verification](docs/DASHBOARD_DARK_DOCKER.md)
