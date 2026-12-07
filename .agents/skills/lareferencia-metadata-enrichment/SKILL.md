@@ -33,7 +33,9 @@ For rights, L1 is a deduplicated overview, L2 adds known instrument details, and
 
 Read [the producer integration guide](references/producers.md). Reuse the generic writer through Python or v2 JSONL ingestion. Keep domain decisions in the producer. Define target fields, occurrence semantics and a stable producer ID; the ID owns the complete set of fields contributed to an item. Preserve item identity and the actual input metadata hash.
 
-The current rights producer demonstrates this interface. ODS is a possible new producer. The embedding calculator publishes its own vector edition as `embeddings.sqlite`. Classification editions also carry FORD reference labels. Use `lareferencia-metadata-export` for the preparation, `enrichments pack-vectors` for JSONL conversion and `enrichments lookup-vector` for per-item inspection. Publishing predicted classes as XOAI enrichments requires a producer that writes to the `enrichments.sqlite` contract.
+The rights and FORD producers use this interface. The embedding calculator publishes its vector edition as `embeddings.sqlite`, with reference labels where available. Use `lareferencia-metadata-export` for preparation, `enrichments pack-vectors` for JSONL conversion and `enrichments lookup-vector` for per-item inspection.
+
+The `ford` producer is maintained in [lareferencia-metadata-classification](https://github.com/LA-Referencia-IOI/lareferencia-metadata-classification). Follow its `lareferencia-ford-classify` skill for direct inference and conversion of saved predictions. It verifies the original export manifest and index by SHA-256 and uses the original OAI identifier and metadata hash from `records.sqlite`. The output contains `dc.subject.ford_field`, `dc.subject.ford_parent_area` and `dc.subject.ford_predicted_area`. Field and predicted-area occurrences carry scalar `probability` and `advantage` attributes. The parent area is derived from the field code.
 
 ## Query and verify results
 
@@ -47,4 +49,6 @@ Lookup returns identity, input hash and results grouped by producer, with execut
 
 For a new producer, verify duplicate input, correction, empty result, interrupted batch, conflicting input hash, coexistence with another producer and lookup of a published edition. The writer compares complete occurrence content; producers that require unique facet values must deduplicate by normalized value before writing.
 
-To apply a published original-variant edition to XOAI, install its SQLite file in the network data directory under `enrichments/` and configure the `ImportEnrichments` rule in the validation profile. See the platform guide `docs/VALIDACION_COMPATIBILIDAD.md#enriquecimientos-sqlite` for field mappings and incremental validation.
+On `lrhar`, install a published original-variant edition under the network's `enrichments/` directory. The current names are `license.sqlite` with `license.manifest.json` for `rights`, and `ford.sqlite` with `ford.manifest.json` for `ford`. The old `facetas.*` names link to the license edition for compatibility with existing profiles. Keep `files[].path` aligned with the installed SQLite filename and verify the checksum and scope before installing.
+
+To apply the edition to XOAI, configure `ImportEnrichments` in the validation profile with the installed filename, producer and field mappings. For FORD, select producer `ford` and property `value` for the code. See the platform guide `docs/VALIDACION_COMPATIBILIDAD.md#enriquecimientos-sqlite` for field mappings and incremental validation.
