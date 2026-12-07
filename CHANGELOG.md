@@ -4,6 +4,8 @@
 
 ### Features
 
+- **Remove XML elements · XPath** removes selected XML elements with their descendants. The rule editor previews the selected XML blocks and shows their removal in the diff. Existing XPath value rules keep their leaf selection behavior.
+
 - The validation and transformation rule pickers display searchable configuration guidance and worked examples from each rule’s annotations in Spanish, English and European Portuguese across 13 validators and 26 transformers.
 
 - The FCT/RCAAP demo includes importable [validation](validators/fct-rcaap-demo.json) and [transformation](transformers/fct-rcaap-demo.json) profiles with Portuguese walkthroughs for [validation](validators/fct-rcaap-demo.md) and [transformation](transformers/fct-rcaap-demo.md) on harvested AREANDINA records.
