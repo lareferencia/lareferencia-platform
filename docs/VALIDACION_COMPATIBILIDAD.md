@@ -269,3 +269,18 @@ por destino cuando coinciden el ID de catálogo y el hash original.
 Un archivo ausente se registra y la corrida continúa. Un archivo inválido
 falla al inicializar. Instalar, cambiar o retirar la edición invalida la
 reutilización incremental en la siguiente corrida.
+
+En **Grupos de condiciones**, indicar el productor y el campo principal. Cada
+ocurrencia del campo principal se evalúa por separado. Una referencia selecciona
+un campo y un puntero JSON (RFC 6901), por ejemplo `/value`. Al leer otro campo
+del mismo registro y productor, sus ocurrencias deben aportar un único valor
+escalar coincidente. Una referencia ausente, vacía o ambigua impide la publicación
+del grupo. Las salidas se agregan juntas y los mapeos simples siguen siendo
+independientes.
+
+Para FORD, usar productor `ford` y campo principal `dc.subject.ford_field`.
+Comparar `/probability` y `/advantage` de esa ocurrencia con dos mínimos
+numéricos inclusivos (por ejemplo 0.55 y 0.298). Agregar una tercera condición
+de igualdad entre `/value` de `dc.subject.ford_predicted_area` y de
+`dc.subject.ford_parent_area`. Configurar como salidas el valor del campo
+principal y el del área padre. Los mínimos son configurables.
