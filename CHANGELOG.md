@@ -4,6 +4,10 @@
 
 ### Features
 
+- Validation and transformation rules open in a full-width editor. **Test this rule** opens the preview beside the configuration on wide screens and switches views on smaller screens. A loaded sample shows its repository, snapshot, OAI-PMH identifier and XML version. Switching views keeps the draft, sample and latest preview together.
+- Rule editors show vocabulary values in numbered, spaced rows with a single visible list heading. Mappings use expandable summaries with field-level validation. Lists with more than ten entries support filtering and pagination. Edits apply to the original entry and new entries open for editing.
+- Closing a rule with unsaved changes, including with Escape, offers **Keep editing** or **Close without saving**. Closing keeps the draft available while the profile remains open. The workspace, list controls and confirmation are available in Spanish, English and Portuguese.
+
 - ImportEnrichments supports conditional groups alongside existing mappings. The Admin can compare numeric thresholds and occurrence properties and publish multiple XOAI fields together.
 - In the ImportEnrichments editor, select a reference network for testing, choose one of its installed SQLite files and find a matching harvested record for preview. The rule stores the filename and uses each network’s own copy at runtime.
 - Enrichment mappings start with the required producer, followed by its published field, JSON property and optional XOAI destination. The property selector displays top-level names such as `advantage` for both mappings and groups. Groups save the corresponding JSON Pointer, such as `/advantage`.
