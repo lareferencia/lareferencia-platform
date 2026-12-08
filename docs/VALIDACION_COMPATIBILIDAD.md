@@ -251,11 +251,10 @@ La prueba JPA guarda las definiciones de las 29 clases del catálogo anterior, c
 ## Enriquecimientos SQLite
 
 Instalar el archivo SQLite de una edición publicada de variante original en
-`{store.basepath}/{RED}/enrichments/facetas.sqlite`. Copiar primero con un nombre
+`{store.basepath}/{RED}/enrichments/enrichments.sqlite`. Copiar primero con un nombre
 temporal en el mismo directorio y renombrar al destino una vez completa la copia.
 En el perfil del transformador, agregar `ImportEnrichments` e indicar
-`facetas.sqlite`. Cada mapeo selecciona un campo del paquete y una propiedad
-escalar del primer nivel de sus ocurrencias. El Admin exige el productor en cada mapeo. Los perfiles anteriores que lo dejaron vacío siguen leyendo todos los productores al ejecutarse.
+`enrichments.sqlite`. Cada fila de `fields` identifica un productor, un campo de origen, la propiedad que se copia y un destino opcional.
 
 | Productor | Campo publicado | Propiedad | Destino |
 |---|---|---|---|
@@ -279,19 +278,21 @@ para buscar el ejemplo** y pulsar **Buscar registro de ejemplo**. El Admin
 busca en las cosechas disponibles de la red por ID de catálogo, hash original
 y registro activo, carga el XML original y permite transformar esa muestra.
 
-En **Grupos de condiciones**, indicar el productor y el campo principal. Cada
-ocurrencia del campo principal se evalúa por separado. Una referencia selecciona
-un campo y una propiedad. Para propiedades de primer nivel, el selector muestra
-`advantage` y la configuración guarda el puntero JSON (RFC 6901) `/advantage`.
-Al leer otro campo
-del mismo registro y productor, sus ocurrencias deben aportar un único valor
-escalar coincidente. Una referencia ausente, vacía o ambigua impide la publicación
-del grupo. Las salidas se agregan juntas y los mapeos simples siguen siendo
-independientes.
+Cada campo admite una condición numérica opcional sobre una propiedad de la misma ocurrencia.
+El operador `gte` incluye la igualdad y `eq` exige igualdad numérica. Si falta la propiedad
+o contiene texto, la condición falla. La vista previa muestra el valor observado y el resultado.
 
-Para FORD, usar productor `ford` y campo principal `dc.subject.ford_field`.
-Comparar `/probability` y `/advantage` de esa ocurrencia con dos mínimos
-numéricos inclusivos (por ejemplo 0.55 y 0.298). Agregar una tercera condición
-de igualdad entre `/value` de `dc.subject.ford_predicted_area` y de
-`dc.subject.ford_parent_area`. Configurar como salidas el valor del campo
-principal y el del área padre. Los mínimos son configurables.
+```json
+{
+  "filename": "enrichments.sqlite",
+  "fields": [
+    {"producer": "ford", "source": "dc.subject.ford_parent_area"},
+    {"producer": "ford", "source": "dc.subject.ford_predicted_area",
+     "condition": {"property": "probability", "operator": "gte", "threshold": 0.70}}
+  ]
+}
+```
+
+Antes de actualizar otra instalación, migrar las reglas de importación guardadas con
+`mappings` y `groups`. Las reglas con condiciones cruzadas o salidas atómicas requieren
+una decisión del operador antes de reemplazarlas.
