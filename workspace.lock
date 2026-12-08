@@ -59,7 +59,7 @@
       "name": "lareferencia-lrharvester-app",
       "path": "lareferencia-lrharvester-app",
       "url": "https://github.com/lareferencia/lareferencia-lrharvester-app",
-      "commit": "4af0f06f3f6d27974b40502d077fe1ada91c0d1a"
+      "commit": "a15b3cbfecd885b5f12d741fff2fd751e1baf568"
     },
     {
       "name": "lareferencia-lrharvester-admin-web",
@@ -89,7 +89,7 @@
       "name": "lareferencia-dark-lib",
       "path": "lareferencia-dark-lib",
       "url": "https://github.com/lareferencia/lareferencia-dark-lib",
-      "commit": "2cc857d880bf6578e5b0d4262fd7e13bd4cf921d"
+      "commit": "3cff956ae628b1a42114eb541e80787c0580b710"
     },
     {
       "name": "lareferencia-metadata-tools",
