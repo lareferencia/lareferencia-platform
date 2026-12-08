@@ -5,6 +5,8 @@
 ### Features
 
 - ImportEnrichments supports conditional groups alongside existing mappings. The Admin can compare numeric thresholds and occurrence properties and publish multiple XOAI fields together.
+- In the ImportEnrichments editor, select a reference network for testing, choose one of its installed SQLite files and find a matching harvested record for preview. The rule stores the filename and uses each network’s own copy at runtime.
+- Enrichment mappings start with the required producer, followed by its published field, JSON property and optional XOAI destination. The property selector displays top-level names such as `advantage` for both mappings and groups. Groups save the corresponding JSON Pointer, such as `/advantage`.
 
 - Section headings in validator and transformer rule forms now use 14 px semibold text, including headings in nested mappings and conditions.
 

@@ -255,13 +255,13 @@ Instalar el archivo SQLite de una edición publicada de variante original en
 temporal en el mismo directorio y renombrar al destino una vez completa la copia.
 En el perfil del transformador, agregar `ImportEnrichments` e indicar
 `facetas.sqlite`. Cada mapeo selecciona un campo del paquete y una propiedad
-escalar del primer nivel de sus ocurrencias. Un productor vacío selecciona todos.
+escalar del primer nivel de sus ocurrencias. El Admin exige el productor en cada mapeo. Los perfiles anteriores que lo dejaron vacío siguen leyendo todos los productores al ejecutarse.
 
-| Origen | Productor | Propiedad | Destino |
+| Productor | Campo publicado | Propiedad | Destino |
 |---|---|---|---|
-| dc.rights.license_l2 | rights | value | dc.rights.license_l2 |
-| dc.rights.license_l2 | rights | jurisdiction | dc.rights.jurisdiction |
-| dc.subject.ods | | value | dc.subject.ods |
+| rights | dc.rights.license_l2 | value | dc.rights.license_l2 |
+| rights | dc.rights.license_l2 | jurisdiction | dc.rights.jurisdiction |
+| ods | dc.subject.ods | value | dc.subject.ods |
 
 El destino vacío reutiliza el origen. Usar esquema.elemento.calificador y
 `none` como calificador del campo simple. La regla agrega valores distintos
@@ -270,9 +270,20 @@ Un archivo ausente se registra y la corrida continúa. Un archivo inválido
 falla al inicializar. Instalar, cambiar o retirar la edición invalida la
 reutilización incremental en la siguiente corrida.
 
+En el Admin se puede elegir una **red de referencia (solo para probar)** y un
+archivo SQLite instalado en su carpeta de enriquecimientos. El formulario sugiere
+productores, campos y propiedades de esa edición. También admite escribirlos
+manualmente. La regla guarda el nombre del archivo; al ejecutarse, cada red
+busca su propia copia. Para probarla, elegir un productor y campo en **Campo
+para buscar el ejemplo** y pulsar **Buscar registro de ejemplo**. El Admin
+busca en las cosechas disponibles de la red por ID de catálogo, hash original
+y registro activo, carga el XML original y permite transformar esa muestra.
+
 En **Grupos de condiciones**, indicar el productor y el campo principal. Cada
 ocurrencia del campo principal se evalúa por separado. Una referencia selecciona
-un campo y un puntero JSON (RFC 6901), por ejemplo `/value`. Al leer otro campo
+un campo y una propiedad. Para propiedades de primer nivel, el selector muestra
+`advantage` y la configuración guarda el puntero JSON (RFC 6901) `/advantage`.
+Al leer otro campo
 del mismo registro y productor, sus ocurrencias deben aportar un único valor
 escalar coincidente. Una referencia ausente, vacía o ambigua impide la publicación
 del grupo. Las salidas se agregan juntas y los mapeos simples siguen siendo
