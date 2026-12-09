@@ -59,20 +59,20 @@ dialog p {font-size:.89rem;color:var(--muted);margin:.55rem 0 0}
 <div class="hero-inner">
 <p class="brand">LA Referencia · Demonstração RC6 para a FCT/FCCN</p>
 <h1 lang="es">Demo de colecta con la interfaz V5</h1>
-<p class="lead">Um percurso pela interface de administração com metadados da Universidade do Algarve. Seguimos o mesmo registo desde a recolha até à validação do Handle transformado.</p>
+<p class="lead">Um percurso pela interface de administração com metadados da Universidade do Algarve. Seguimos o mesmo registo desde a recolha até à validação do Handle e do tipo de publicação normalizados.</p>
 </div>
 </header>
 <nav aria-label="Etapas da demonstração"><div class="nav-inner">
-<a href="#fonte">Fonte e recolha</a><a href="#regra">Regra XPath</a><a href="#teste">Teste do rascunho</a><a href="#transformador">Transformador</a><a href="#diagnostico">Diagnóstico</a>
+<a href="#fonte">Fonte e recolha</a><a href="#regra">Regra XPath</a><a href="#teste">Teste do rascunho</a><a href="#transformador">Transformador</a><a href="#diagnostico">Diagnóstico</a><a href="#tipos">Tipos OpenAIRE 3.0</a>
 </div></nav>
 <main>
 <dl class="summary" aria-label="Resultados da recolha e da validação">
 <div><dt>Registos recolhidos</dt><dd>1 000</dd></div>
-<div><dt>Registos transformados</dt><dd>998</dd></div>
-<div><dt>Aprovações na regra HTTPS</dt><dd>998</dd></div>
+<div><dt>Registos transformados</dt><dd>1 000</dd></div>
+<div><dt>Aprovações na regra de tipo</dt><dd>899</dd></div>
 <div><dt>Registos válidos no perfil</dt><dd>0</dd></div>
 </dl>
-<p>Ensaio realizado em Docker de desenvolvimento, na fonte <strong>SAPIENTIA</strong>, recolha <strong>#10</strong>. O perfil parte de uma cópia de <strong>Validador Nodo Central / OpenAire 3.0</strong>.</p>
+<p>Resultados da última validação da fonte <strong>SAPIENTIA</strong>, recolha <strong>#10</strong>. O perfil parte de uma cópia de <strong>Validador Nodo Central / OpenAire 3.0</strong>.</p>
 <section id="fonte">
 <h2>1. Criar a fonte e recolher em XOAI</h2>
 <p>Em <strong>Fontes → Nova fonte</strong>, introduzimos a sigla <code>SAPIENTIA</code>, o nome do repositório, a instituição e o endereço OAI-PMH. Na edição da fonte, escolhemos <code>xoai</code> como prefixo de metadados e como formato de armazenamento.</p>
@@ -119,11 +119,11 @@ dialog p {font-size:.89rem;color:var(--muted);margin:.55rem 0 0}
 </section>
 
 <section id="diagnostico">
-<h2>5. Executar os perfis e analisar o resultado</h2>
+<h2>5. Analisar o resultado da primeira execução</h2>
 <p>Depois de guardar, associámos o perfil como <strong>Transformador principal</strong>. Em <strong>Ações e agendamento</strong>, ativámos o diagnóstico detalhado para a execução. Na lista de fontes, executámos <strong>Validar e transformar</strong>. O motor aplica a transformação antes de avaliar o perfil de validação.</p>
 <div class="gallery"><figure><button class="capture" type="button" aria-label="Ampliar captura"><img src="capturas/11-perfis-associados.jpg" alt="A fonte utiliza a cópia do validador OpenAIRE 3.0 e o novo transformador." loading="lazy"></button><figcaption>A fonte utiliza a cópia do validador OpenAIRE 3.0 e o novo transformador.</figcaption></figure><figure><button class="capture" type="button" aria-label="Ampliar captura"><img src="capturas/12a-ativar-ocorrencias.jpg" alt="Opção de diagnóstico detalhado da ação de validação." loading="lazy"></button><figcaption>Opção de diagnóstico detalhado da ação de validação.</figcaption></figure><figure><button class="capture" type="button" aria-label="Ampliar captura"><img src="capturas/12-executar-validacao.jpg" alt="Confirmação da ação Validar e transformar." loading="lazy"></button><figcaption>Confirmação da ação Validar e transformar.</figcaption></figure><figure><button class="capture" type="button" aria-label="Ampliar captura"><img src="capturas/13-resumo-validacao.jpg" alt="Resumo da recolha com 1 000 registos e 998 transformados." loading="lazy"></button><figcaption>Resumo da recolha com 1 000 registos e 998 transformados.</figcaption></figure></div>
 <h3>Resultados por regra</h3>
-<p>A regra <strong>Handle do recurso em HTTPS</strong> foi aprovada em 998 registos. O perfil completo registou zero registos válidos. Em <strong>Ocorrências</strong> da regra obrigatória <strong>Publication Type (M)</strong>, vimos 522 ocorrências inválidas de <code>journal article</code> e 278 de <code>master thesis</code>. A tabela permite identificar os valores concretos a rever no vocabulário de origem ou no mapeamento.</p>
+<p>A regra <strong>Handle do recurso em HTTPS</strong> foi aprovada em 998 registos. Nesta execução, anterior ao mapeamento de tipos, nenhum registo passou a regra obrigatória <strong>Publication Type (M)</strong>. Em <strong>Ocorrências</strong>, vimos 522 ocorrências inválidas de <code>journal article</code> e 278 de <code>master thesis</code>.</p>
 <div class="gallery wide"><figure><button class="capture" type="button" aria-label="Ampliar captura"><img src="capturas/14-ocorrencias-tipo-publicacao.jpg" alt="Frequências dos valores rejeitados na regra Publication Type (M)." loading="lazy"></button><figcaption>Frequências dos valores rejeitados na regra Publication Type (M).</figcaption></figure></div>
 <h3>Detalhe do registo /28877</h3>
 <p>Procurámos o identificador OAI-PMH no diagnóstico e abrimos <strong>Detalhes</strong>. O registo está marcado como <strong>Transformado</strong> e <strong>Inválido</strong>, com cinco regras incumpridas. A regra HTTPS está aprovada, enquanto regras obrigatórias como <strong>Access Level (M)</strong> e <strong>Publication Type (M)</strong> continuam por cumprir.</p>
@@ -134,12 +134,40 @@ dialog p {font-size:.89rem;color:var(--muted);margin:.55rem 0 0}
 <div class="gallery wide"><figure><button class="capture" type="button" aria-label="Ampliar captura"><img src="capturas/17-segundo-registo-9261.jpg?v=2" alt="Confirmação do Handle HTTPS no segundo registo." loading="lazy"></button><figcaption>Confirmação do Handle HTTPS no segundo registo.</figcaption></figure></div>
 </section>
 
-<section aria-labelledby="ligações">
-<h2 id="ligações">Abrir a demonstração no Docker local</h2>
-<p><a href="http://localhost:8190/admin/networks/114/edit">Fonte Sapientia</a> ·
-<a href="http://localhost:8190/admin/validators/8">Validador OpenAIRE 3.0 da demonstração</a> ·
-<a href="http://localhost:8190/admin/transformers/7">Transformador de Handle</a> ·
-<a href="http://localhost:8190/admin/networks/114/diagnostics?snapshot=10">Diagnóstico da recolha #10</a></p>
+<section id="tipos">
+<h2>6. Normalizar os tipos de publicação para OpenAIRE 3.0</h2>
+<p>No mesmo transformador, selecionámos <strong>Adicionar regra → Tradução de conteúdo de campo</strong>. Na nova regra, indicámos <code>dc.type.*</code> como origem e <code>dc.type.none</code> como destino. Ativámos <strong>Substituir Ocorrência?</strong> e usámos a correspondência exata, com <strong>Testar como Prefixo?</strong> desativado.</p>
+<div class="gallery">
+<figure><button class="capture" type="button" aria-label="Ampliar captura"><img src="capturas/18-catalogo-traducao.jpg" alt="Seleção da regra Tradução de conteúdo de campo no catálogo." loading="lazy"></button><figcaption>Seleção da regra de tradução no catálogo.</figcaption></figure>
+<figure><button class="capture" type="button" aria-label="Ampliar captura"><img src="capturas/19a-campos-tipo-publicacao.jpg" alt="Campos XOAI de origem e destino e opções da regra." loading="lazy"></button><figcaption>Campos XOAI de origem e destino e opções da regra.</figcaption></figure>
+</div>
+<p>Em <strong>Lista de Traduções</strong>, criámos uma entrada por correspondência, com o valor de Sapientia em <strong>Buscar</strong> e o termo aceite pelo perfil em <strong>Substituir</strong>.</p>
+<table>
+<thead><tr><th scope="col">Valor em Sapientia</th><th scope="col">Valor aceite pelo perfil</th><th scope="col">Ocorrências</th></tr></thead>
+<tbody>
+<tr><th scope="row">journal article</th><td><code>info:eu-repo/semantics/article</code></td><td>522</td></tr>
+<tr><th scope="row">master thesis</th><td><code>info:eu-repo/semantics/masterThesis</code></td><td>278</td></tr>
+<tr><th scope="row">doctoral thesis</th><td><code>info:eu-repo/semantics/doctoralThesis</code></td><td>39</td></tr>
+<tr><th scope="row">book part</th><td><code>info:eu-repo/semantics/bookPart</code></td><td>28</td></tr>
+<tr><th scope="row">book</th><td><code>info:eu-repo/semantics/book</code></td><td>21</td></tr>
+<tr><th scope="row">report</th><td><code>info:eu-repo/semantics/report</code></td><td>11</td></tr>
+</tbody>
+</table>
+<p>Antes de guardar, carregámos o XML original de <code>/28877</code> em <strong>Testar esta regra</strong>. Em <strong>Ver diferenças</strong>, vimos <code>journal article</code> passar a <code>info:eu-repo/semantics/article</code>.</p>
+<div class="gallery">
+<figure><button class="capture" type="button" aria-label="Ampliar captura"><img src="capturas/19b-mapeamentos-openaire.jpg" alt="As seis correspondências configuradas na lista de traduções." loading="lazy"></button><figcaption>As seis correspondências configuradas na lista de traduções.</figcaption></figure>
+<figure><button class="capture" type="button" aria-label="Ampliar captura"><img src="capturas/20-diferencas-tipo-publicacao.jpg" alt="Pré-visualização do XML de 28877 com o tipo normalizado." loading="lazy"></button><figcaption>O teste mostra o tipo de publicação antes e depois.</figcaption></figure>
+</div>
+<h3>Comparar o diagnóstico depois do mapeamento</h3>
+<p>Guardámos a regra e voltámos a executar <strong>Validar e transformar</strong> sobre a recolha <strong>#10</strong>. A regra <strong>Publication Type (M)</strong> passou de zero para <strong>899 aprovações</strong>. Os 101 incumprimentos continuam visíveis em <strong>Ocorrências</strong>, incluindo 70 registos com o valor <code>conference object</code>.</p>
+<div class="gallery">
+<figure><button class="capture" type="button" aria-label="Ampliar captura"><img src="capturas/21-diagnostico-tipo-aprovado.jpg" alt="Diagnóstico com 899 aprovações e 101 falhas em Publication Type." loading="lazy"></button><figcaption>Resultado da regra obrigatória após a nova execução.</figcaption></figure>
+<figure><button class="capture" type="button" aria-label="Ampliar captura"><img src="capturas/22-ocorrencias-apos-mapeamento.jpg" alt="Frequências dos tipos aceites e dos valores ainda rejeitados." loading="lazy"></button><figcaption>Valores normalizados aceites e valores a rever.</figcaption></figure>
+</div>
+<p>No detalhe de <code>/28877</code>, o tipo de publicação passou a <strong>Aprovada</strong> com uma ocorrência válida. O registo continua inválido no perfil completo, com quatro regras incumpridas.</p>
+<div class="gallery wide">
+<figure><button class="capture" type="button" aria-label="Ampliar captura"><img src="capturas/23-registo-tipo-aprovado.jpg" alt="Publication Type aprovada em /28877 com info:eu-repo/semantics/article." loading="lazy"></button><figcaption>O detalhe de /28877 confirma a aprovação do tipo de publicação.</figcaption></figure>
+</div>
 </section>
 </main>
 <dialog id="ampliar" aria-label="Captura ampliada">
