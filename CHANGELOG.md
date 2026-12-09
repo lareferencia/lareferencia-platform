@@ -58,6 +58,8 @@
 
 ### Fixes
 
+- The shell’s common metadata export v1.2 reads direct and nested XOAI values, including landing-page identifiers and dates. It also retains repository URLs and preserves file links within their original bundles.
+
 - The records table groups Detail and Open resource under Actions. Alternative resource URLs open in a dedicated dialog in both the record list and detail, with room for complete addresses on narrow screens.
 
 - The resource link preview uses the first active record when the optional OAI-PMH identifier is blank and reports when an explicit identifier cannot be found.

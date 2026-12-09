@@ -18,8 +18,9 @@ Los perfiles mantenidos están en
 
 - `publications-v1.json`: ejemplo inicial de identificadores, dARK, títulos y
   abstracts.
-- `common-full-metadata-v1.json`: metadata completa común a UY y AREANDINA, con
-  calificadores y extensiones identificadas por ruta.
+- `common-full-metadata-v1.json`: metadata organizada en familias comunes, con
+  valores XOAI directos y anidados, calificadores, extensiones identificadas por
+  ruta y enlaces a los archivos del repositorio.
 - `classification-embeddings-v1.json`: títulos, posibles resúmenes y keywords.
   Incluye descripciones sin calificar; en UY pueden ser notas, afiliaciones u
   otros textos además de resúmenes.
