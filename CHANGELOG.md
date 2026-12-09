@@ -80,6 +80,8 @@
 
 ### Metadata export
 
+- `enrichments merge` combines published SQLite editions for the same network, snapshot and variant. It preserves results and provenance by producer so one `ImportEnrichments` rule can use fields from multiple producers. [Edition format](lareferencia-metadata-tools/docs/METADATA_ENRICHMENT_PACKAGE.md)
+
 - Metadata Tools can prepare classification datasets for the six first-level FORD areas and for ODS 1–17 when the input supplies those labels. Second-level FORD remains the default. Prediction inherits the training label profile when using `--recipe-from`, and vector exports retain the reference labels.
 
 - FORD annotation profile 1.1 maps 29 reviewed branches of the Peruvian FORD vocabulary to second-level BECyT labels. Original subjects and occurrence provenance are retained, and equivalent codes produce one label. [FORD annotation guide](lareferencia-metadata-tools/docs/EMBEDDING_METADATA.md)
