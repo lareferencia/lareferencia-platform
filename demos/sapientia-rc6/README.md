@@ -1,4 +1,4 @@
-# Sapientia · Da recolha XOAI ao diagnóstico
+# Demo de colecta con la interfaz V5
 
 Demonstração da interface de administração da LA Referencia RC6 para a FCT/FCCN. O ensaio foi realizado em Docker de desenvolvimento com uma amostra de 1 000 registos públicos de Sapientia, da Universidade do Algarve.
 
