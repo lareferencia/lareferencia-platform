@@ -58,6 +58,8 @@
 
 ### Fixes
 
+- The records table groups Detail and Open resource under Actions. Alternative resource URLs open in a dedicated dialog in both the record list and detail, with room for complete addresses on narrow screens.
+
 - The resource link preview uses the first active record when the optional OAI-PMH identifier is blank and reports when an explicit identifier cannot be found.
 
 - The dARK harvester resumes deferred reservations from their recorded snapshot on startup and after the retry deadline, including the final page of a one-time stage run.
