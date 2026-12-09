@@ -31,7 +31,7 @@
 # =============================================================================
 
 DB_USER="lrharvester"
-DB_PASSWORD="lrharvester"
+DB_PASSWORD="$(config::get LR_DB_PASSWORD "lrharvester")"   # Docker/.env (empty = default)
 DB_NAME="lrharvester"
 DB_INIT_SCRIPT="${ROOT_DIR}/Docker/config-overrides/lareferencia-shell/db_init_script.txt"
 LRSHELL_ENTRYPOINT="/usr/local/bin/lr-app-entrypoint.sh"

@@ -140,6 +140,7 @@ command::up() {
   selection::drop_vufind_if_not_cloned "${UP_EXPLICIT_VUFIND}"
   # Before anything is built, stopped or recreated.
   compose::check_host_conflicts ${SELECTED_SERVICES[@]+"${SELECTED_SERVICES[@]}"} || exit 1
+  data::claim_instance || exit 1
 
   vufind::ensure_for_selection
   data::ensure_volume_directories
@@ -210,6 +211,7 @@ _lifecycle::ensure_solr_staged() {
 
 command::start() {
   _lifecycle::select "$@"
+  data::claim_instance || exit 1
   _lifecycle::guard_postgres
   data::ensure_volume_directories
   _lifecycle::ensure_solr_staged
@@ -223,6 +225,7 @@ command::stop() {
 
 command::restart() {
   _lifecycle::select "$@"
+  data::claim_instance || exit 1
   _lifecycle::guard_postgres
   data::ensure_volume_directories
   _lifecycle::ensure_solr_staged
@@ -286,12 +289,14 @@ command::shell() {
 # --- database / lrshell ----------------------------------------------------------------------
 
 command::init_db() {
+  data::claim_instance || exit 1
   pg::ensure_compatible
   workspace::ensure_java_modules
   db::init "$@"
 }
 
 command::lrshell_interactive() {
+  data::claim_instance || exit 1
   pg::ensure_compatible
   workspace::ensure_java_modules
   db::start_infrastructure
@@ -531,6 +536,28 @@ command::resolve() {
   return 1
 }
 
+# Queries: never write Docker/.env (config::read_only) and take no lock.
+_command::is_query() {
+  local name="$1" sub="${2:-}"
+  case "${name}" in
+    help|-h|--help|ps|logs|health|shell) return 0 ;;
+    modules)     [ -z "${sub}" ] || [ "${sub}" = status ] ;;
+    solr)        [ "${sub}" = status ] || [ "${sub}" = verify ] ;;
+    postgres|pg) [ -z "${sub}" ] || [ "${sub}" = status ] ;;
+    *) return 1 ;;
+  esac
+}
+
+# Commands that change state take the lock (lib/core/lock.sh). Exceptions:
+# interactive sessions (the wizard locks each action it runs; an open Spring
+# Shell must not block the nightly backup) and the raw `dc` pass-through.
+_command::needs_lock() {
+  case "$1" in
+    wizard|lrshell-interactive|dc) return 1 ;;
+  esac
+  ! _command::is_query "$@"
+}
+
 command::dispatch() {
   local name="${1:-help}"
   [ "$#" -gt 0 ] && shift
@@ -539,6 +566,12 @@ command::dispatch() {
   if ! handler="$(command::resolve "${name}")"; then
     command::help
     exit 1
+  fi
+
+  if _command::is_query "${name}" "$@"; then
+    LR_CONFIG_READ_ONLY=true
+  elif _command::needs_lock "${name}" "$@"; then
+    lock::acquire "${name} $*" || exit 1
   fi
   "${handler}" "$@"
 }

@@ -57,3 +57,18 @@ data_files() {
     assert_output_contains "- ${dir}"
   done
 }
+
+@test "reset-data: a module with uncommitted changes or unpushed commits is kept" {
+  local m="${SANDBOX_ROOT}/lareferencia-core-lib" c="${SANDBOX_ROOT}/lareferencia-shell"
+  rm -rf "${m}/.git" "${c}/.git"
+  "${REAL_GIT}" -C "${m}" init -q && "${REAL_GIT}" -C "${m}" add -A \
+    && "${REAL_GIT}" -C "${m}" -c user.name=t -c user.email=t@example.org commit -q -m local
+  echo "edited" >> "${m}/pom.xml"                       # uncommitted change
+  "${REAL_GIT}" -C "${c}" init -q && "${REAL_GIT}" -C "${c}" add -A \
+    && "${REAL_GIT}" -C "${c}" -c user.name=t -c user.email=t@example.org commit -q -m local   # never pushed
+  docker_sh reset-data --yes
+  assert_success
+  assert_output_contains "Kept modules with local work"
+  [ -d "${m}" ] && [ -d "${c}" ]
+  [ ! -d "${SANDBOX_ROOT}/lareferencia-entity-lib" ]
+}

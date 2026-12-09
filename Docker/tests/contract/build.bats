@@ -165,3 +165,27 @@ setup()      { sandbox::create; }
   assert_output_contains "network failure persisted after 2 attempt(s)"
   [ "$(calls | grep -c ' build oai-pmh')" -eq 2 ]
 }
+
+@test "build: the manifest records profile, image tag and the revision of every Java module" {
+  docker_sh build
+  assert_success
+  local manifest="${SANDBOX_ROOT}/lareferencia-shell/target/docker-build-info.properties"
+  grep -q '^build.profile=lareferencia$' "${manifest}"
+  grep -q "^image.tag=$(current_image_tag)\$" "${manifest}"
+  local m
+  for m in "${SANDBOX_JAVA_MODULES[@]}"; do
+    grep -q "^module.${m}.commit=" "${manifest}" || { echo "missing ${m}"; false; }
+  done
+}
+
+@test "build: a harvester JAR without the dark-lib fails the build (no image is built)" {
+  python3 - "${SANDBOX_ROOT}" <<'PY'
+import sys, zipfile
+with zipfile.ZipFile(f"{sys.argv[1]}/lareferencia-lrharvester-app/target/lareferencia-lrharvester-app-1.0.jar", "w") as z:
+    z.writestr("BOOT-INF/classes/App.class", "x")
+PY
+  docker_sh build oai-pmh
+  assert_failure
+  assert_output_contains "unable to verify lareferencia-dark-lib"
+  refute_called " build oai-pmh"
+}

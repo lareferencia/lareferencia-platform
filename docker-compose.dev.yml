@@ -77,9 +77,18 @@ services:
 
   shell:
     <<: *java-dev
+    volumes:
+      - .:/workspace:ro
+      - ${DEV_DATA_ROOT}:/dev-data
+      # Same store as the dev harvester (replaces the /data mount of the base file)
+      - ${DEV_DATA_ROOT}/lareferencia/lrharvester-app/data:/data
 
   db-init:
     <<: *java-dev
+    volumes:
+      - .:/workspace:ro
+      - ${DEV_DATA_ROOT}:/dev-data
+      - ${DEV_DATA_ROOT}/lareferencia/lrharvester-app/data:/data
 
   postgres:
     volumes:

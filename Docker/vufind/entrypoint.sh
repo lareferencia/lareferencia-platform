@@ -134,9 +134,21 @@ chmod -R 777 "${VUFIND_LOCAL_DIR}/cache" || true
 
 configure_php_debug
 
-if [ ! -f "${VUFIND_HOME}/vendor/autoload.php" ]; then
-  echo "Installing Composer dependencies..."
+# vendor/ is a persistent volume: install again whenever composer.lock differs
+# from the one the current vendor/ was installed from (VuFind upgrade, new ref),
+# not only when vendor/ is empty.
+COMPOSER_STAMP="${VUFIND_HOME}/vendor/.lr-composer-lock.sha256"
+lock_hash=""
+if [ -f "${VUFIND_HOME}/composer.lock" ]; then
+  lock_hash="$(sha256sum "${VUFIND_HOME}/composer.lock" | cut -d' ' -f1)"
+fi
+if [ ! -f "${VUFIND_HOME}/vendor/autoload.php" ] \
+   || [ "${lock_hash}" != "$(cat "${COMPOSER_STAMP}" 2>/dev/null || true)" ]; then
+  echo "Installing Composer dependencies (composer.lock changed or vendor/ missing)..."
   composer install --no-interaction --prefer-dist --no-scripts
+  if [ -n "${lock_hash}" ]; then
+    printf '%s\n' "${lock_hash}" > "${COMPOSER_STAMP}"
+  fi
 fi
 
 if [ ! -f "${VUFIND_LOCAL_DIR}/.installed" ]; then

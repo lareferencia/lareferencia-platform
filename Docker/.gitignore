@@ -29,6 +29,8 @@ solr/jars/**
 
 # PostgreSQL upgrade/rollback lock
 .pg-upgrade.lock/
+# One docker.sh operation at a time (lib/core/lock.sh)
+.docker.sh.lock/
 
 # Test tools downloaded by Docker/tests/run.sh (bats, shellcheck)
 tests/.bin/

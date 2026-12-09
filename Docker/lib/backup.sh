@@ -32,6 +32,15 @@ BACKUP_SCRIPT="${ROOT_DIR}/.system_backup.sh"
 BACKUP_LOG="${ROOT_DIR}/.cron_backup.log"
 BACKUP_SYSTEMD_DIR="${HOME}/.config/systemd/user"
 
+# Services stopped during the full backup: everything that writes into the
+# bind-mounted data except the databases (dumped live).
+BACKUP_WRITER_SERVICES="harvester entity-rest oai-pmh solr elasticsearch vufind-web vufind-scss-watch"
+
+# VuFind database dump. The credentials stay in the container
+# (MARIADB_ROOT_PASSWORD), not in scripts or in the backup.
+BACKUP_MARIADB_DUMP="sh -c 'exec mariadb-dump --single-transaction -uroot -p\"\$MARIADB_ROOT_PASSWORD\" vufind'"
+BACKUP_MARIADB_RESTORE="sh -c 'exec mariadb -uroot -p\"\$MARIADB_ROOT_PASSWORD\" vufind'"
+
 backup::missing_requirements() {
   local cmd
   for cmd in tar docker; do
@@ -61,6 +70,11 @@ backup::write_script() {
   cat << EOF > "${BACKUP_SCRIPT}"
 #!/usr/bin/env bash
 # Auto-generated full-state backup script for LA Referencia
+#
+# Every service that writes into the bind-mounted data (applications, indexers)
+# is stopped BEFORE the dumps and the archive, so files and dumps describe the
+# same moment; the databases keep running for the dumps. Only the services that
+# were running are started again, also when the backup fails (trap).
 set -e
 
 PROJECT_DIR="${ROOT_DIR}"
@@ -69,13 +83,25 @@ DATE=\$(date +"%Y%m%d_%H%M")
 BACKUP_PATH="\$DEST_DIR/\$DATE"
 SNAPSHOT_NAME="lareferencia_snapshot_\$DATE.tar.gz"
 RESTORE_TEMPLATE="\$PROJECT_DIR/Docker/lib/templates/restore.sh"
+WRITERS="${BACKUP_WRITER_SERVICES}"
 
 mkdir -p "\$BACKUP_PATH"
 cd "\$PROJECT_DIR"
 
+RUNNING="\$(./Docker/docker.sh dc ps --status running --services 2>/dev/null || true)"
+PAUSED=""
+for service in \$WRITERS; do
+  if printf '%s\n' "\$RUNNING" | grep -Fxq "\$service"; then
+    PAUSED="\$PAUSED \$service"
+  fi
+done
+
 cleanup() {
-  echo "Ensuring services are resumed..."
-  ./Docker/docker.sh start solr elasticsearch vufind-web 2>/dev/null || true
+  rm -f "\$BACKUP_PATH/postgres_dump.sql" "\$BACKUP_PATH/mysql_vufind_dump.sql"
+  if [ -n "\$PAUSED" ]; then
+    echo "Resuming services:\$PAUSED"
+    ./Docker/docker.sh start \$PAUSED || echo "Warning: could not restart:\$PAUSED" >&2
+  fi
 }
 trap cleanup EXIT
 
@@ -87,12 +113,23 @@ fi
 cp "\$RESTORE_TEMPLATE" "\$BACKUP_PATH/restore.sh"
 chmod +x "\$BACKUP_PATH/restore.sh"
 
-echo "2. Exporting Database Dumps..."
-./Docker/docker.sh dc exec -T postgres pg_dump --clean --if-exists -U lrharvester lrharvester > "\$BACKUP_PATH/postgres_dump.sql" 2>/dev/null || true
-./Docker/docker.sh dc exec -T vufind-db mariadb-dump -u vufind -pvufind vufind > "\$BACKUP_PATH/mysql_vufind_dump.sql" 2>/dev/null || true
+echo "2. Stopping writers:\${PAUSED:- (none running)}"
+if [ -n "\$PAUSED" ]; then
+  ./Docker/docker.sh stop \$PAUSED
+fi
 
-echo "3. Pausing indexers safely..."
-./Docker/docker.sh stop solr elasticsearch vufind-web 2>/dev/null || true
+echo "3. Exporting Database Dumps..."
+if ! printf '%s\n' "\$RUNNING" | grep -Fxq postgres; then
+  echo "Error: PostgreSQL is not running; no consistent backup is possible." >&2
+  exit 1
+fi
+./Docker/docker.sh dc exec -T postgres pg_dump --clean --if-exists -U ${DB_USER} ${DB_NAME} > "\$BACKUP_PATH/postgres_dump.sql"
+[ -s "\$BACKUP_PATH/postgres_dump.sql" ] || { echo "Error: empty PostgreSQL dump" >&2; exit 1; }
+: > "\$BACKUP_PATH/mysql_vufind_dump.sql"
+if printf '%s\n' "\$RUNNING" | grep -Fxq vufind-db; then
+  ./Docker/docker.sh dc exec -T vufind-db ${BACKUP_MARIADB_DUMP} > "\$BACKUP_PATH/mysql_vufind_dump.sql"
+  [ -s "\$BACKUP_PATH/mysql_vufind_dump.sql" ] || { echo "Error: empty VuFind dump" >&2; exit 1; }
+fi
 
 echo "4. Packaging absolute snapshot (Git, Configs, Volumes)..."
 if command -v docker >/dev/null 2>&1; then
@@ -110,18 +147,17 @@ tar -czf "\$BACKUP_PATH/\$SNAPSHOT_NAME" \\
     -C "\$PROJECT_DIR" . \\
     -C "\$BACKUP_PATH" postgres_dump.sql mysql_vufind_dump.sql || tar_code=\$?
 
+# 1 = "file changed as we read it" (e.g. a log of a service left running)
 if [ "\$tar_code" -ne 0 ] && [ "\$tar_code" -ne 1 ]; then
   echo "Error: tar failed with exit code \$tar_code" >&2
   exit "\$tar_code"
 fi
 
-rm -f "\$BACKUP_PATH/postgres_dump.sql" "\$BACKUP_PATH/mysql_vufind_dump.sql"
-
 echo "5. Restarting services..."
-./Docker/docker.sh start solr elasticsearch vufind-web 2>/dev/null || true
+# (done by cleanup on exit)
 
 echo "Cleaning old backups (keeping 7 days)..."
-find "\$DEST_DIR" -mindepth 1 -maxdepth 1 -type d -mtime +7 -exec rm -rf {} \\;
+find "\$DEST_DIR" -mindepth 1 -maxdepth 1 -type d -mtime +7 -exec rm -rf {} \;
 EOF
   chmod +x "${BACKUP_SCRIPT}"
 }
@@ -291,7 +327,7 @@ PostgreSQL (harvester) — replaces the current database objects:
   gunzip -c postgres_lrharvester.sql.gz | ./Docker/docker.sh dc exec -T postgres psql -U ${DB_USER} -d ${DB_NAME}
 
 VuFind (MySQL), if mysql_vufind.sql.gz is present:
-  gunzip -c mysql_vufind.sql.gz | ./Docker/docker.sh dc exec -T vufind-db mariadb -u vufind -pvufind vufind
+  gunzip -c mysql_vufind.sql.gz | ./Docker/docker.sh dc exec -T vufind-db ${BACKUP_MARIADB_RESTORE}
 NOTES
 }
 
@@ -310,7 +346,7 @@ _backup::dump_vufind() {
   if printf '%s\n' "${running}" | grep -Fxq vufind-db; then
     echo "Dumping VuFind database (MySQL)..."
     if ! _backup::dump_to "${dir}/mysql_vufind.sql.gz" \
-        dc exec -T vufind-db mariadb-dump --single-transaction -u vufind -pvufind vufind; then
+        dc exec -T vufind-db sh -c 'exec mariadb-dump --single-transaction -uroot -p"$MARIADB_ROOT_PASSWORD" vufind'; then
       echo "Error: VuFind dump failed (nothing was kept)." >&2
       return 1
     fi
