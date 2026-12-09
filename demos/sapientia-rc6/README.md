@@ -1,14 +1,15 @@
 # Demo de colecta con la interfaz V5
 
-Demonstração da interface de administração da LA Referencia RC6 para a FCT/FCCN. O ensaio foi realizado em Docker de desenvolvimento com uma amostra de 1 000 registos públicos de Sapientia, da Universidade do Algarve.
+Demonstração da interface de administração da LA Referencia RC6 para a FCT/FCCN, com uma amostra de 1 000 registos públicos de Sapientia, da Universidade do Algarve.
 
-A [versão HTML](index.html) inclui o guião completo, as expressões XPath e as 21 capturas ampliáveis. Para a abrir localmente, descarregue esta pasta e abra `index.html`, mantendo a pasta `capturas` ao lado.
+A [versão HTML](index.html) inclui o guião completo, as expressões XPath e as capturas ampliáveis. Para a abrir localmente, descarregue esta pasta e abra `index.html`, mantendo a pasta `capturas` ao lado.
 
-| Recolha #10 | Resultado |
+| Recolha #10 | Última validação |
 | --- | ---: |
 | Registos recolhidos em XOAI | 1 000 |
-| Registos transformados | 998 |
+| Registos transformados | 1 000 |
 | Aprovações na regra Handle em HTTPS | 998 |
+| Aprovações na regra Publication Type (M) | 899 |
 | Registos válidos no perfil completo | 0 |
 
 ## 1. Criar e recolher a fonte
@@ -39,7 +40,7 @@ Configurámos a substituição de `http://hdl.handle.net/` por `https://hdl.hand
 
 ## 4. Executar os perfis e analisar o diagnóstico
 
-Ativámos o diagnóstico detalhado e executámos **Validar e transformar**. Na regra obrigatória **Publication Type (M)**, o relatório registou 522 ocorrências inválidas de `journal article` e 278 de `master thesis`.
+Ativámos o diagnóstico detalhado e executámos **Validar e transformar**. Antes do mapeamento de tipos, nenhum registo passou a regra obrigatória **Publication Type (M)**. O relatório registou 522 ocorrências inválidas de `journal article` e 278 de `master thesis`.
 
 ![Ocorrências inválidas na regra Publication Type](capturas/14-ocorrencias-tipo-publicacao.jpg)
 
@@ -48,3 +49,19 @@ No detalhe de `/28877`, a regra HTTPS ficou aprovada e o perfil completo assinal
 ![A regra XPath aprova o Handle no XML publicado](capturas/16b-validacao-publicado.jpg)
 
 [Ativar ocorrências](capturas/12a-ativar-ocorrencias.jpg) · [Executar validação](capturas/12-executar-validacao.jpg) · [Resumo](capturas/13-resumo-validacao.jpg) · [Detalhe do registo](capturas/15a-detalhe-28877.jpg) · [Regra aprovada](capturas/15b-regra-aprovada.jpg) · [XML resultante de /28877](capturas/16a-xml-publicado.jpg) · [Segundo registo, /9261](capturas/17-segundo-registo-9261.jpg)
+
+## 5. Normalizar os tipos de publicação para OpenAIRE 3.0
+
+Adicionámos ao mesmo transformador uma regra de **Tradução de conteúdo de campo**, com origem em `dc.type.*` e destino em `dc.type.none`. Ativámos **Substituir Ocorrência?** e configurámos seis correspondências exatas para os valores aceites pelo perfil.
+
+![Seis mapeamentos para os termos OpenAIRE 3.0](capturas/19b-mapeamentos-openaire.jpg)
+
+Antes de guardar, testámos a regra com o XML original de `/28877`. O painel mostrou a substituição de `journal article` por `info:eu-repo/semantics/article` e as diferenças no XML.
+
+![Diferenças no XML após a normalização do tipo](capturas/20-diferencas-tipo-publicacao.jpg)
+
+Após guardar e executar novamente **Validar e transformar**, a regra **Publication Type (M)** ficou com **899 aprovações e 101 incumprimentos**. O detalhe de `/28877` mostra o tipo aprovado com uma ocorrência válida. O registo continua inválido no perfil completo, com quatro regras incumpridas.
+
+![Casuística da regra Publication Type depois do mapeamento](capturas/22-ocorrencias-apos-mapeamento.jpg)
+
+[Catálogo de regras](capturas/18-catalogo-traducao.jpg) · [Campos e opções](capturas/19a-campos-tipo-publicacao.jpg) · [Resultados da regra](capturas/21-diagnostico-tipo-aprovado.jpg) · [Tipo aprovado no registo /28877](capturas/23-registo-tipo-aprovado.jpg)
