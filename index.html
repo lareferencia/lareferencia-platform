@@ -1,0 +1,166 @@
+<!doctype html>
+<html lang="pt-PT">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sapientia · Da recolha XOAI ao diagnóstico</title>
+<style>
+:root {color-scheme:light; --ink:#142936; --muted:#425969; --paper:#f3f6f7; --line:#d3dfe4; --blue:#063a59; --green:#16634e}
+* {box-sizing:border-box}
+body {margin:0;background:var(--paper);color:var(--ink);font:1rem/1.65 "Instrument Sans",system-ui,sans-serif}
+a {color:#07537a;text-underline-offset:.2em}
+a:hover {text-decoration-thickness:2px}
+:focus-visible {outline:3px solid #347da1;outline-offset:4px}
+.hero {background:#0d3047;color:#fff;padding:3.8rem 1.5rem 3.2rem}
+.hero-inner,main,.nav-inner {width:min(100%,1080px);margin:auto}
+.hero a {color:#e1f3fc}
+.brand {margin:0;font-size:.86rem;font-weight:700;letter-spacing:.045em}
+h1 {font-size:clamp(2.35rem,6vw,4.35rem);line-height:1.04;letter-spacing:-.05em;max-width:16ch;margin:.65rem 0 1.1rem}
+.hero .lead {max-width:66ch;color:#e3edf3;margin:0}
+nav {background:#fff;border-bottom:1px solid var(--line);padding:.9rem 1.5rem}
+.nav-inner {display:flex;flex-wrap:wrap;gap:.45rem 1.3rem}
+nav a {font-size:.92rem;font-weight:700;text-decoration:none}
+main {padding:2rem 1.5rem 4rem}
+section {padding:1.6rem 0 2.45rem;border-bottom:1px solid var(--line);scroll-margin-top:1.2rem}
+h2 {color:var(--blue);font-size:clamp(1.55rem,4vw,2.2rem);line-height:1.15;letter-spacing:-.025em;margin:.2rem 0 .85rem}
+h3 {margin:1.5rem 0 .35rem;font-size:1.18rem;line-height:1.3}
+section p,section li {max-width:80ch}
+p {margin:.7rem 0}
+.summary {display:grid;grid-template-columns:repeat(4,1fr);gap:.8rem;margin:0 0 1.15rem}
+.summary div {background:#fff;border:1px solid var(--line);border-radius:8px;padding:.85rem 1rem}
+.summary dt {color:var(--muted);font-size:.87rem;font-weight:650}
+.summary dd {margin:0;color:var(--blue);font-size:1.7rem;font-weight:750;line-height:1.3}
+.note {border-left:3px solid #377f9b;padding:.45rem 1rem;background:#e7f0f3}
+.gallery {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1rem;margin:1.2rem 0 0}
+.gallery.wide {grid-template-columns:1fr}
+figure {margin:0;background:#fff;border:1px solid var(--line);border-radius:9px;overflow:hidden}
+.capture {display:block;border:0;padding:0;width:100%;margin:0;background:#fff;cursor:zoom-in}
+.capture:focus-visible {outline-offset:-4px}
+figure img {display:block;width:100%;height:auto}
+.gallery.wide figure img {max-height:700px;object-fit:contain}
+figcaption {padding:.65rem .85rem;border-top:1px solid var(--line);font-size:.87rem;color:var(--muted)}
+code {font-family:"IBM Plex Mono",ui-monospace,monospace;font-size:.91em;overflow-wrap:anywhere}
+pre {background:#102e41;color:#f1f8fb;max-width:100%;padding:.85rem 1rem;overflow:auto;border-radius:8px;margin:.3rem 0 .95rem;line-height:1.55;white-space:pre-wrap}
+.code-label {font-weight:700;margin-bottom:.3rem}
+table {text-align:left;border-collapse:collapse;width:min(100%,760px);margin:.7rem 0 1.2rem}
+td,th {padding:.55rem .65rem;border-bottom:1px solid var(--line);vertical-align:top}
+thead {color:var(--blue);background:#e7f0f3}
+dialog {border:0;border-radius:10px;padding:.8rem;background:#fff;max-width:min(96vw,1500px);max-height:96vh;overflow:auto}
+dialog::backdrop {background:#081b2cda}
+dialog img {display:block;max-width:100%;max-height:80vh;object-fit:contain;margin:.65rem auto 0}
+dialog button {display:block;margin-left:auto;padding:.45rem .8rem;border:1px solid var(--line);background:#fff;color:var(--blue);border-radius:5px;font:inherit;cursor:pointer}
+dialog p {font-size:.89rem;color:var(--muted);margin:.55rem 0 0}
+@media(max-width:730px) {.summary {grid-template-columns:repeat(2,1fr)}.gallery {grid-template-columns:1fr}.hero {padding-top:2.4rem}}
+@media print {:root {--paper:#fff}.hero {background:#fff;color:var(--blue);padding:0 0 1rem}.hero .lead {color:var(--ink)}nav,dialog {display:none}main {padding:0}figure {break-inside:avoid}a {color:inherit}}
+</style>
+</head>
+<body>
+<header class="hero">
+<div class="hero-inner">
+<p class="brand">LA Referencia · Demonstração RC6 para a FCT/FCCN</p>
+<h1>Sapientia<br>Da recolha XOAI ao diagnóstico</h1>
+<p class="lead">Um percurso pela interface de administração com metadados da Universidade do Algarve. Seguimos o mesmo registo desde a recolha até à validação do Handle transformado.</p>
+</div>
+</header>
+<nav aria-label="Etapas da demonstração"><div class="nav-inner">
+<a href="#fonte">Fonte e recolha</a><a href="#regra">Regra XPath</a><a href="#teste">Teste do rascunho</a><a href="#transformador">Transformador</a><a href="#diagnostico">Diagnóstico</a>
+</div></nav>
+<main>
+<dl class="summary" aria-label="Resultados da recolha e da validação">
+<div><dt>Registos recolhidos</dt><dd>1 000</dd></div>
+<div><dt>Registos transformados</dt><dd>998</dd></div>
+<div><dt>Aprovações na regra HTTPS</dt><dd>998</dd></div>
+<div><dt>Registos válidos no perfil</dt><dd>0</dd></div>
+</dl>
+<p>Ensaio realizado em Docker de desenvolvimento, na fonte <strong>SAPIENTIA</strong>, recolha <strong>#10</strong>. O perfil parte de uma cópia de <strong>Validador Nodo Central / OpenAire 3.0</strong>.</p>
+<section id="fonte">
+<h2>1. Criar a fonte e recolher em XOAI</h2>
+<p>Em <strong>Fontes → Nova fonte</strong>, introduzimos a sigla <code>SAPIENTIA</code>, o nome do repositório, a instituição e o endereço OAI-PMH. Na edição da fonte, escolhemos <code>xoai</code> como prefixo de metadados e como formato de armazenamento.</p>
+<p class="note">O <a href="https://sapientia.ualg.pt/server/oai/request?verb=ListMetadataFormats">endpoint público de Sapientia</a> disponibiliza XOAI. Para obter uma amostra de dimensão fixa, descarregámos 1 000 registos públicos distintos e servimos o seu XML através de um endpoint OAI-PMH local. As capturas mostram esse endereço de demonstração.</p>
+<div class="gallery"><figure><button class="capture" type="button" aria-label="Ampliar captura"><img src="capturas/01-nova-fonte.jpg" alt="Alta da fonte Sapientia na interface de administração." loading="lazy"></button><figcaption>Alta da fonte Sapientia na interface de administração.</figcaption></figure><figure><button class="capture" type="button" aria-label="Ampliar captura"><img src="capturas/02-formatos-xoai.jpg" alt="Prefixo e formato de armazenamento configurados como xoai." loading="lazy"></button><figcaption>Prefixo e formato de armazenamento configurados como xoai.</figcaption></figure></div>
+<p>Em <strong>Validadores</strong>, clonámos o perfil OpenAIRE 3.0. Na área <strong>Validação</strong> da fonte, associámos a cópia <strong>Sapientia – OpenAIRE 3.0 (demonstração)</strong>. Na lista de fontes, escolhemos <strong>Executar ação → Coletar metadados</strong>.</p>
+<div class="gallery"><figure><button class="capture" type="button" aria-label="Ampliar captura"><img src="capturas/03-perfil-openaire.jpg" alt="Associação do perfil de validação à fonte." loading="lazy"></button><figcaption>Associação do perfil de validação à fonte.</figcaption></figure><figure><button class="capture" type="button" aria-label="Ampliar captura"><img src="capturas/04-executar-recolha.jpg" alt="Confirmação da ação de recolha OAI-PMH." loading="lazy"></button><figcaption>Confirmação da ação de recolha OAI-PMH.</figcaption></figure></div>
+<div class="gallery wide"><figure><button class="capture" type="button" aria-label="Ampliar captura"><img src="capturas/05-recolha-1000.jpg" alt="Recolha #10 concluída com 1 000 registos." loading="lazy"></button><figcaption>Recolha #10 concluída com 1 000 registos.</figcaption></figure></div>
+</section>
+
+<section id="regra">
+<h2>2. Acrescentar uma regra XPath</h2>
+<p>Na cópia do perfil, selecionámos <strong>Adicionar regra → Validação XPath</strong> e criámos a regra opcional <strong>Handle do recurso em HTTPS</strong>. A regra demonstra a seleção de nós por XPath e a aplicação condicional previstas em T2.1 e T2.5. O uso de HTTPS é o critério escolhido para este exemplo.</p>
+<p>Selecionámos <strong>Pelo menos uma correspondência</strong>. Em <strong>Aplicar quando</strong>, a condição verifica se existe um Handle do domínio <code>hdl.handle.net</code>, em HTTP ou HTTPS.</p>
+<div class="gallery"><figure><button class="capture" type="button" aria-label="Ampliar captura"><img src="capturas/06-catalogo-xpath.jpg" alt="Ficha da regra no catálogo, com instruções e exemplo." loading="lazy"></button><figcaption>Ficha da regra no catálogo, com instruções e exemplo.</figcaption></figure><figure><button class="capture" type="button" aria-label="Ampliar captura"><img src="capturas/07-configuracao-xpath.jpg" alt="Configuração do critério XPath e da condição de aplicação." loading="lazy"></button><figcaption>Configuração do critério XPath e da condição de aplicação.</figcaption></figure></div>
+<details>
+<summary>Consultar as expressões XPath</summary>
+<p class="code-label">Quais nós procurar</p><pre><code>/xoai:metadata/xoai:element[@name=&#x27;dc&#x27;]/xoai:element[@name=&#x27;identifier&#x27;]/xoai:element[@name=&#x27;uri&#x27;]//xoai:field[@name=&#x27;value&#x27;]
+  [starts-with(normalize-space(.), &#x27;https://hdl.handle.net/&#x27;)]</code></pre>
+<p class="code-label">Aplicar quando</p><pre><code>boolean(
+  /xoai:metadata/xoai:element[@name=&#x27;dc&#x27;]/xoai:element[@name=&#x27;identifier&#x27;]/xoai:element[@name=&#x27;uri&#x27;]//xoai:field[@name=&#x27;value&#x27;]
+  [starts-with(normalize-space(.), &#x27;http://hdl.handle.net/&#x27;)
+   or starts-with(normalize-space(.), &#x27;https://hdl.handle.net/&#x27;)]
+)</code></pre>
+</details>
+</section>
+
+<section id="teste">
+<h2>3. Testar a regra antes de a guardar</h2>
+<p>Em <strong>Testar esta regra</strong>, escolhemos <strong>SAPIENTIA</strong>, a recolha <strong>#10</strong> e procurámos <code>oai:sapientia.ualg.pt:10400.1/28877</code>. Selecionámos <strong>Original recolhido</strong> e carregámos o XML.</p>
+<p><strong>Testar apenas a condição</strong> confirmou que a regra se aplicava ao registo. Em seguida, <strong>Validar este XML</strong> encontrou zero endereços HTTPS e apresentou o resultado <strong>O registo não cumpre a regra</strong>. O Handle original era <code>http://hdl.handle.net/10400.1/28877</code>. Guardámos a regra depois de confirmar este comportamento.</p>
+<div class="gallery"><figure><button class="capture" type="button" aria-label="Ampliar captura"><img src="capturas/08a-registo-e-xml.jpg" alt="O painel de teste tem o XML original carregado para a recolha selecionada." loading="lazy"></button><figcaption>O painel de teste tem o XML original carregado para a recolha selecionada.</figcaption></figure><figure><button class="capture" type="button" aria-label="Ampliar captura"><img src="capturas/08b-validacao-original.jpg" alt="A condição é verdadeira e a verificação encontra zero correspondências." loading="lazy"></button><figcaption>A condição é verdadeira e a verificação encontra zero correspondências.</figcaption></figure></div>
+</section>
+
+<section id="transformador">
+<h2>4. Criar e testar a transformação</h2>
+<p>Criámos <strong>Sapientia – Normalizar Handle para HTTPS</strong> e adicionámos <strong>Substituir texto por expressão regular</strong>. O campo de origem e o de destino são <code>dc.identifier.uri.none</code>. A opção <strong>Remover Original?</strong> substitui a ocorrência no XML resultante.</p>
+<table><thead><tr><th scope="col">Opção</th><th scope="col">Valor</th></tr></thead><tbody>
+<tr><th scope="row">Busca Regex</th><td><code>^http://hdl\.handle\.net/</code></td></tr>
+<tr><th scope="row">Substituição Regex</th><td><code>https://hdl.handle.net/</code></td></tr>
+</tbody></table>
+<p>Carregámos o original de <code>/28877</code> na área de teste e selecionámos <strong>Transformar este XML</strong>. O resumo mostrou o valor antes e depois. Em <strong>Ver diferenças</strong>, o grupo do identificador HTTP aparece a vermelho e o grupo com o identificador HTTPS aparece a verde.</p>
+<div class="gallery"><figure><button class="capture" type="button" aria-label="Ampliar captura"><img src="capturas/09-regra-transformacao.jpg" alt="Configuração da substituição no campo dc.identifier.uri.none." loading="lazy"></button><figcaption>Configuração da substituição no campo dc.identifier.uri.none.</figcaption></figure><figure><button class="capture" type="button" aria-label="Ampliar captura"><img src="capturas/10-diferencas-xml.jpg" alt="Comparação do XML e valores antes e depois da alteração." loading="lazy"></button><figcaption>Comparação do XML e valores antes e depois da alteração.</figcaption></figure></div>
+</section>
+
+<section id="diagnostico">
+<h2>5. Executar os perfis e analisar o resultado</h2>
+<p>Depois de guardar, associámos o perfil como <strong>Transformador principal</strong>. Em <strong>Ações e agendamento</strong>, ativámos o diagnóstico detalhado para a execução. Na lista de fontes, executámos <strong>Validar e transformar</strong>. O motor aplica a transformação antes de avaliar o perfil de validação.</p>
+<div class="gallery"><figure><button class="capture" type="button" aria-label="Ampliar captura"><img src="capturas/11-perfis-associados.jpg" alt="A fonte utiliza a cópia do validador OpenAIRE 3.0 e o novo transformador." loading="lazy"></button><figcaption>A fonte utiliza a cópia do validador OpenAIRE 3.0 e o novo transformador.</figcaption></figure><figure><button class="capture" type="button" aria-label="Ampliar captura"><img src="capturas/12a-ativar-ocorrencias.jpg" alt="Opção de diagnóstico detalhado da ação de validação." loading="lazy"></button><figcaption>Opção de diagnóstico detalhado da ação de validação.</figcaption></figure><figure><button class="capture" type="button" aria-label="Ampliar captura"><img src="capturas/12-executar-validacao.jpg" alt="Confirmação da ação Validar e transformar." loading="lazy"></button><figcaption>Confirmação da ação Validar e transformar.</figcaption></figure><figure><button class="capture" type="button" aria-label="Ampliar captura"><img src="capturas/13-resumo-validacao.jpg" alt="Resumo da recolha com 1 000 registos e 998 transformados." loading="lazy"></button><figcaption>Resumo da recolha com 1 000 registos e 998 transformados.</figcaption></figure></div>
+<h3>Resultados por regra</h3>
+<p>A regra <strong>Handle do recurso em HTTPS</strong> foi aprovada em 998 registos. O perfil completo registou zero registos válidos. Em <strong>Ocorrências</strong> da regra obrigatória <strong>Publication Type (M)</strong>, vimos 522 ocorrências inválidas de <code>journal article</code> e 278 de <code>master thesis</code>. A tabela permite identificar os valores concretos a rever no vocabulário de origem ou no mapeamento.</p>
+<div class="gallery wide"><figure><button class="capture" type="button" aria-label="Ampliar captura"><img src="capturas/14-ocorrencias-tipo-publicacao.jpg" alt="Frequências dos valores rejeitados na regra Publication Type (M)." loading="lazy"></button><figcaption>Frequências dos valores rejeitados na regra Publication Type (M).</figcaption></figure></div>
+<h3>Detalhe do registo /28877</h3>
+<p>Procurámos o identificador OAI-PMH no diagnóstico e abrimos <strong>Detalhes</strong>. O registo está marcado como <strong>Transformado</strong> e <strong>Inválido</strong>, com cinco regras incumpridas. A regra HTTPS está aprovada, enquanto regras obrigatórias como <strong>Access Level (M)</strong> e <strong>Publication Type (M)</strong> continuam por cumprir.</p>
+<div class="gallery"><figure><button class="capture" type="button" aria-label="Ampliar captura"><img src="capturas/15a-detalhe-28877.jpg" alt="Estado do registo e falhas obrigatórias no detalhe." loading="lazy"></button><figcaption>Estado do registo e falhas obrigatórias no detalhe.</figcaption></figure><figure><button class="capture" type="button" aria-label="Ampliar captura"><img src="capturas/15b-regra-aprovada.jpg" alt="O detalhe assinala a regra Handle do recurso em HTTPS como aprovada." loading="lazy"></button><figcaption>O detalhe assinala a regra Handle do recurso em HTTPS como aprovada.</figcaption></figure></div>
+<p>No separador <strong>XML publicado</strong>, pesquisámos o Handle transformado. Voltámos ao editor do validador, selecionámos <strong>Publicado após validação</strong> e repetimos o teste. A condição voltou a aplicar-se e a regra encontrou uma correspondência em HTTPS.</p>
+<div class="gallery"><figure><button class="capture" type="button" aria-label="Ampliar captura"><img src="capturas/16a-xml-publicado.jpg" alt="Pesquisa do Handle no XML resultante de /28877." loading="lazy"></button><figcaption>Pesquisa do Handle no XML resultante de /28877.</figcaption></figure><figure><button class="capture" type="button" aria-label="Ampliar captura"><img src="capturas/16b-validacao-publicado.jpg" alt="O mesmo validador encontra uma correspondência no XML publicado." loading="lazy"></button><figcaption>O mesmo validador encontra uma correspondência no XML publicado.</figcaption></figure></div>
+<p>O segundo registo, <code>oai:sapientia.ualg.pt:10400.1/9261</code>, também ficou com o Handle em HTTPS no XML resultante. O diagnóstico marcou seis regras incumpridas nesse registo.</p>
+<div class="gallery wide"><figure><button class="capture" type="button" aria-label="Ampliar captura"><img src="capturas/17-segundo-registo-9261.jpg" alt="Confirmação do Handle HTTPS no segundo registo." loading="lazy"></button><figcaption>Confirmação do Handle HTTPS no segundo registo.</figcaption></figure></div>
+</section>
+
+<section aria-labelledby="ligações">
+<h2 id="ligações">Abrir a demonstração no Docker local</h2>
+<p><a href="http://localhost:8190/admin/networks/114/edit">Fonte Sapientia</a> ·
+<a href="http://localhost:8190/admin/validators/8">Validador OpenAIRE 3.0 da demonstração</a> ·
+<a href="http://localhost:8190/admin/transformers/7">Transformador de Handle</a> ·
+<a href="http://localhost:8190/admin/networks/114/diagnostics?snapshot=10">Diagnóstico da recolha #10</a></p>
+</section>
+</main>
+<dialog id="ampliar" aria-label="Captura ampliada">
+<form method="dialog"><button>Fechar</button></form>
+<img alt=""><p></p>
+</dialog>
+<script>
+const expanded = document.querySelector('#ampliar');
+for (const trigger of document.querySelectorAll('.capture')) {
+  trigger.addEventListener('click', () => {
+    const thumbnail = trigger.querySelector('img');
+    const full = expanded.querySelector('img');
+    full.src = thumbnail.src;
+    full.alt = thumbnail.alt;
+    expanded.querySelector('p').textContent = thumbnail.alt;
+    expanded.showModal();
+  });
+}
+expanded.addEventListener('click', event => {
+  if (event.target === expanded) expanded.close();
+});
+</script>
+</body>
+</html>
