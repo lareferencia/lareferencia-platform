@@ -71,12 +71,26 @@ by default; H2/SQLite alternatives are commented there).
 | `catalog.sqlite.wal-mode` | `true` | `CatalogDatabaseManager` (~:77, default true) | WAL for read concurrency |
 | `catalog.connection.timeout` | `30` | **not read** | Candidate for removal |
 
-### `02-metadata.properties` — metadata store selection
+### `02-metadata.properties` — metadata storage and resource links
 
-The file itself is all comments: the effective key is `metadata.store.type`, resolved by SpEL
+The storage backend is selected by `metadata.store.type`, resolved by SpEL
 in `lareferencia-lrharvester-app/src/main/resources/application-context.xml` (~:73-75):
 `FS` → `MetadataStoreFSImpl` (default), `H2` → `MetadataStorePerNetworkH2Impl`,
 `SQLITE` → `MetadataStorePerNetworkSQLiteImpl`. See [`ALMACENAMIENTO_REFERENCIA_RAPIDA.md`](ALMACENAMIENTO_REFERENCIA_RAPIDA.md).
+
+Validation reports evaluate a node-selecting XPath on the original XML of the selected harvest.
+The storage format comes from the snapshot's `harvesting-configuration.json`. A snapshot
+without a recorded format reports that the format is unavailable.
+
+| Installation property | Built-in XOAI field | Key in `network.resource_link_xpaths` |
+|---|---|---|
+| `metadata.resource-link.xpath.xoai` | `dc.identifier.*` | `xoai` |
+| `metadata.resource-link.xpath.xoai_openaire` | `datacite.identifier` | `xoai_openaire` |
+
+Set an installation property to an XPath 1.0 expression and restart the harvester.
+After applying shell migration `5.0.0.18`, open **Sources → Edit → Main**. The resource link panel below the storage format selector shows the override and preview for that format, independently of the attribute profile. Clearing
+the override restores inheritance. The dashboard opens the first distinct absolute
+HTTP(S) URL in document order and shows the remaining links on request.
 
 ### `04-security.properties` — retired
 

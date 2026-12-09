@@ -17,7 +17,7 @@
       "name": "lareferencia-core-lib",
       "path": "lareferencia-core-lib",
       "url": "https://github.com/lareferencia/lareferencia-core-lib",
-      "commit": "0316a0d526eca1a931ea472ba8b3b73ae5abd28d"
+      "commit": "29dab2b24c0f43f84c0e118fdf8f5e3d3e6b8bfd"
     },
     {
       "name": "lareferencia-entity-lib",
@@ -53,19 +53,19 @@
       "name": "lareferencia-shell",
       "path": "lareferencia-shell",
       "url": "https://github.com/lareferencia/lareferencia-shell",
-      "commit": "e6b4255875d4487b759c3b2e6789bd49f3a05c30"
+      "commit": "791384095947d1ea00d3844a0ded948293605e15"
     },
     {
       "name": "lareferencia-lrharvester-app",
       "path": "lareferencia-lrharvester-app",
       "url": "https://github.com/lareferencia/lareferencia-lrharvester-app",
-      "commit": "8fd65bd809366f1f06849e249062d0c854623c86"
+      "commit": "2a8f7e50d1e340c270343c6ac55b047a2688583a"
     },
     {
       "name": "lareferencia-lrharvester-admin-web",
       "path": "lareferencia-lrharvester-admin-web",
       "url": "https://github.com/lareferencia/lareferencia-lrharvester-admin-web",
-      "commit": "d177764e7f0758dc573bfcefcb25d8769f0c9146"
+      "commit": "7127f9e1bc16c2e29c96c4c051588e1e1b53f4ce"
     },
     {
       "name": "lareferencia-entity-rest",
@@ -77,7 +77,7 @@
       "name": "lareferencia-repository-dashboard",
       "path": "lareferencia-repository-dashboard",
       "url": "https://github.com/lareferencia/lareferencia-repository-dashboard.git",
-      "commit": "bc9476cfdb3febafc7a608f75972e66c2b1a3887"
+      "commit": "ad2b2bfee9103bcc24c86632caf436e18b684bf3"
     },
     {
       "name": "lareferencia-oai-pmh",

@@ -2,7 +2,13 @@
 
 ## Unreleased
 
+### Migration
+
+- **Required before starting the updated harvester or other applications using the new core.** Run `database_info` and then `database_migrate` with the updated LA Referencia shell. Flyway migration `5.0.0.18` adds `network.resource_link_xpaths` and moves the two earlier RC6 XPath overrides out of the source attributes, preserving the other profile fields. Sources without overrides inherit the installation or platform defaults. Verify with `database_info` that the migration succeeded before restarting the applications.
+
 ### Features
+
+- Validation reports open the first distinct HTTP(S) resource URL in the original harvested XML and list alternatives. XPath selectors follow the stored format and can be overridden in harvester properties or under **Sources → Edit → Main → Storage format** for any source.
 
 - Validation and transformation rules open in a full-width editor. **Test this rule** opens the preview beside the configuration on wide screens and switches views on smaller screens. A loaded sample shows its repository, snapshot, OAI-PMH identifier and XML version. Switching views keeps the draft, sample and latest preview together.
 - Rule editors show vocabulary values in numbered, spaced rows with a single visible list heading. Mappings use expandable summaries with field-level validation. Lists with more than ten entries support filtering and pagination. Edits apply to the original entry and new entries open for editing.
@@ -51,6 +57,8 @@
 - The dARK admin can select an imported L1 transformer. Preview and staging use the same profile and the distribution includes a base template for records whose only bibliographic field is a title.
 
 ### Fixes
+
+- The resource link preview uses the first active record when the optional OAI-PMH identifier is blank and reports when an explicit identifier cannot be found.
 
 - The dARK harvester resumes deferred reservations from their recorded snapshot on startup and after the retry deadline, including the final page of a one-time stage run.
 
