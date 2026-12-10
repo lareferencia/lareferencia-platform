@@ -17,7 +17,7 @@
       "name": "lareferencia-core-lib",
       "path": "lareferencia-core-lib",
       "url": "https://github.com/lareferencia/lareferencia-core-lib",
-      "commit": "0bc1f6b0925f33b989abfd75d1b54a369492498b"
+      "commit": "a22101bca8679e0b44b160fc15c0eff962ddcbaa"
     },
     {
       "name": "lareferencia-entity-lib",
@@ -59,7 +59,7 @@
       "name": "lareferencia-lrharvester-app",
       "path": "lareferencia-lrharvester-app",
       "url": "https://github.com/lareferencia/lareferencia-lrharvester-app",
-      "commit": "2a8f7e50d1e340c270343c6ac55b047a2688583a"
+      "commit": "78aa7488e321f9280f85b322d748499c4412b906"
     },
     {
       "name": "lareferencia-lrharvester-admin-web",
