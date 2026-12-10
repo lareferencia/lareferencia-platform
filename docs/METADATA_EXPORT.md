@@ -22,7 +22,7 @@ Los perfiles mantenidos están en
   valores XOAI directos y anidados, calificadores, extensiones identificadas por
   ruta y enlaces a los archivos del repositorio.
 - `classification-embeddings-v1.json`: títulos, posibles resúmenes y keywords.
-  Incluye descripciones sin calificar; en UY pueden ser notas, afiliaciones u
+  Incluye descripciones sin calificar; pueden ser notas, afiliaciones u
   otros textos además de resúmenes.
 - `bibliographic-roles-v1.json`: títulos, descripciones, keywords, tipos, afiliaciones y financiadores.
 - `subjects-ford-v1.json`: selecciona registros con URI FORD de Argentina (BECyT) o Perú en sus materias y exporta todas las ocurrencias de títulos, descripciones y subjects.
@@ -41,23 +41,23 @@ inspeccionar una muestra:
 
 ```text
 export-mapping-validate --mapping /config/exports/licenses-v1.json
-export-metadata-preview --network UY --variant processed --mapping /config/exports/licenses-v1.json --limit 3
+export-metadata-preview --network RED_A --variant processed --mapping /config/exports/licenses-v1.json --limit 3
 ```
 
 ## Exportar
 
 Selecciona exactamente una fuente con `--network <acronym>`, `--networks <lista>`
 o `--all-networks`. Los acrónimos se resuelven exactamente. Ejemplo de
-exportación conjunta de UY y AREANDINA para clasificación y embeddings:
+exportación conjunta de dos fuentes para clasificación y embeddings:
 
 ```text
-export-metadata --networks UY,AREANDINA --variant processed --format jsonl --mapping /config/exports/classification-embeddings-v1.json --partition-by network --max-records 10000 --max-bytes 128MiB --compression gzip --output /exports
+export-metadata --networks RED_A,RED_B --variant processed --format jsonl --mapping /config/exports/classification-embeddings-v1.json --partition-by network --max-records 10000 --max-bytes 128MiB --compression gzip --output /exports
 ```
 
-Ejemplo de licencias de UY para el pipeline de derechos:
+Ejemplo de licencias de una fuente para el pipeline de derechos:
 
 ```text
-export-metadata --network UY --variant original --format jsonl --mapping /config/exports/licenses-v1.json --compression gzip --output /exports
+export-metadata --network RED_A --variant original --format jsonl --mapping /config/exports/licenses-v1.json --compression gzip --output /exports
 ```
 
 Los formatos disponibles son XML, JSON y JSONL. JSON/JSONL requieren `--mapping`;
@@ -121,9 +121,9 @@ python -m pip install ./lareferencia-metadata-tools
 
 - **Licencias.** Exportá metadata `original` con `licenses-v1.json`. Ejecutá
   `count-export-licenses "$EXPORT_DIR" --max-text-length 120` para obtener el
-  inventario, o `run-rights-pipeline --network UY --export-dir "$EXPORT_DIR"`
+  inventario, o `run-rights-pipeline --network RED_A --export-dir "$EXPORT_DIR"`
   para publicar `enrichments.sqlite`. Para exportar y procesar en una sola
-  operación, usá `run-rights-pipeline --network UY --shell-dir "$SHELL_DIR"`.
+  operación, usá `run-rights-pipeline --network RED_A --shell-dir "$SHELL_DIR"`.
   [Guía de enriquecimientos](https://github.com/LA-Referencia-IOI/lareferencia-metadata-tools/blob/main/docs/METADATA_ENRICHMENT_PACKAGE.md)
 - **Embeddings.** Exportá con `bibliographic-roles-v1.json` e instalá el
   extra `./lareferencia-metadata-tools[bibliographic]` para ejecutar

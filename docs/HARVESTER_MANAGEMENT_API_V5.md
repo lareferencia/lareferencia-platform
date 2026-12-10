@@ -349,18 +349,18 @@ En un libro sin autor ni editor, `applicable` sigue siendo verdadero, `valid` es
 
 En el editor de validadores, **Probar solo la condición** permite saber si el registro seleccionado entra en el alcance de una regla XPath. Se puede usar con el borrador sin guardar y la expresión principal aún vacía. `POST /api/v5/rule-samples/snapshots/{id}/preview-condition` recibe `identifier`, `version` y `hash` de la muestra cargada, el XPath booleano `applyWhen` y, opcionalmente, el mapa `namespaces`. Solo se evalúa `applyWhen`. Un resultado verdadero indica que corresponde evaluar la regla completa.
 
-Este cuerpo prueba la condición de libros con el XML original del registro `3331` del snapshot 6 de AREANDINA.
+Sustituí el identificador y el hash por los devueltos al cargar el XML original del snapshot seleccionado.
 
 ```json
 {
-  "identifier": "oai:digitk.areandina.edu.co:areandina/3331",
+  "identifier": "<identificador OAI-PMH>",
   "version": "ORIGINAL",
-  "hash": "CB821531DCF960FA",
+  "hash": "<hash de la muestra>",
   "applyWhen": "boolean(/xoai:metadata/xoai:element[@name='dc']/xoai:element[@name='type']//xoai:field[@name='value' and normalize-space(.)='info:eu-repo/semantics/book'])"
 }
 ```
 
-La respuesta es `{"applies": true}`. Para obtener el resultado de la comprobación de autor o editor, se usa **Validar este XML**. Si se carga el registro `oai:digitk.areandina.edu.co:areandina/1000` del mismo snapshot, con hash original `48B461B29669DD2D`, la condición de libros devuelve `{"applies": false}`.
+Para un libro, la respuesta es `{"applies": true}`. Para obtener el resultado de la comprobación de autor o editor, se usa **Validar este XML**. Para otro tipo de registro, la condición de libros devuelve `{"applies": false}`.
 
 Si falta `applyWhen` o contiene solo espacios, el endpoint devuelve HTTP 422 con el código `XPATH_CONDITION_REQUIRED`. Un XPath inválido o de tipo incorrecto también devuelve HTTP 422. Si el hash de la muestra cambió, el endpoint devuelve HTTP 409 y se debe volver a cargar el XML.
 

@@ -53,7 +53,7 @@
       "name": "lareferencia-shell",
       "path": "lareferencia-shell",
       "url": "https://github.com/lareferencia/lareferencia-shell",
-      "commit": "defd3aa2e5b97fa2a48e54ae2a1f46f2f992ba1c"
+      "commit": "ad66cb9f25099fc92d7cce634a6a9db249249e98"
     },
     {
       "name": "lareferencia-lrharvester-app",
@@ -77,7 +77,7 @@
       "name": "lareferencia-repository-dashboard",
       "path": "lareferencia-repository-dashboard",
       "url": "https://github.com/lareferencia/lareferencia-repository-dashboard.git",
-      "commit": "5746371fa79d12d3aa9e386244ae2a72fe1a116a"
+      "commit": "f884f41eb37642b4f6af9f4e45ea9d4568536311"
     },
     {
       "name": "lareferencia-oai-pmh",
@@ -95,7 +95,7 @@
       "name": "lareferencia-metadata-tools",
       "path": "lareferencia-metadata-tools",
       "url": "https://github.com/LA-Referencia-IOI/lareferencia-metadata-tools.git",
-      "commit": "0a5a91d0fe7f51e16d25e96d8009b4aabeaa2fa8"
+      "commit": "7e841578f92532527a4100724730dac09376ddb4"
     }
   ]
 }

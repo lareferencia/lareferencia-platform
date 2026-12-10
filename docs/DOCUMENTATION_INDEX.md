@@ -31,9 +31,9 @@ Relative links to module files resolve in the complete release ZIP or after
 | [`../Docker/README.md`](../Docker/README.md) | Normal Docker wizard, endpoints, destructive commands |
 | [`ENTITY_DELETED_INDEXING.md`](ENTITY_DELETED_INDEXING.md) | Entity `deleted` flag workflow + shell commands |
 | [`METADATA_EXPORT.md`](METADATA_EXPORT.md) | Java export commands, profiles and installation of the Python processing workflows |
-| [`EMBEDDING_METADATA.md`](../lareferencia-metadata-tools/docs/EMBEDDING_METADATA.md) | Prepare standalone annotated packages and embedding input texts; UY acceptance results |
+| [`EMBEDDING_METADATA.md`](../lareferencia-metadata-tools/docs/EMBEDDING_METADATA.md) | Prepare standalone annotated packages and embedding input texts |
 | [`METADATA_EXCHANGE_FORMAT.md`](METADATA_EXCHANGE_FORMAT.md) | Detailed package, record, mapping, provenance, SQLite index and enrichment return contracts |
-| [`LICENSE_METADATA_EXTRACTION.md`](../lareferencia-metadata-tools/docs/LICENSE_METADATA_EXTRACTION.md) | Rights extraction, license value counts and consolidation across 17 countries |
+| [`LICENSE_METADATA_EXTRACTION.md`](../lareferencia-metadata-tools/docs/LICENSE_METADATA_EXTRACTION.md) | Rights extraction, license value counts and per-record counting |
 | [`METADATA_ENRICHMENT_PACKAGE.md`](../lareferencia-metadata-tools/docs/METADATA_ENRICHMENT_PACKAGE.md) | Rights pipeline, SQLite editions and vector lookup |
 | [`VALIDACION_COMPATIBILIDAD.md`](VALIDACION_COMPATIBILIDAD.md) | Rule compatibility, full revalidation, upgrade and rollback, optional SQLite enrichment import |
 | [`ENTITY_INDEXING_ARCHITECTURE.md`](ENTITY_INDEXING_ARCHITECTURE.md) | Current Elasticsearch/OpenSearch indexer model + real properties |
@@ -78,7 +78,7 @@ Relative links to module files resolve in the complete release ZIP or after
 | [`AUTENTICACION_FILE_BASED.md`](AUTENTICACION_FILE_BASED.md) | Historical file-based auth mechanism (removed; superseded by `AUTHENTICATION.md`) |
 | [`PROPUESTA_ACTUALIZACION_DOCUMENTACION_2026-09-23.md`](PROPUESTA_ACTUALIZACION_DOCUMENTACION_2026-09-23.md) | Historical documentation plan snapshot — its authentication and legacy-UI findings were superseded on 2026-09-29 |
 
-## Verification records
+## Operations and verification
 
 | Document | Scope |
 |---|---|
@@ -86,7 +86,7 @@ Relative links to module files resolve in the complete release ZIP or after
 | [`ADMIN_UI_VERIFICACION.md`](ADMIN_UI_VERIFICACION.md) | Browser checks of navigation, reports and historical metadata |
 | [`ADMIN_UI_INDEXACION.md`](ADMIN_UI_INDEXACION.md) | Solr indexing of a historical snapshot |
 | [`DASHBOARD_ETAPA_2_EVIDENCIAS.md`](DASHBOARD_ETAPA_2_EVIDENCIAS.md) | Historical and filtered validation reports |
-| [`METADATA_CLEANUP_REVIEW_2026-11-18.md`](METADATA_CLEANUP_REVIEW_2026-11-18.md) | RC4 investigation of orphaned metadata cleanup |
+| [`METADATA_CLEANUP.md`](METADATA_CLEANUP.md) | Orphan cleanup, protected snapshots and storage guarantees |
 
 ## Archived
 

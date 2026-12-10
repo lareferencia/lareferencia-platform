@@ -7,7 +7,7 @@ para operar el entorno actual.
 
 ## Estado de la implementación
 
-Las etapas E0–E5 se completaron en la copia Docker. El candidato React incluye el XML histórico y el diagnóstico filtrado con acceso por red. La instalación habitual conserva Angular. Los commits de los dos módulos están fijados en el lock. [Comparación final con capturas de ambas interfaces](https://github.com/lareferencia/lareferencia-repository-dashboard/blob/9560717773e45f586e8a642997d2f2e6daccb051/docs/evidencias/comparacion-final-validaciones/README.md) · [Contrato de la API](HARVESTER_MANAGEMENT_API_V5.md) · [Lock de plataforma](../workspace.lock)
+Las etapas E0–E5 se completaron en la copia Docker. El candidato React incluye el XML histórico y el diagnóstico filtrado con acceso por red. La instalación habitual conserva Angular. Los commits de los dos módulos están fijados en el lock. [Comparación final con capturas de ambas interfaces](https://github.com/lareferencia/lareferencia-repository-dashboard/blob/5746371fa79d12d3aa9e386244ae2a72fe1a116a/docs/evidencias/comparacion-final-validaciones/README.md) · [Contrato de la API](HARVESTER_MANAGEMENT_API_V5.md) · [Lock de plataforma](../workspace.lock)
 
 ## Propuesta y alcance
 

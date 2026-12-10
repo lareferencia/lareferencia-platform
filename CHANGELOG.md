@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+### Documentation
+
+- The platform and module guides now describe reusable export, cleanup and validation procedures. Historical export campaigns are indexed in the [semantic documentation repository](https://github.com/LA-Referencia-IOI/a_documentation_semantic/tree/6f3f24f/metadata-exports). The FCT demo, operational incident report and RC6 QA archives are maintained separately. Dashboard gateway tests retain their reference CSV files.
+- Repository skills use installation-neutral examples. Deployment-specific server paths, edition names and compatibility aliases are documented in the local operations skills.
+
 ### Migration
 
 - **Required before starting the updated harvester or other applications using the new core.** Run `database_info` and then `database_migrate` with the updated LA Referencia shell. Flyway migration `5.0.0.18` adds `network.resource_link_xpaths` and moves the two earlier RC6 XPath overrides out of the source attributes, preserving the other profile fields. Sources without overrides inherit the installation or platform defaults. Verify with `database_info` that the migration succeeded before restarting the applications.

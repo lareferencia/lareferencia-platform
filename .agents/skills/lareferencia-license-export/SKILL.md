@@ -9,10 +9,10 @@ Para ejecutar el pipeline completo en el servidor, publicar SQLite o implementar
 
 ## Exportar y contar valores
 
-La entrega por registro contiene `data.licenses`. Si ya hay un export, comprobar su manifiesto y su `mapping.json` antes de reutilizarlo. Para extraerlo del LGK usar el perfil del shell `config/exports/licenses-v1.json`. Ejemplo para todos los activos de UY con metadata original:
+La entrega por registro contiene `data.licenses`. Si ya hay un export, comprobar su manifiesto y su `mapping.json` antes de reutilizarlo. Para extraerlo del LGK usar el perfil del shell `config/exports/licenses-v1.json`. Ejemplo para todos los registros activos de una red con metadata original:
 
 ```text
-export-metadata --network UY --variant original --format jsonl --mapping config/exports/licenses-v1.json --compression gzip --output /srv/metadata-exports
+export-metadata --network ACRONIMO --variant original --format jsonl --mapping config/exports/licenses-v1.json --compression gzip --output /ruta/de/salida
 ```
 
 Respetar la variante y el alcance solicitados. Para un inventario por país, contar un paquete completo de una sola red por vez. Desde la raíz de la plataforma, instalá `./lareferencia-metadata-tools`
@@ -28,7 +28,7 @@ El inventario contiene una línea por valor con `value` y `recordCount`. Una rep
 
 ## Normalizar el inventario
 
-Para varias redes, consolidar por igualdad exacta de `value` y conservar `recordCountByCountry` y su suma en `recordCount`. Reutilizar el diccionario versionado del corte cuando se pida reproducir un resultado. La taxonomía vigente es v7. Para el paquete de Externo usar `derechos-normalizados-v7.jsonl` y verificar `taxonomyVersion: 7` en las filas. Para generar un diccionario a partir del inventario, instalar la revisión de metadata tools que contiene las reglas correspondientes.
+Para varias redes, consolidar por igualdad exacta de `value` y conservar `recordCountByCountry` y su suma en `recordCount`. Reutilizar el diccionario versionado del corte cuando se pida reproducir un resultado. La taxonomía vigente es v7. Para generar un diccionario a partir del inventario, instalar la revisión de metadata tools que contiene las reglas correspondientes.
 
 ```sh
 normalize-rights "$INVENTORY_JSONL" > "$NORMALIZED_JSONL"
@@ -47,8 +47,8 @@ Dividir el mismo numerador por cada denominador. Si un denominador es cero, info
 
 ## Copyright y controles
 
-En la salida de enriquecimientos de esquema 4, los avisos de Copyright van en `dc.rights.copyright`. Para medir cobertura de L1/L2, contar esas facetas por separado y calcular explícitamente su intersección con Copyright. Los conteos históricos siguientes corresponden al conjunto de derechos identificados de v7.
+En la salida de enriquecimientos de esquema 4, los avisos de Copyright van en `dc.rights.copyright`. Para medir cobertura de L1/L2, contar esas facetas por separado y calcular explícitamente su intersección con Copyright.
 
-Contar Copyright en todos los ítems que contengan la declaración, incluso cuando coexista con CC u otra familia. Para «solo Copyright», exigir que el conjunto de familias sea exactamente `{Copyright}`. En Externo v7, Brasil tiene 576.890 ítems con Copyright y 434.834 exclusivamente con Copyright. El total regional deduplicado de derechos identificados es 4.780.113 sobre 10.025.056 exportados y 5.674.627 ajustados.
+Contar Copyright en todos los ítems que contengan la declaración, incluso cuando coexista con CC u otra familia. Para «solo Copyright», exigir que el conjunto de familias sea exactamente `{Copyright}`.
 
 Consultar los antecedentes metodológicos de la campaña v5 en el [documento de trabajo de normalización de licencias](https://github.com/LA-Referencia-IOI/lareferencia-license-normalization/blob/main/docs/LICENSE_NORMALIZATION_WORKING_PAPER.md).

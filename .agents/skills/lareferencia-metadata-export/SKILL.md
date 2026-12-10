@@ -11,10 +11,10 @@ Identificar el punto de partida por su manifiesto. Un `exp-…` contiene la proy
 
 Desde el checkout de plataforma consultar `docs/METADATA_EXPORT.md` y `docs/METADATA_EXCHANGE_FORMAT.md`. En el repositorio del shell, los perfiles mantenidos están en `config/exports/`. La consola Java ofrece `export-mapping-list`, `export-mapping-validate`, `export-metadata-preview` y `export-metadata`. Resolver las redes por acrónimo. Especificar la variante solicitada: el valor por defecto del exportador es `processed`. Para originales de todos los activos, usar `--variant original` y omitir `--valid-only`.
 
-Para preparar títulos, resúmenes, keywords, afiliaciones, financiadores y tipos usar `bibliographic-roles-v1.json`. Ejemplo desde el shell, con la ruta del perfil ajustada a la instalación:
+Para preparar títulos, resúmenes, keywords, afiliaciones, financiadores y tipos usar `bibliographic-roles-v1.json`. Desde el shell, sustituí ACRONIMO y la ruta de salida por los de tu instalación.
 
 ```text
-export-metadata --network UY --variant original --format jsonl --mapping config/exports/bibliographic-roles-v1.json --compression gzip --output /srv/metadata-exports
+export-metadata --network ACRONIMO --variant original --format jsonl --mapping config/exports/bibliographic-roles-v1.json --compression gzip --output /ruta/de/salida
 ```
 
 ## Preparar y consumir el paquete
@@ -72,4 +72,4 @@ Verificá el estado, los conteos, la revisión, las dimensiones y los truncamien
 
 Al informar una prueba, indicar si se verificó el paquete, se generaron textos o se ejecutó el modelo real. Si el pedido usa un servicio remoto en lugar del calculador local, consultar su contrato de inferencia e importación. Informar el snapshot, los conteos y la configuración con el manifiesto de la corrida actual.
 
-El preparador, sus pruebas y su contrato viven en `lareferencia-metadata-tools`. El perfil de extracción vive en el shell. La plataforma conserva la documentación transversal y el lock. Para cambios coordinados usar `lareferencia-features`; para operar el harvester de producción usar `lareferencia-harvester-ops`.
+El preparador, sus pruebas y su contrato viven en `lareferencia-metadata-tools`. El perfil de extracción vive en el shell. La plataforma conserva la documentación transversal y el lock. Para cambios coordinados usar `lareferencia-features`.
