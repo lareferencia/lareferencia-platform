@@ -13,6 +13,8 @@
 
 ### Features
 
+- The SQLite semantic indexer supports scalar-quantized Solr vector fields. Set `indexing.embeddings.solr-field-class=solr.ScalarQuantizedDenseVectorField` to match the core schema. The default is `solr.DenseVectorField`. The indexer sends FLOAT32 vectors from the SQLite package, and Solr applies the quantization configured in its schema.
+
 - Validation reports open the first distinct HTTP(S) resource URL in the original harvested XML and list alternatives. XPath selectors follow the stored format and can be overridden in harvester properties or under **Sources → Edit → Main → Storage format** for any source.
 
 - Validation and transformation rules open in a full-width editor. **Test this rule** opens the preview beside the configuration on wide screens and switches views on smaller screens. A loaded sample shows its repository, snapshot, OAI-PMH identifier and XML version. Switching views keeps the draft, sample and latest preview together.
