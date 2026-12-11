@@ -65,6 +65,8 @@
 
 ### Fixes
 
+- XXHash64 encodes metadata and fingerprints as UTF-8 regardless of the JVM locale. Stored hashes are preserved. Reharvesting unchanged metadata previously hashed with a different encoding can produce a new hash.
+
 - The shell’s common metadata export v1.2 reads direct and nested XOAI values, including landing-page identifiers and dates. It also retains repository URLs and preserves file links within their original bundles.
 
 - Both the Dashboard and Admin diagnostics group Detail and Open resource under Actions. The Admin record detail also retains its separate Open OAI-PMH link. Alternative resource URLs open in a dedicated dialog in both the record list and detail, with room for complete addresses on narrow screens.
