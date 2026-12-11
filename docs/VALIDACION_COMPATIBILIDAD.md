@@ -113,19 +113,17 @@ En el perfil del transformador, agregar `ImportEnrichments` e indicar
 
 El destino vacío reutiliza el origen. Usar esquema.elemento.calificador y
 `none` como calificador del campo simple. La regla agrega valores distintos
-por destino cuando coinciden el ID de catálogo y el hash original.
+por destino cuando coincide el ID de catálogo, incluso si cambió el contenido cosechado.
 Un archivo ausente se registra y la corrida continúa. Un archivo inválido
 falla al inicializar. Instalar, cambiar o retirar la edición invalida la
 reutilización incremental en la siguiente corrida.
 
-En el Admin se puede elegir una **red de referencia (solo para probar)** y un
+En el Admin se puede elegir una **red de referencia** y un
 archivo SQLite instalado en su carpeta de enriquecimientos. El formulario sugiere
 productores, campos y propiedades de esa edición. También admite escribirlos
-manualmente. La regla guarda el nombre del archivo; al ejecutarse, cada red
-busca su propia copia. Para probarla, elegir un productor y campo en **Campo
-para buscar el ejemplo** y pulsar **Buscar registro de ejemplo**. El Admin
-busca en las cosechas disponibles de la red por ID de catálogo, hash original
-y registro activo, carga el XML original y permite transformar esa muestra.
+manualmente. La regla guarda el nombre del archivo y cada red usa su propia copia.
+Para probar los mapeos, abrir **Probar esta regla**, elegir el repositorio y la
+cosecha, y cargar un registro por su identificador OAI-PMH.
 
 Cada campo admite una condición numérica opcional sobre una propiedad de la misma ocurrencia.
 El operador `gte` incluye la igualdad y `eq` exige igualdad numérica. Si falta la propiedad
