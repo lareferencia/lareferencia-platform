@@ -147,6 +147,32 @@ setup()      { sandbox::create; }
   refute_called " restart"
 }
 
+@test "reset-data --yes as another project → refused, data and marker preserved" {
+  echo "project-a" > "${SANDBOX_ROOT}/Docker/volume/.lr-instance"
+  mkdir -p "${SANDBOX_ROOT}/Docker/volume/postgres"
+  echo "precious" > "${SANDBOX_ROOT}/Docker/volume/postgres/test-data"
+  : > "${FAKE_LOG}"
+
+  docker_sh reset-data --yes
+  assert_failure
+  assert_output_contains "belongs to compose project 'project-a'"
+
+  [ "$(cat "${SANDBOX_ROOT}/Docker/volume/.lr-instance")" = "project-a" ]
+  [ "$(cat "${SANDBOX_ROOT}/Docker/volume/postgres/test-data")" = "precious" ]
+  [ -d "${SANDBOX_ROOT}/lareferencia-core-lib" ]
+  refute_called " down"
+  refute_called "run --rm"
+}
+
+@test "reset-data (interactive) as another project → refused before the confirmation" {
+  echo "project-a" > "${SANDBOX_ROOT}/Docker/volume/.lr-instance"
+  docker_sh_input "RESET" reset-data
+  assert_failure
+  assert_output_contains "belongs to compose project 'project-a'"
+  refute_output_contains "Type RESET to confirm"
+  [ "$(cat "${SANDBOX_ROOT}/Docker/volume/.lr-instance")" = "project-a" ]
+}
+
 @test "reset-data releases the ownership of Docker/volume" {
   docker_sh up
   docker_sh reset-data --yes

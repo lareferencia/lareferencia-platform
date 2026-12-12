@@ -313,8 +313,10 @@ _reset::print_paths() {
 }
 
 command::reset_data() {
+  # Refused before the confirmation: nothing may be stopped or deleted when
+  # Docker/volume belongs to another compose project.
+  data::check_owner || exit 1
   if [ "${1:-}" != "--yes" ]; then
-    compose::export_service_prefix
     echo -e "${C_RED}⚠️  DANGER ZONE: SURGICAL RESET${C_RESET}"
     echo -e "This will remove the Compose containers for project: ${C_YELLOW}${COMPOSE_PROJECT_NAME}${C_RESET}"
     echo -e "And permanently delete data ONLY in these specific directories:"
@@ -324,7 +326,7 @@ command::reset_data() {
     read -r -p "Type RESET to confirm: " confirmation
     [ "${confirmation}" = "RESET" ] || exit 1
   fi
-  data::reset_all
+  data::reset_all || exit 1
 }
 
 # --- modules [status [m] | on <m> | off <m>] ----------------------------------------------------

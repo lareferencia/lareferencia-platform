@@ -4,6 +4,8 @@
 #
 # Public API:
 #   data::ensure_volume_directories    creates elasticsearch dirs owned by its user
+#   data::check_owner                  fails when Docker/volume belongs to another
+#                                      compose project (never writes the marker)
 #   data::claim_instance               Docker/volume belongs to ONE compose project:
 #                                      fails when another project already uses it
 #   data::reset_paths                  lists dirs (relative to ROOT_DIR) wiped by reset
@@ -38,10 +40,15 @@ data::ensure_volume_directories() {
 # two compose projects of the same checkout (another SERVICE_PREFIX) would share
 # databases and indexes. The first project that starts owns the data; another
 # one is refused until the owner is changed on purpose.
-data::claim_instance() {
+data::instance_owner() {
+  [ -f "${INSTANCE_MARKER}" ] || return 0
+  head -n 1 "${INSTANCE_MARKER}" 2>/dev/null || true
+}
+
+data::check_owner() {
   compose::export_service_prefix
-  local owner=""
-  [ -f "${INSTANCE_MARKER}" ] && owner="$(head -n 1 "${INSTANCE_MARKER}" 2>/dev/null || true)"
+  local owner
+  owner="$(data::instance_owner)"
 
   if [ -n "${owner}" ] && [ "${owner}" != "${COMPOSE_PROJECT_NAME}" ]; then
     ui::error "❌ The data in ${VOLUME_DIR#"${ROOT_DIR}/"} belongs to compose project '${owner}',"
@@ -53,8 +60,11 @@ data::claim_instance() {
     ui::error "   A separate installation needs its own checkout (its own Docker/volume)."
     return 1
   fi
+}
 
-  if [ -z "${owner}" ]; then
+data::claim_instance() {
+  data::check_owner || return 1
+  if [ -z "$(data::instance_owner)" ]; then
     mkdir -p "${VOLUME_DIR}"
     printf '%s\n' "${COMPOSE_PROJECT_NAME}" > "${INSTANCE_MARKER}"
   fi
@@ -135,6 +145,10 @@ data::module_has_local_work() {
 
 # Full surgical reset: containers/volumes, mapped data and cloned modules.
 data::reset_all() {
+  # Checked before anything is stopped or deleted: the data (and its marker)
+  # of another project must survive a reset run under the wrong SERVICE_PREFIX.
+  data::check_owner || return 1
+
   echo "--- Loading cloned workspace modules from workspace.ini ---"
   local modules=() m listing
   listing="$(workspace::cloned_modules)" || exit 1

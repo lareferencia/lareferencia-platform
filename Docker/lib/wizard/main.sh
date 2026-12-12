@@ -304,6 +304,10 @@ _action::prune() {
 
 _action::reset_data() {
   echo
+  if ! data::check_owner; then
+    ui::pause "Reset refused: nothing was deleted. Press Enter to continue..."
+    return 0
+  fi
   gum style --foreground 204 --border double --border-foreground 204 --padding "0 1" \
     "⚠️  Danger Zone: all data and all containers will be permanently deleted"
   echo -e "${C_YELLOW}This will remove ALL Compose containers for project:${C_RESET} ${COMPOSE_PROJECT_NAME}"
@@ -320,8 +324,11 @@ _action::reset_data() {
     return 0
   fi
 
-  "${DOCKER_SH}" reset-data --yes
-  ui::pause "System reset completed. Press Enter to continue..."
+  if "${DOCKER_SH}" reset-data --yes; then
+    ui::pause "System reset completed. Press Enter to continue..."
+  else
+    ui::pause "System reset failed. Press Enter to continue..."
+  fi
 }
 
 _action::exit() {
