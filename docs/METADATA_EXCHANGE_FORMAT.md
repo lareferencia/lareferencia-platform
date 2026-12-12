@@ -196,7 +196,7 @@ Una especificación v1 tiene la forma:
   "inputSchema": "xoai",
   "fields": {
     "licenses": {
-      "select": "dc.rights.*",
+      "select": ["dc.rights", "dc.rights.*"],
       "type": "string",
       "many": true,
       "normalize": ["trim"],
@@ -244,6 +244,13 @@ Una regla simple usa `select` y `type`:
   "normalize": ["trim"]
 }
 ```
+
+`select` admite una ruta o una lista no vacía de rutas distintas. Por ejemplo,
+`["dc.rights", "dc.rights.*"]` recoge los valores directos y los de cualquier
+descendiente. La unión conserva el orden del XML y cuenta cada nodo una vez,
+aunque varias rutas lo alcancen. Dos nodos con el mismo literal conservan sus
+dos ocurrencias salvo que se pida `unique: true`. La cardinalidad `many` se
+aplica al resultado de la unión después de los filtros y la deduplicación.
 
 Los tipos disponibles son `string`, `integer` y `boolean`. Un selector sin
 `:field` usa el subcampo XOAI `value`; `:value`, `:language` y otros campos
@@ -311,7 +318,7 @@ elementos y se conserva el orden del documento XOAI. `occurrenceStart` permite
 agrupar campos hermanos que representan secuencias de ocurrencias: cada campo
 con ese nombre inicia un grupo nuevo y los siguientes campos hermanos se
 adjuntan hasta el próximo inicio. En ese modo, los campos internos deben usar
-selectores directos `:field` y cada selector escalar. Cuando el inicio es
+selectores directos `:field`, también cuando se indican en una lista. Cuando el inicio es
 `value`, los campos `authority` y `confidence` que aparecen antes del primer
 valor se asocian a ese valor. Si el elemento solo contiene esos campos, no se
 emite ninguna ocurrencia. Otros campos antes del primer inicio siguen siendo

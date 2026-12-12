@@ -25,7 +25,7 @@ run-rights-pipeline --network "$NETWORK" --shell-dir "$SHELL_DIR"
 run-rights-pipeline --network "$NETWORK" --export-dir "$EXPORT_DIR"
 ```
 
-The pipeline selects one network per run and defaults to `/srv/metadata-enrichments/<network>/run-<uuid>/`. It resolves the JAR and licenses 1.1 profile from the sibling shell checkout when available. Use `--shell-dir` or `LR_SHELL_DIR` to select a configured installation. Use the run's reported edition and export paths. For a detached job, invoke the command by its absolute path in the virtual environment.
+The pipeline selects one network per run and defaults to `/srv/metadata-enrichments/<network>/run-<uuid>/`. It resolves the JAR and the installed licenses profile from the sibling shell checkout when available. It accepts exports from licenses 1.1 and 1.2. Use `--shell-dir` or `LR_SHELL_DIR` to select a configured installation. Use the run's reported edition and export paths. For a detached job, invoke the command by its absolute path in the virtual environment.
 
 A successful edition contains `enrichments.sqlite` and `manifest.json`. The run also retains `dictionary-v7.jsonl`, the working database and logs. The manifest records snapshot, variant, producer, source references, code and input hashes. Use it to distinguish taxonomy v7, rights facet schema 4 and package format 1.
 

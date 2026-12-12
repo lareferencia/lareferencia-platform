@@ -26,9 +26,14 @@ Los perfiles mantenidos están en
   otros textos además de resúmenes.
 - `bibliographic-roles-v1.json`: títulos, descripciones, keywords, tipos, afiliaciones y financiadores.
 - `subjects-ford-v1.json`: selecciona registros con URI FORD de Argentina (BECyT) o Perú en sus materias y exporta todas las ocurrencias de títulos, descripciones y subjects.
-- `licenses-v1.json`: valores de `dc.rights.*` de hasta 300 puntos de código
-  Unicode. La versión 1.1 recorta espacios exteriores, excluye los prefijos de
+- `licenses-v1.json`: la versión 1.2 recoge valores directos de `dc.rights` y
+  anidados de `dc.rights.*` de hasta 300 puntos de código Unicode. Recorta espacios exteriores, excluye los prefijos de
   `info:eu-repo` y de los vocabularios COAR y deduplica por registro.
+
+Los perfiles `publications` 1.1, `classification-embeddings` 2.1 y
+`bibliographic-roles` 1.1 también recogen valores directos y anidados de los
+campos que proyectan. Las rutas de instalación se conservan. Para reproducir
+una exportación anterior, usá el `mapping.json` guardado en su paquete.
 
 Para listar los JSON disponibles en el directorio de configuración:
 
