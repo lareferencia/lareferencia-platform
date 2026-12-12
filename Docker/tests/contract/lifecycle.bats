@@ -230,6 +230,59 @@ setup()      { sandbox::create; }
   refute_called "up -d --remove-orphans harvester solr"
 }
 
+# Any compose `up` that names the local solr service.
+refute_solr_started() {
+  if grep -E ' up( |$)' "${FAKE_LOG}" | grep -Eq '[[:space:]]solr( |$)'; then
+    echo "--- calls ---"; cat "${FAKE_LOG}"
+    false
+  fi
+}
+
+# External Solr on this host, on the local Solr port (8983).
+with_external_solr_on_local_port() {
+  env_set SOLR_EXTERNAL_URL "http://host.docker.internal:8983/solr"
+  export FAKE_LISTEN="8983"
+}
+
+@test "external Solr, first up with missing images: init without the local solr" {
+  with_external_solr_on_local_port
+  export FAKE_IMAGES=none
+  docker_sh up
+  assert_success
+  assert_called "mvn clean package"
+  assert_called "--profile tools up -d postgres"
+  assert_called "run --rm -T --no-deps shell"
+  refute_solr_started
+}
+
+@test "external Solr, init-db: starts only postgres, the Shell runs" {
+  with_external_solr_on_local_port
+  docker_sh init-db
+  assert_success
+  assert_called "--profile tools up -d postgres"
+  assert_called "run --rm -T --no-deps shell"
+  refute_solr_started
+}
+
+@test "external Solr, interactive Shell: starts only postgres, the Shell runs" {
+  with_external_solr_on_local_port
+  docker_sh lrshell-interactive
+  assert_success
+  assert_called "up -d postgres"
+  assert_called "run --rm -e SHELL_IDLE=false shell"
+  refute_solr_started
+}
+
+@test "local Solr: init-db and the interactive Shell still start postgres and solr" {
+  docker_sh init-db
+  assert_success
+  assert_called "--profile tools up -d postgres solr"
+  : > "${FAKE_LOG}"
+  docker_sh lrshell-interactive
+  assert_success
+  assert_called "up -d postgres solr"
+}
+
 @test "local Solr: no override file" {
   docker_sh up
   assert_success

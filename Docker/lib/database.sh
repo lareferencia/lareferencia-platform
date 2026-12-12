@@ -54,8 +54,17 @@ db::wait_until_ready() {
   return 1
 }
 
+# Infrastructure the Shell needs (init-db, interactive Shell). Named services are
+# started even when nothing depends on them: with SOLR_EXTERNAL_URL the local
+# solr must not be named (its host port may belong to that external Solr).
+db::infrastructure_services() {
+  echo postgres
+  if solr::is_local; then echo solr; fi
+}
+
 db::start_infrastructure() {
-  dc up -d postgres solr
+  # shellcheck disable=SC2046 # one word per service
+  dc up -d $(db::infrastructure_services)
   db::wait_until_ready
 }
 
@@ -78,7 +87,8 @@ db::init() {
   dc --profile tools rm -f -s -v shell db-init 2>/dev/null || true
 
   echo "--- Running Database Initialization ---"
-  dc --profile tools up -d postgres solr
+  # shellcheck disable=SC2046 # one word per service
+  dc --profile tools up -d $(db::infrastructure_services)
   db::wait_until_ready
 
   local exit_code=0
