@@ -15,8 +15,11 @@ profile: `harvesting.actions.xml`, `validation.actions.xml`, `xoai.actions.xml`,
 `network.actions.xml`, `project.actions.xml`, `historic.actions.xml`. Each action binds a **prototype** worker bean (e.g. `validationWorker`,
 `darkStageWorker`, `entityExtractionWorker`).
 
-The default bundle is `actions.xml`; `actions.dc.xml`, `actions.dev.xml`, and
-`actions.rcaap.xml` select other profiles. UI labels are localized separately.
+The standard distribution loads `actions.xml`. The historical bundles
+`actions.dc.xml`, `actions.dev.xml` and `actions.rcaap.xml` require installation-specific
+resources, including `fulltext.actions.xml`. The development bundle also references
+`rcaap.index.actions.xml` and `netindex.actions.xml`. These files are absent from
+the standard distribution. UI labels are localized separately.
 
 ## Action catalog and per-network configuration (v5)
 

@@ -140,6 +140,10 @@ o contiene texto, la condición falla. La vista previa muestra el valor observad
 }
 ```
 
-Antes de actualizar otra instalación, migrar las reglas de importación guardadas con
-`mappings` y `groups`. Las reglas con condiciones cruzadas o salidas atómicas requieren
-una decisión del operador antes de reemplazarlas.
+**Actualización desde RC5 o desde una versión de desarrollo.** Revisar los perfiles de transformación primarios y secundarios que usen `ImportEnrichments`. La regla acepta únicamente `fields`, con un productor explícito por fila. El productor se compara por nombre exacto. Para copiar el mismo campo de dos productores, crear una fila para cada uno.
+
+1. En un perfil de RC5, sustituir `mappings` por `fields`. Conservar el productor, origen, propiedad y destino de cada correspondencia. Si el productor estaba vacío, elegir los productores cuyos datos deban copiarse.
+2. Si el perfil de desarrollo contiene `groups`, revisar las condiciones y salidas del grupo. Una condición en `fields` sólo puede leer la misma ocurrencia. Si dos salidas debían publicarse juntas o una dependía de otro campo, definir el comportamiento deseado antes de reemplazar el grupo.
+3. Eliminar las claves antiguas, también si están vacías. En el Admin se puede exportar el perfil, editar el JSON e importarlo con un nombre distinto. La importación crea otro perfil. Probar la regla con un registro conocido y, tras verificar el resultado, asignar el perfil corregido a las redes que usaban el anterior. Si se edita el perfil existente mediante la API, conservar los ID y el orden de las reglas.
+
+Si quedan `mappings` o `groups`, incluso junto a `fields`, la importación, el guardado de la regla y su vista previa devuelven el error `ENRICHMENT_LEGACY_FORMAT`. Si el perfil ya estaba instalado, la validación termina con error antes de leer el primer registro. El mensaje identifica el perfil, la regla y las claves que hay que sustituir. La actualización conserva la configuración almacenada hasta que el operador la edite.

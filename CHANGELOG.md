@@ -13,6 +13,8 @@
 
 ### Features
 
+- XOAI export mappings accept lists of value selectors in document order. The publications, bibliographic, classification and licenses profiles now include direct and nested values. The Python readers accept the previous and current profile versions.
+
 - ImportEnrichments matches SQLite enrichments by catalog ID, so they still apply when the harvested metadata changes. The Admin uses the shared **Test this rule** panel for previews. The reference network supplies SQLite mapping suggestions.
 
 - The SQLite semantic indexer supports scalar-quantized Solr vector fields. Set `indexing.embeddings.solr-field-class=solr.ScalarQuantizedDenseVectorField` to match the core schema. The default is `solr.DenseVectorField`. The indexer sends FLOAT32 vectors from the SQLite package, and Solr applies the quantization configured in its schema.
@@ -25,7 +27,7 @@
 
 - `ImportEnrichments` stores one entry per output field in `fields`. The rule’s JSON Schema selects the row template and the SQLite suggestion source. The Admin generates inputs and validation from that schema. Each row selects a producer, a source field, a property and an optional XOAI destination. An optional numeric condition on that same occurrence controls when to add the value. For example, the FORD predicted area can require `probability ≥ 0.70` while the parent area is copied whenever present.
 - The Admin can preview a draft against a harvested record from a reference network. For conditional fields, the preview shows the observed value, threshold and outcome. Each network uses its own SQLite file at runtime.
-- **Upgrade:** Convert saved rules and exported profiles that use `mappings` or `groups` before updating. Cross-field comparisons and groups that publish several fields together require an operator decision. [Configuration and migration](docs/VALIDACION_COMPATIBILIDAD.md#enriquecimientos-sqlite)
+- **Upgrade:** Replace `mappings` or `groups` in saved and exported `ImportEnrichments` rules with `fields` and an explicit producer per row. Import, save and preview reject obsolete keys, including empty ones. When an installed profile contains them, validation identifies the profile and rule and stops before reading any records. Cross-field comparisons and groups that publish several fields together require an operator decision. [Configuration and migration](docs/VALIDACION_COMPATIBILIDAD.md#enriquecimientos-sqlite)
 
 - Section headings in validator and transformer rule forms now use 14 px semibold text, including headings in nested mappings and conditions.
 
@@ -66,6 +68,22 @@
 - The dARK admin can select an imported L1 transformer. Preview and staging use the same profile and the distribution includes a base template for records whose only bibliographic field is a title.
 
 ### Fixes
+
+- Entity indexing in LA Referencia and IBICT stops at the first HTTP 400, retries HTTP 429 within the configured budget and flags unacknowledged writes as unknown. The Shell report identifies affected UUIDs and the last completed page. [Operator guide](docs/ENTITY_INDEXING_ARCHITECTURE.md#execution-and-operator-report)
+
+- The Shell’s `index-entities` command honors the provenance filter across all entity types when the type is omitted. Concurrent indexing of records that share a related entity now reads its complete field values.
+- The metadata store publishes each new gzip file atomically. Concurrent saves of the same XML preserve deduplication. Existing files are still reused by hash.
+- OAI harvesting preserves supplementary Unicode characters, including when a character spans input buffers. Debug logging uses the same XML filter as normal harvesting. XOAI field readers and transformation rules preserve values split between text and CDATA. Bitstream extraction retains the numeric source SID.
+- Incremental bibliographic and semantic Solr indexing removes records that cease to match the configured content filter. The API-based semantic indexer sends each successfully processed page once and reports empty records separately from successful embeddings. Embedding batches with a missing vector or an unexpected vector dimension are rejected.
+- Field-expression validation preserves the absent-field behavior of stored rules and reports an invalid regular expression when a matching field is evaluated. Year validation reports an invalid year when the configured expression captures a number too large to parse.
+- Metadata Tools can merge sealed SQLite editions on filesystems that update access times during reads. The merge still checks the source digest and detects changes to the underlying file.
+- The OAI harvester applies the configured per-batch attempt limit to HTTP 503 responses. It honors Retry-After in seconds or HTTP-date format, falls back to the configured backoff when the header is unusable, and wakes up when the operator cancels.
+- OAI-PMH ListIdentifiers reads only the Solr fields needed for headers and set memberships, reducing the data transferred for each page.
+- Full-text extraction, downloads and bitstream cleanup traverse each network by record identifier and checksum. Later files are processed even when earlier files stay eligible or change status during a run.
+- The Admin lists and network profile selectors can reach validators and transformers beyond the first 200. Dashboard history honors the availability filter with date ranges.
+- Entity indexing's oldest-date filter skips unparseable dates and returns an empty result if none are valid.
+
+- Full Solr rebuilds check the validation database and read its first page before deleting a network’s indexed documents. A later read failure marks the run as failed. After repairing the source, run a full rebuild to replace a partial index.
 
 - XXHash64 encodes metadata and fingerprints as UTF-8 regardless of the JVM locale. Stored hashes are preserved. Reharvesting unchanged metadata previously hashed with a different encoding can produce a new hash.
 

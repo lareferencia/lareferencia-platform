@@ -103,7 +103,7 @@ Local identities and grants live in PostgreSQL. See
 
 | Property | Value | Read by | Notes |
 |---|---|---|---|
-| `harvester.max.retries` | `10` | `HarvestingWorker` (~:123, **no default — required**) | |
+| `harvester.max.retries` | `10` | `HarvestingWorker` (required) | Total attempts per OAI-PMH page, including the first request. A value of 0 allows one request. HTTP 503 shares this budget with other recoverable errors. Before another attempt, the harvester waits for the server’s `Retry-After` delay or HTTP date, using its normal backoff if the header is missing or invalid. |
 | `harvester.retry.seconds` | `3` | `OCLCBasedHarvesterImpl` (~:78, **no default**) | Base retry delay |
 | `harvester.retry.factor` | `2` | same (~:81, **no default**) | Exponential factor |
 | `scheduler.pool.size` | `10` | `TaskManagerConfig` (~:53, default 10) | `TaskScheduler` pool |
@@ -112,6 +112,8 @@ Local identities and grants live in PostgreSQL. See
 | `taskmanager.concurrent.tasks` | `4` | `TaskManager` (~:114, default 4) | Max workers running concurrently |
 | `taskmanager.max_queuded.tasks` | `32` | `TaskManager` (~:117, default 32) | Note the misspelled key (`queuded`) is the real one |
 | `reponame.fieldname` / `reponame.prefix` / `instname.*` | `dc:source`… | **not read** | v4 legacy; today crosswalks/indexing XML carry the `reponame:`/`instname:` logic (e.g. `lr-elastic-indexing.xml`) |
+
+The retry budget applies to harvesting records with `ListRecords` and resets after each successful page. The optional `Identify` request is advisory. If it fails, harvesting uses the default granularity. Direct callers of the OCLC verbs receive a recoverable exception on HTTP 503 and can read its retry delay.
 
 ### `06-logging.properties` — log levels
 
