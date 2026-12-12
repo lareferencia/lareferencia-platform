@@ -64,6 +64,34 @@ XML. Si falta el XML de un registro válido, la ejecución falla y el índice pu
 quedar parcial. Tras reparar los archivos, volver a ejecutar la indexación.
 Un intento incremental posterior al fallo registrado reconstruye la red.
 
+## Bajas temporales de OAI-PMH
+
+El proveedor anuncia `deletedRecord=transient` en `Identify`. En una indexación
+incremental de XOAI con `indexDeletedRecords=true` (valor predeterminado), un
+registro público que se elimina, deja de validar o queda fuera del filtro se
+sustituye por una cabecera con `status="deleted"`. Conserva su identificador y
+sus conjuntos anteriores, lleva la fecha UTC de la baja y no contiene metadatos.
+La cabecera se puede consultar con `GetRecord`, `ListIdentifiers` y `ListRecords`.
+
+Solo se consultan en Solr las posibles bajas, en lotes de hasta 100 identificadores.
+No se crean cabeceras para registros privados, de otra red o nunca publicados.
+Repetir una baja no renueva su fecha. Si la consulta falla o devuelve resultados
+parciales, la indexación falla. Con `indexDeletedRecords=false` se mantiene el
+borrado físico. Frontend y el índice semántico conservan su comportamiento.
+
+**Límites para los cosechadores externos.** Las cabeceras desaparecen al
+reconstruir o desindexar la red, o al volver a publicar el registro. Las bajas
+anteriores a la actualización no se recuperan. Los registros activos siguen
+usando la fecha de origen. Por ejemplo, si un registro vuelve a ser válido el
+12 de diciembre con fecha de origen del 1 de octubre, una cosecha desde el
+11 de diciembre puede no detectar el alta. También puede pasar con cambios
+locales que no alteran la fecha de origen. Para reconciliar el inventario hay
+que comparar los identificadores activos de una cosecha completa con los
+almacenados por el cliente.
+
+La actualización usa los campos existentes del core OAI. No requiere cambiar
+el esquema, la configuración, ni reconstruir la red para activar las bajas.
+
 ## Desindexar una red
 
 Las acciones de Frontend, OAI-PMH e indexación semántica invalidan los éxitos

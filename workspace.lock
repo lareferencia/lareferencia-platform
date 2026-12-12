@@ -17,7 +17,7 @@
       "name": "lareferencia-core-lib",
       "path": "lareferencia-core-lib",
       "url": "https://github.com/lareferencia/lareferencia-core-lib",
-      "commit": "7dfc340275ec10620e1636eeed325b82db8a0d95"
+      "commit": "2781006c053de5d6a0291ad609483b67287eb5d9"
     },
     {
       "name": "lareferencia-entity-lib",
@@ -83,7 +83,7 @@
       "name": "lareferencia-oai-pmh",
       "path": "lareferencia-oai-pmh",
       "url": "https://github.com/lareferencia/lareferencia-oai-pmh",
-      "commit": "549079fba9f8317bcdc6448bb45cda62755b461d"
+      "commit": "14b49fe8f41b92a8fb1c6de8aad52e3093a765bf"
     },
     {
       "name": "lareferencia-dark-lib",

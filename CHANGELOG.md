@@ -72,6 +72,10 @@
 
 ### Fixes
 
+- OAI-PMH now includes the entire UTC day for date-only `until` values and preserves second-level bounds across pages. Invalid ranges return `badArgument`. Malformed tokens and unavailable pages return `badResumptionToken`. Existing token formats remain readable.
+
+- OAI-PMH now advertises `transient` deletions. Standard incremental XOAI indexing replaces previously public records that are withdrawn, invalid or filtered out with dated headers without metadata. Full rebuilds and explicit unindexing clear those headers. Active records still use source dates, so incremental harvests can miss reactivations. No Solr schema or configuration changes are required. [Deletion behavior and limits](docs/INDEXING_RESULTS.md#bajas-temporales-de-oai-pmh)
+
 - Solr now rebuilds a network automatically when the same indexer did not publish the parent snapshot successfully or its last attempt on the current snapshot failed. This recovers skipped updates and deletions independently for Frontend and OAI-PMH. Full rebuilds skip deleted and invalid rows without reading XML. Fingerprint deletes use the same catalog hash as inserts.
 
 - XOAI keeps the original `xoaiDeleteWorker` type so installations retain their saved PostgreSQL settings, including `pageSize`. No database reset or migration is required. Standard and semantic indexers in delete-only mode now share the Solr unindexer's commit and verification logic even when there is no paginator. A failed commit or documents remaining for the network cause the operation to fail.
