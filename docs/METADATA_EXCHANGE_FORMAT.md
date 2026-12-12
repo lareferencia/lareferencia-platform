@@ -1,6 +1,6 @@
 # Formato de intercambio de metadata y enriquecimientos
 
-**Status:** current · **Last verified:** 2026-11-16
+**Status:** current · **Last verified:** 2026-12-12
 
 Este documento especifica el paquete que produce el exportador de metadata y el
 formato recomendado para devolver resultados externos. Describe el contrato
@@ -36,6 +36,7 @@ exp-<UUID>/
   manifest.json
   mapping.json                 # solo JSON y JSONL
   records.sqlite
+  inventory.sqlite             # solo con --since-export
   errors.jsonl
   UY/                          # cuando partitionBy=network
     part-000001.jsonl.gz
@@ -392,6 +393,64 @@ Ejemplo de error JSONL:
 ```json
 {"network":"UY","catalogId":"0002f315df52dbcb76631ad201c8d2a5","identifier":"oai:portal.ucr.ac.cr:article/6018","metadataHash":"BB8CCCE2D72C1F0B","error":"IllegalArgumentException: Invalid boolean"}
 ```
+
+### 6.1 Inventario incremental
+
+El parámetro `--since-export` recibe un directorio de exportación v2
+`COMPLETE`. Compara el conjunto exacto de redes resueltas sin omisiones, la
+variante, `validOnly` y el `mappingHash` canónico. Comprueba el tamaño y el
+SHA-256 del índice utilizado y del perfil, cuando corresponda. Para una base
+completa lee `records.sqlite`. Para una base incremental exige su
+`inventory.sqlite`. Si falta o está dañado, la comparación falla.
+
+El recorrido ordenado por `catalog_id` dentro de cada red contrasta también
+el `identifier` OAI. Una discrepancia de identidad entre exportaciones
+interrumpe la operación. Se compara el hash original o publicado según
+`variant`. Un cambio aislado de `datestamp` no genera salida. Si el hash y la
+elegibilidad por validación se mantienen, se reutiliza la decisión del filtro
+del perfil sin leer el XML. Las altas y los cambios vuelven a pasar por los
+filtros. Las bajas se detectan incluso tras una cosecha completa o varias
+cosechas intermedias.
+
+En un incremental, `records.sqlite` indexa los intentos del lote. Los registros
+reutilizados y las bajas por ausencia no tienen fila en ese índice. El archivo
+adicional `inventory.sqlite` tiene dos tablas con clave `(network, catalog_id)`.
+
+| Tabla | Contenido |
+|---|---|
+| `inventory` | Todos los activos actuales, con `identifier`, `metadata_hash`, `is_valid`, `status` y `action`. |
+| `removed` | Registros que antes estaban incluidos y ahora quedaron fuera. Conserva el `identifier` y el `metadata_hash` anteriores y el motivo `reason`, ya sea `ABSENT` (baja o ausencia) o `FILTERED` (validación o perfil). |
+
+En `inventory`, `status='EXPORTED'` identifica la población incluida vigente,
+también para registros reutilizados. `FILTERED` identifica los excluidos.
+`action` distingue `ADD` (alta o reingreso), `UPDATE` (cambio), `KEEP`
+(incluido o excluido sin cambios) y `FILTERED` (evaluado y excluido).
+Un error de registro queda como `ERROR` en un paquete `PARTIAL` y nunca se
+interpreta como baja. Solo los paquetes `COMPLETE` sirven para avanzar la base.
+
+```sql
+SELECT network, status, action, COUNT(*) FROM inventory
+GROUP BY network, status, action;
+
+SELECT network, catalog_id, identifier, metadata_hash, reason FROM removed
+ORDER BY network, catalog_id;
+```
+
+El objeto opcional `manifest.incremental` tiene `version: 1`, `baseExportId`,
+`baseManifestHash` y `baseSources` (red y snapshot anterior). `sources`
+identifica los snapshots actuales. En un paquete completo sin errores se
+cumplen las siguientes relaciones.
+
+- `active` cuenta todos los activos actuales, incluidos los filtrados.
+- `previous` y `current` cuentan solo los incluidos antes y después.
+- `current = previous + added - removed = unchanged + added + updated`.
+- `counts.exported = added + updated`. Los conteos de `counts` y `filteredBy`
+  describen exclusivamente los intentos del lote.
+
+El consumidor debe aplicar las bajas y reemplazar o agregar las filas emitidas
+por red e ID. Un incremental `COMPLETE` puede contener únicamente bajas o
+ningún cambio. La exportación por sí sola no aplica cambios a enriquecimientos
+ni a vectores previamente calculados.
 
 ## 7. Manifiesto y estados
 

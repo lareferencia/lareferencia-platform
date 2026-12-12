@@ -1,6 +1,6 @@
 # Exportación de metadata para enriquecimientos
 
-**Status:** current · **Last verified:** 2026-11-16
+**Status:** current · **Last verified:** 2026-12-12
 
 El shell exporta metadata original o procesada desde snapshots LGK para
 clasificación y enriquecimiento externo. Usa el acrónimo de red, el ID del
@@ -85,6 +85,44 @@ exit codes distinguen resultados: `COMPLETE` termina con 0, `PARTIAL` con 2
 parcialmente) y `FAILED` con 1. El progreso se registra en el log cada 10.000
 registros y por fuente, con su `exportId` para correlacionar.
 
+## Exportar cambios desde un paquete anterior
+
+Para obtener solo altas y modificaciones, pasá a `--since-export` el directorio
+de la última exportación que procesaste correctamente. El shell compara su
+índice con el LGK actual. El snapshot anterior puede haberse eliminado.
+
+Para comenzar, exportá los originales de todos los registros activos de Uruguay.
+
+```text
+export-metadata --network UY --variant original --mapping config/exports/bibliographic-roles-v1.json --output /exports
+```
+
+En la siguiente ejecución, reemplazá `exp-ANTERIOR` por el directorio devuelto
+por el comando anterior. Reutilizar su `mapping.json` conserva la versión exacta
+del perfil aunque se haya actualizado el shell.
+
+```text
+export-metadata --network UY --variant original --mapping /exports/exp-ANTERIOR/mapping.json --since-export /exports/exp-ANTERIOR --output /exports
+```
+
+- La base debe ser una exportación v2 `COMPLETE` con las mismas redes, variante,
+  filtro `--valid-only` y perfil. Si cambia la selección o el perfil, empezá con
+  una exportación completa. Para XML omití `--mapping` en ambas ejecuciones.
+- El exportador lee los índices completos y recupera XML solo para los
+  candidatos que requieren evaluación. Un cambio del hash de la variante
+  cuenta como modificación aunque el perfil produzca los mismos campos.
+- Las partes de datos y `records.sqlite` corresponden al lote incremental.
+  `inventory.sqlite` contiene la población actual en `inventory` y las bajas
+  respecto de la base en `removed`. Revisá las bajas incluso cuando no se haya
+  escrito ninguna parte de datos.
+- Después de aplicar con éxito los cambios y las bajas, usá este nuevo
+  directorio como base para la siguiente ejecución. Para comparar alcanza el
+  último paquete. Para reconstruir el contenido acumulado conservá también
+  los datos anteriores o el resultado consolidado por tu consumidor.
+
+La sección [Inventario incremental](METADATA_EXCHANGE_FORMAT.md#61-inventario-incremental)
+describe las consultas y los conteos de control.
+
 ## Lectura del paquete y garantías
 
 Un paquete contiene `manifest.json`, `records.sqlite`, `errors.jsonl` y archivos
@@ -95,7 +133,8 @@ snapshot, opciones y hashes de archivos; `records.sqlite` vincula cada intento
 con estado, hash original y ubicación exacta. `errors.jsonl` contiene problemas
 por registro; estos dejan el paquete en estado `PARTIAL`. Un fallo de
 infraestructura deja `FAILED`. Para colecciones completas, consume solo paquetes
-`COMPLETE`.
+`COMPLETE` y verificá si el manifiesto declara `incremental` antes de interpretar
+las partes como la colección completa.
 
 El lector abre SQLite en modo de solo lectura inmutable (`mode=ro&immutable=1`)
 y no ejecuta nuevas validaciones ni transformaciones. Si el catálogo o la base de

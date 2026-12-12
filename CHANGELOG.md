@@ -14,6 +14,8 @@
 
 ### Features
 
+- `export-metadata --since-export` compares the current LGK with a compatible previous export. It writes new and updated records and keeps the current population and removals in `inventory.sqlite` for the next run. [Incremental export guide](docs/METADATA_EXPORT.md#exportar-cambios-desde-un-paquete-anterior)
+
 - XOAI export mappings accept lists of value selectors in document order. The publications, bibliographic, classification and licenses profiles now include direct and nested values. The Python readers accept the previous and current profile versions.
 
 - ImportEnrichments matches SQLite enrichments by catalog ID, so they still apply when the harvested metadata changes. The Admin uses the shared **Test this rule** panel for previews. The reference network supplies SQLite mapping suggestions.
