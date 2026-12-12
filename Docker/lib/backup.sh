@@ -594,17 +594,17 @@ backup::upgrade_legacy_scripts() {
   if _backup::script_is_legacy "${BACKUP_DB_SCRIPT}"; then
     dest="$(backup::db_schedule_destination)"
     if [ -n "${dest}" ] && backup::write_db_script "${dest}"; then
-      ui::warn "Updated ${BACKUP_DB_SCRIPT#"${ROOT_DIR}/"}: retention now removes only this installation's expired dumps."
+      ui::warn "Updated ${BACKUP_DB_SCRIPT#"${ROOT_DIR}/"}: retention now removes only this installation's expired dumps." >&2
     else
-      ui::warn "${BACKUP_DB_SCRIPT#"${ROOT_DIR}/"} uses the old retention (may delete other folders of the destination): schedule it again (backup-db --schedule)."
+      ui::warn "${BACKUP_DB_SCRIPT#"${ROOT_DIR}/"} uses the old retention (may delete other folders of the destination): schedule it again (backup-db --schedule)." >&2
     fi
   fi
   if _backup::script_is_legacy "${BACKUP_SCRIPT}"; then
     dest="$(backup::system_script_destination)"
     if [ -n "${dest}" ] && backup::write_script "${dest}"; then
-      ui::warn "Updated ${BACKUP_SCRIPT#"${ROOT_DIR}/"}: retention now removes only this installation's expired snapshots."
+      ui::warn "Updated ${BACKUP_SCRIPT#"${ROOT_DIR}/"}: retention now removes only this installation's expired snapshots." >&2
     else
-      ui::warn "${BACKUP_SCRIPT#"${ROOT_DIR}/"} uses the old retention (may delete other folders of the destination): configure the full backup plan again (wizard)."
+      ui::warn "${BACKUP_SCRIPT#"${ROOT_DIR}/"} uses the old retention (may delete other folders of the destination): configure the full backup plan again (wizard)." >&2
     fi
   fi
   return 0
