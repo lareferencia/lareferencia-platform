@@ -11,19 +11,19 @@
       "name": "lareferencia-oclc-harvester",
       "path": "lareferencia-oclc-harvester",
       "url": "https://github.com/lareferencia/lareferencia-oclc-harvester",
-      "commit": "fd4642cc919781be5690526c7a49d0974199226d"
+      "commit": "fb68d5f4755f8252ced44843877c31d0240b3dc9"
     },
     {
       "name": "lareferencia-core-lib",
       "path": "lareferencia-core-lib",
       "url": "https://github.com/lareferencia/lareferencia-core-lib",
-      "commit": "8f46f39827f890ed17c1096e99186f206b019e2b"
+      "commit": "fc1ee93ba3a743cf17f14697efdd9960422304fc"
     },
     {
       "name": "lareferencia-entity-lib",
       "path": "lareferencia-entity-lib",
       "url": "https://github.com/lareferencia/lareferencia-entity-lib",
-      "commit": "828db2d625fd84f96c4b43105587b1abeff4ea67"
+      "commit": "44c6f6b6c29cd61dd906c847ed23ba0875d7d53e"
     },
     {
       "name": "lareferencia-contrib-rcaap",
@@ -41,31 +41,31 @@
       "name": "lareferencia-indexing-filters-lib",
       "path": "lareferencia-indexing-filters-lib",
       "url": "https://github.com/lareferencia/lareferencia-indexing-filters-lib",
-      "commit": "2f3c97d000602505534e05fa0b66bd6ea1881be9"
+      "commit": "c6bbfd1bbef44bcd6e9ca6e6cf61ab2bbea69b79"
     },
     {
       "name": "lareferencia-shell-entity-plugin",
       "path": "lareferencia-shell-entity-plugin",
       "url": "https://github.com/lareferencia/lareferencia-shell-entity-plugin",
-      "commit": "289691724cde972b4acc81333960f2a3bd7fdbce"
+      "commit": "2326ca4eb20231bc0f5b25a21be518b9b00dace0"
     },
     {
       "name": "lareferencia-shell",
       "path": "lareferencia-shell",
       "url": "https://github.com/lareferencia/lareferencia-shell",
-      "commit": "ad66cb9f25099fc92d7cce634a6a9db249249e98"
+      "commit": "463c0d02784229499a05f428e703e0666aa46598"
     },
     {
       "name": "lareferencia-lrharvester-app",
       "path": "lareferencia-lrharvester-app",
       "url": "https://github.com/lareferencia/lareferencia-lrharvester-app",
-      "commit": "2972974ad120bd356aae8c75ec8a80a2b90c11f5"
+      "commit": "6836a4d192b7678cb74c2c391a8af53f424b01af"
     },
     {
       "name": "lareferencia-lrharvester-admin-web",
       "path": "lareferencia-lrharvester-admin-web",
       "url": "https://github.com/lareferencia/lareferencia-lrharvester-admin-web",
-      "commit": "01da7622c7e152cb053db6153703dd0d0f18262f"
+      "commit": "544e0e23c29ece256df25d6745d2cd5c7f1aa032"
     },
     {
       "name": "lareferencia-entity-rest",
@@ -83,7 +83,7 @@
       "name": "lareferencia-oai-pmh",
       "path": "lareferencia-oai-pmh",
       "url": "https://github.com/lareferencia/lareferencia-oai-pmh",
-      "commit": "2625d22ef0568e369f8033783dad993676333cda"
+      "commit": "549079fba9f8317bcdc6448bb45cda62755b461d"
     },
     {
       "name": "lareferencia-dark-lib",
@@ -95,7 +95,7 @@
       "name": "lareferencia-metadata-tools",
       "path": "lareferencia-metadata-tools",
       "url": "https://github.com/LA-Referencia-IOI/lareferencia-metadata-tools.git",
-      "commit": "7e841578f92532527a4100724730dac09376ddb4"
+      "commit": "154d9dd092177a74a29de7ce642660b0e0590098"
     }
   ]
 }
