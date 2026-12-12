@@ -3,10 +3,12 @@
 ## Unreleased
 ### Docker operations
 
+- Docker builds record the build profile, image tag, module revisions and JAR checksums. Packaging stops if the Harvester contains a different dARK library from the one just built.
+- In Docker Dev, Shell and database initialization now mount the same metadata directory as the development Harvester.
 - Solr, VuFind's MariaDB and Elasticsearch now bind to `127.0.0.1` by default. Check `LR_IP_INFRA` if other hosts need access. With `SOLR_EXTERNAL_URL` set, first startup, database initialization and interactive Shell sessions leave local Solr stopped.
 - Database password settings preserve the historical defaults when empty. For existing databases, keep the configured credentials in sync with the database accounts. Editing `Docker/.env` alone does not rotate passwords.
 - The first Compose project to start owns `Docker/volume`. A different project cannot reset it. Reset preserves modules with unpublished commits, including detached commits with local tags.
-- `backup-db` supports scheduled database dumps without stopping services. Dumps and full snapshots refuse to reuse an existing backup folder. Retention only removes expired backups marked for the same checkout and plan. The CLI and wizard report scheduler failures. [Docker upgrade and backup guide](Docker/README.md#docker-upgrade-and-backup-guide)
+- `backup-db` supports scheduled database dumps without stopping services. Dumps and full snapshots refuse to reuse an existing backup folder. Retention only removes expired backups marked for the same checkout and plan. The CLI and wizard report scheduler failures. [Backups and recovery](docs/BACKUP_RESTORE.md) · [Docker upgrade guide](Docker/README.md#docker-upgrade-and-backup-guide)
 
 ## 5.0.0-rc5
 

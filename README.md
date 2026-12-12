@@ -219,7 +219,7 @@ OAI-PMH provider through Maven, run `mvn -pl lareferencia-oai-pmh package`.
 ### Running with Docker
 
 ```bash
-# Interactive wizard (deploy, backup/restore, maintenance, developer environment)
+# Interactive wizard for deployment, backups and maintenance
 ./Docker/docker.sh wizard
 
 # Production-like stack
@@ -229,7 +229,8 @@ OAI-PMH provider through Maven, run `mvn -pl lareferencia-oai-pmh package`.
 ./Docker/docker-dev.sh wizard
 ```
 
-See [DOCKER_DEV.md](docs/DOCKER_DEV.md) for the developer workflow and [BACKUP_RESTORE.md](docs/BACKUP_RESTORE.md) (new) for backup/restore.
+Before upgrading an existing installation, review [port bindings, database credentials and volume ownership](Docker/README.md#docker-upgrade-and-backup-guide).
+See [Backups and recovery](docs/BACKUP_RESTORE.md) for database dumps and full snapshots, or [Docker Dev](docs/DOCKER_DEV.md) for the isolated development workflow.
 
 ## 📦 Multi-Repo Workspace
 

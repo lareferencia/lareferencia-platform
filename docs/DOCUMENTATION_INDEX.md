@@ -24,7 +24,7 @@ Relative links to module files resolve in the complete release ZIP or after
 | [`GLOSSARY.md`](GLOSSARY.md) | Platform vocabulary with links to the detailed docs |
 | [`AUTHENTICATION.md`](AUTHENTICATION.md) | Local PostgreSQL identities, bootstrap, sessions/CSRF, tokens and network authorization |
 | [Dashboard configuration](../lareferencia-repository-dashboard/docs/CONFIGURATION.md) | React Dashboard modules, usage statistics and repository access |
-| [`BACKUP_RESTORE.md`](BACKUP_RESTORE.md) | Automated backup via `docker.sh wizard` + restore script |
+| [`BACKUP_RESTORE.md`](BACKUP_RESTORE.md) | Database dumps, full Docker snapshots, retention and recovery checks |
 | [`CONFIG_DIRECTORY.md`](CONFIG_DIRECTORY.md) | `app.config.dir` and `ConfigPathResolver` |
 | [`CONFIGURATION_PROPERTIES.md`](CONFIGURATION_PROPERTIES.md) | `application.properties.d` per-file/per-property reference (harvester and shell) |
 | [`DOCKER_DEV.md`](DOCKER_DEV.md) | Isolated developer Docker workflow (`docker-dev.sh`) |

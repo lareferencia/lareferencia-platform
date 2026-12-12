@@ -28,7 +28,7 @@ This environment sets up the platform from the repository root using `docker-com
 - **Docker Engine**: 24.0.0 or later
 - **Docker Compose**: 2.24.0 or later (v2 plugin required; dev overlay uses Compose `!override`)
 - **Git**: 2.30.0 or later
-- **unzip** and **sha256sum/shasum**: required for artifact verification
+- Artifact verification requires `unzip` or `python3`, plus `sha256sum` or `shasum`.
 
 ### 🧙‍♂️ Docker Management Wizard (Recommended)
 
@@ -45,7 +45,7 @@ The easiest way to manage your environment is using the interactive Wizard. It p
 ⚙️  CURRENT CONFIGURATION:
   🆔 Project: laref
   🏷️  Prefix:  laref_
-  🔌 Offset:  400
+  🔌 Offset:  1000
   🏗️  Profile: lareferencia
 
 📦 Platform Modules:
@@ -98,7 +98,7 @@ Este entorno levanta la plataforma desde la raíz del repositorio usando `docker
 - **Docker Engine**: 24.0.0 o superior
 - **Docker Compose**: 2.24.0 o superior (se requiere plugin v2; el overlay dev usa `!override`)
 - **Git**: 2.30.0 o superior
-- **unzip** y **sha256sum/shasum**: necesarios para verificar los artefactos
+- Para verificar los artefactos se necesita `unzip` o `python3`, además de `sha256sum` o `shasum`.
 
 ### 🧙‍♂️ Asistente de Gestión Docker (Recomendado)
 
@@ -132,7 +132,7 @@ Este ambiente levanta a plataforma a partir da raiz do repositório usando `dock
 - **Docker Engine**: 24.0.0 ou superior
 - **Docker Compose**: 2.24.0 ou superior (necessário plugin v2; o overlay dev usa `!override`)
 - **Git**: 2.30.0 ou superior
-- **unzip** e **sha256sum/shasum**: necessários para verificar os artefatos
+- A verificação dos artefatos requer `unzip` ou `python3`, além de `sha256sum` ou `shasum`.
 
 ### 🧙‍♂️ Assistente de Gerenciamento Docker (Recomendado)
 
@@ -182,6 +182,11 @@ Solr, MariaDB (VuFind) e Elasticsearch publicam suas portas só em `127.0.0.1` (
 
 ### Docker upgrade and backup guide
 
+**Build verification.** After a Java build, check each application's
+`target/docker-build-info.properties` for the profile, image tag, application
+SHA-256 and module revisions. A `-dirty` suffix means tracked files changed
+locally. Packaging stops if the embedded dARK JAR fails verification.
+
 **Ports and Solr.** Solr, VuFind's MariaDB and Elasticsearch bind to
 `127.0.0.1` by default. Set `LR_IP_INFRA` in `Docker/.env` to the required
 host interface if another machine needs access. With `SOLR_EXTERNAL_URL`
@@ -205,7 +210,9 @@ with local changes, stashes or commits outside remote-tracking branches.
 The check works offline, so even a published tag can keep a module if no
 remote-tracking branch contains its commit.
 
-**Backups.** Run commands from the platform root. Choose a destination
+**Backups.** See [Backups and recovery](../docs/BACKUP_RESTORE.md) for
+the contents of each backup and how to verify a restore.
+Run commands from the platform root. Choose a destination
 outside the checkout. The database plan dumps PostgreSQL and, when running,
 VuFind's MariaDB. It does not stop applications.
 
