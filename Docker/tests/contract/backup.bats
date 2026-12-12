@@ -166,11 +166,22 @@ CRON
   assert_output_contains "Usage: ./Docker/docker.sh backup-db"
 }
 
+# old_backup <name> [kind] [installation]: expired folder in $DEST; with a kind,
+# it carries the ownership marker (installation defaults to this sandbox).
+old_backup() {
+  mkdir -p "${DEST}/$1"
+  if [ -n "${2:-}" ]; then
+    printf 'installation=%s\nkind=%s\n' "${3:-${SANDBOX_ROOT}}" "$2" > "${DEST}/$1/.lr-backup"
+  fi
+  touch -t 202001010300 "${DEST}/$1"
+}
+
 @test ".db_backup.sh: dumps the databases and prunes only old db_* folders" {
   docker_sh backup-db --schedule "${DEST}"
   assert_success
-  mkdir -p "${DEST}/db_20200101_030000" "${DEST}/20200101_0300" "${DEST}/db_recent"
-  touch -t 202001010300 "${DEST}/db_20200101_030000" "${DEST}/20200101_0300"
+  old_backup db_20200101_030000 db
+  old_backup 20200101_0300 snapshot
+  mkdir -p "${DEST}/db_recent"
 
   export FAKE_RUNNING="postgres vufind-db"
   run _sandbox::run_env bash "$(db_script)"
@@ -186,8 +197,7 @@ CRON
 
 @test ".db_backup.sh: failed dump → fails and keeps the old dumps" {
   docker_sh backup-db --schedule "${DEST}"
-  mkdir -p "${DEST}/db_20200101_030000"
-  touch -t 202001010300 "${DEST}/db_20200101_030000"
+  old_backup db_20200101_030000 db
 
   export FAKE_RUNNING="postgres" FAKE_FAIL="pg_dump"
   run _sandbox::run_env bash "$(db_script)"
@@ -278,4 +288,91 @@ systemd_dir() { echo "${BATS_TEST_TMPDIR}/home/.config/systemd/user"; }
   export FAKE_TIMER_INACTIVE=1
   wizard "🗄️" "💾" "🗓" no
   assert_output_contains "Current status: INACTIVE (systemd timer for 03:"
+}
+
+# --- retention: only expired backups of THIS installation ---------------------------------
+
+@test "backup-db: the new dump carries the ownership marker of this installation" {
+  export FAKE_RUNNING="postgres"
+  docker_sh backup-db "${DEST}"
+  assert_success
+  local marker; marker="$(dump_dir)/.lr-backup"
+  grep -Fxq "installation=${SANDBOX_ROOT}" "${marker}"
+  grep -Fxq "kind=db" "${marker}"
+}
+
+@test ".db_backup.sh on a shared destination: prunes only its own expired dumps" {
+  docker_sh backup-db --schedule "${DEST}"
+  old_backup db_20200101_030000 db                         # ours, expired → pruned
+  old_backup db_manual_export                              # made by hand
+  old_backup db_20200102_030000 db /srv/other-installation # another installation
+  old_backup db_20200103_030000                            # older version: no marker
+  old_backup db_20200104_030000 snapshot                   # wrong kind
+  old_backup unrelated-folder
+
+  export FAKE_RUNNING="postgres"
+  run _sandbox::run_env bash "$(db_script)"
+  assert_success
+
+  [ ! -e "${DEST}/db_20200101_030000" ]
+  [ -d "${DEST}/db_manual_export" ]
+  [ -d "${DEST}/db_20200102_030000" ]
+  [ -d "${DEST}/db_20200103_030000" ]
+  [ -d "${DEST}/db_20200104_030000" ]
+  [ -d "${DEST}/unrelated-folder" ]
+  assert_output_contains "Kept 1 expired db backup(s) without an ownership marker"
+}
+
+@test "backup-prune snapshot: prunes only expired snapshots of this installation" {
+  old_backup 20200101_0300 snapshot                         # ours, expired → pruned
+  old_backup 20200102_0300 snapshot /srv/other-installation
+  old_backup 20200103_0300                                  # no marker
+  old_backup db_20200101_030000 db                          # the other plan's dump
+  old_backup db_manual_export
+  old_backup unrelated-folder
+  mkdir -p "${DEST}/20991231_0300"
+  printf 'installation=%s\nkind=snapshot\n' "${SANDBOX_ROOT}" > "${DEST}/20991231_0300/.lr-backup"  # recent
+
+  docker_sh backup-prune snapshot "${DEST}" 7
+  assert_success
+  [ ! -e "${DEST}/20200101_0300" ]
+  [ -d "${DEST}/20200102_0300" ]
+  [ -d "${DEST}/20200103_0300" ]
+  [ -d "${DEST}/db_20200101_030000" ]
+  [ -d "${DEST}/db_manual_export" ]
+  [ -d "${DEST}/unrelated-folder" ]
+  [ -d "${DEST}/20991231_0300" ]
+}
+
+@test "backup-prune: unknown kind or bad days → fails, nothing removed" {
+  old_backup 20200101_0300 snapshot
+  docker_sh backup-prune everything "${DEST}" 7
+  assert_failure
+  docker_sh backup-prune snapshot "${DEST}" "-1"
+  assert_failure
+  [ -d "${DEST}/20200101_0300" ]
+}
+
+@test "full plan (.system_backup.sh): marks its snapshot and prunes only its own expired ones" {
+  old_backup 20200101_0300 snapshot                         # ours, expired → pruned
+  old_backup 20200102_0300 snapshot /srv/other-installation
+  old_backup db_20200101_030000 db                          # the database plan's dump
+  old_backup db_manual_export
+  old_backup unrelated-folder
+
+  export FAKE_RUNNING="postgres" FAKE_GUM_INPUT="${DEST}"
+  # configure the plan → destination → no daily schedule → run it now
+  wizard "🗄️" "💾" "📦" yes no yes
+  grep -q "backup-prune snapshot" "${SANDBOX_ROOT}/.system_backup.sh"
+  ! grep -q "rm -rf {}" "${SANDBOX_ROOT}/.system_backup.sh"
+
+  [ ! -e "${DEST}/20200101_0300" ]
+  [ -d "${DEST}/20200102_0300" ]
+  [ -d "${DEST}/db_20200101_030000" ]
+  [ -d "${DEST}/db_manual_export" ]
+  [ -d "${DEST}/unrelated-folder" ]
+  local snap; snap="$(find "${DEST}" -mindepth 1 -maxdepth 1 -type d -name '2[0-9]*_[0-9]*' ! -name '20200102_0300' | head -n 1)"
+  [ -n "${snap}" ] || { echo "${output}"; false; }
+  grep -Fxq "installation=${SANDBOX_ROOT}" "${snap}/.lr-backup"
+  grep -Fxq "kind=snapshot" "${snap}/.lr-backup"
 }

@@ -28,6 +28,9 @@
 #   backup::unschedule_db
 #   backup::db_schedule_status         prints "<method> 03:<MM> [inactive]" or nothing
 #   backup::db_schedule_destination    destination saved in .db_backup.sh
+#   backup::upgrade_legacy_scripts     rewrites generated scripts with the old retention
+#   backup::prune <db|snapshot> <dir> <days>
+#                                      removes expired backups of THIS installation only
 # =============================================================================
 
 BACKUP_SCRIPT="${ROOT_DIR}/.system_backup.sh"
@@ -55,6 +58,65 @@ backup::missing_requirements() {
   return 0
 }
 
+# --- Ownership of the backups (retention) --------------------------------------------------
+#
+# A destination can be shared: both plans of this installation, other
+# installations (the default destination only uses the checkout's basename) and
+# folders made by hand. Every backup folder carries a marker; retention removes
+# only folders with the exact generated name AND a marker of this installation
+# and kind. Folders without a marker (made by hand, or by an older version of
+# this script) are never removed.
+
+BACKUP_MARKER=".lr-backup"
+BACKUP_KEEP_DAYS=7
+
+# backup::marker_content <kind>   content of the marker of a new backup
+backup::marker_content() {
+  printf 'installation=%s\nkind=%s\n' "${ROOT_DIR}" "$1"
+}
+
+# Exact names produced by the plans: db_YYYYmmdd_HHMMSS / YYYYmmdd_HHMM.
+_backup::name_pattern() {
+  case "$1" in
+    db)       echo '^db_[0-9]{8}_[0-9]{6}$' ;;
+    snapshot) echo '^[0-9]{8}_[0-9]{4}$' ;;
+    *) return 1 ;;
+  esac
+}
+
+# _backup::owned <dir> <kind>   true when <dir> was made by this installation's <kind> plan
+_backup::owned() {
+  local marker="$1/${BACKUP_MARKER}"
+  [ -f "${marker}" ] \
+    && grep -Fxq -- "installation=${ROOT_DIR}" "${marker}" \
+    && grep -Fxq -- "kind=$2" "${marker}"
+}
+
+backup::prune() {
+  local kind="$1" dest="$2" days="$3" pattern dir name legacy=0
+  pattern="$(_backup::name_pattern "${kind}")" || { echo "Error: unknown backup kind: ${kind}" >&2; return 1; }
+  [[ "${days}" =~ ^[0-9]+$ ]] || { echo "Error: invalid number of days: ${days}" >&2; return 1; }
+  [ -d "${dest}" ] || return 0
+
+  echo "Cleaning old ${kind} backups of this installation (keeping ${days} days)..."
+  while IFS= read -r -d '' dir; do
+    name="$(basename "${dir}")"
+    [[ "${name}" =~ ${pattern} ]] || continue
+    if [ ! -f "${dir}/${BACKUP_MARKER}" ]; then
+      legacy=$((legacy + 1))
+      continue
+    fi
+    _backup::owned "${dir}" "${kind}" || continue
+    rm -rf "${dir}" && echo "Removed: ${dir}"
+  done < <(find -H "${dest}" -mindepth 1 -maxdepth 1 -type d -mtime +"${days}" -print0)
+
+  if [ "${legacy}" -gt 0 ]; then
+    echo "Kept ${legacy} expired ${kind} backup(s) without an ownership marker (${BACKUP_MARKER}):"
+    echo "made by hand or by an older version; remove them by hand if they belong to this installation."
+  fi
+  return 0
+}
+
 backup::default_destination() {
   echo "/var/backups/$(basename "${ROOT_DIR}")"
 }
@@ -69,7 +131,9 @@ backup::prepare_destination() {
 # Docker/lib/templates/restore.sh (edit that file to change it).
 backup::write_script() {
   local dest_dir="$1"
-  cat << EOF > "${BACKUP_SCRIPT}"
+  # Written aside and moved into place: cron may be running the old one (bash
+  # reads a script while it runs; a new inode leaves that run untouched).
+  cat << EOF > "${BACKUP_SCRIPT}.new"
 #!/usr/bin/env bash
 # Auto-generated full-state backup script for LA Referencia
 #
@@ -88,6 +152,7 @@ RESTORE_TEMPLATE="\$PROJECT_DIR/Docker/lib/templates/restore.sh"
 WRITERS="${BACKUP_WRITER_SERVICES}"
 
 mkdir -p "\$BACKUP_PATH"
+printf 'installation=%s\\nkind=snapshot\\n' "\$PROJECT_DIR" > "\$BACKUP_PATH/${BACKUP_MARKER}"
 cd "\$PROJECT_DIR"
 
 RUNNING="\$(./Docker/docker.sh dc ps --status running --services 2>/dev/null || true)"
@@ -158,10 +223,11 @@ fi
 echo "5. Restarting services..."
 # (done by cleanup on exit)
 
-echo "Cleaning old backups (keeping 7 days)..."
-find "\$DEST_DIR" -mindepth 1 -maxdepth 1 -type d -mtime +7 -exec rm -rf {} \;
+# Only expired snapshots of this installation (see backup::prune).
+./Docker/docker.sh backup-prune snapshot "\$DEST_DIR" ${BACKUP_KEEP_DAYS}
 EOF
-  chmod +x "${BACKUP_SCRIPT}"
+  chmod +x "${BACKUP_SCRIPT}.new"
+  mv -f "${BACKUP_SCRIPT}.new" "${BACKUP_SCRIPT}"
 }
 
 # --- Scheduling (shared by the full plan and the database-only plan) -------------------
@@ -418,6 +484,7 @@ backup::dump_databases() {
   _backup::dump_vufind "${dir}" "${running}" || { rm -rf "${dir}"; return 1; }
 
   _backup::write_db_restore_notes "${dir}"
+  backup::marker_content db > "${dir}/${BACKUP_MARKER}"
   echo "Database dump saved to: ${dir}"
 }
 
@@ -430,12 +497,12 @@ backup::latest_db_dump() {
 # Independent of the full plan: its own script, log, cron line and systemd
 # units, so either plan can be enabled or disabled without touching the other.
 # Each run = `docker.sh backup-db <dir>` (services keep running), then removes
-# db_<date> folders older than BACKUP_DB_KEEP_DAYS (only those, never other
-# folders of the destination). Old dumps are only pruned after a good dump.
+# db_<date> folders of this installation older than BACKUP_DB_KEEP_DAYS (never
+# other folders of the destination). Old dumps are only pruned after a good dump.
 
 BACKUP_DB_SCRIPT="${ROOT_DIR}/.db_backup.sh"
 BACKUP_DB_LOG="${ROOT_DIR}/.cron_db_backup.log"
-BACKUP_DB_KEEP_DAYS=7
+BACKUP_DB_KEEP_DAYS="${BACKUP_KEEP_DAYS}"
 
 # One unit per installation: several checkouts on the same host must not
 # overwrite each other's timer.
@@ -474,11 +541,12 @@ echo "=== Database dump: $(date '+%Y-%m-%d %H:%M:%S') ==="
 cd "${PROJECT_DIR}"
 ./Docker/docker.sh backup-db "${DEST_DIR}"
 
-echo "Cleaning old database dumps (keeping ${KEEP_DAYS} days)..."
-find "${DEST_DIR}" -mindepth 1 -maxdepth 1 -type d -name 'db_*' -mtime +"${KEEP_DAYS}" -exec rm -rf {} +
+# Only expired dumps of this installation (see backup::prune).
+./Docker/docker.sh backup-prune db "${DEST_DIR}" "${KEEP_DAYS}"
 EOF
-  } > "${BACKUP_DB_SCRIPT}"
-  chmod +x "${BACKUP_DB_SCRIPT}"
+  } > "${BACKUP_DB_SCRIPT}.new"
+  chmod +x "${BACKUP_DB_SCRIPT}.new"
+  mv -f "${BACKUP_DB_SCRIPT}.new" "${BACKUP_DB_SCRIPT}"
 }
 
 # Prints "<method> 03:<MM>".
@@ -504,3 +572,40 @@ backup::db_schedule_destination() {
   )
 }
 
+# --- Scripts generated by an older version --------------------------------------------------
+#
+# Older .system_backup.sh / .db_backup.sh pruned with `find ... -exec rm -rf {}`:
+# any folder of the destination (or any db_*), whoever made it. They are
+# rewritten with the same destination (the schedule points at the script path,
+# so it does not change).
+
+_backup::script_is_legacy() {
+  [ -f "$1" ] && grep -Fq 'rm -rf {}' "$1" && ! grep -Fq 'backup-prune' "$1"
+}
+
+# Destination saved in .system_backup.sh (DEST_DIR="<path>"; empty when none).
+backup::system_script_destination() {
+  [ -f "${BACKUP_SCRIPT}" ] || return 0
+  sed -n 's/^DEST_DIR="\(.*\)"$/\1/p' "${BACKUP_SCRIPT}" | head -n 1
+}
+
+backup::upgrade_legacy_scripts() {
+  local dest
+  if _backup::script_is_legacy "${BACKUP_DB_SCRIPT}"; then
+    dest="$(backup::db_schedule_destination)"
+    if [ -n "${dest}" ] && backup::write_db_script "${dest}"; then
+      ui::warn "Updated ${BACKUP_DB_SCRIPT#"${ROOT_DIR}/"}: retention now removes only this installation's expired dumps."
+    else
+      ui::warn "${BACKUP_DB_SCRIPT#"${ROOT_DIR}/"} uses the old retention (may delete other folders of the destination): schedule it again (backup-db --schedule)."
+    fi
+  fi
+  if _backup::script_is_legacy "${BACKUP_SCRIPT}"; then
+    dest="$(backup::system_script_destination)"
+    if [ -n "${dest}" ] && backup::write_script "${dest}"; then
+      ui::warn "Updated ${BACKUP_SCRIPT#"${ROOT_DIR}/"}: retention now removes only this installation's expired snapshots."
+    else
+      ui::warn "${BACKUP_SCRIPT#"${ROOT_DIR}/"} uses the old retention (may delete other folders of the destination): configure the full backup plan again (wizard)."
+    fi
+  fi
+  return 0
+}

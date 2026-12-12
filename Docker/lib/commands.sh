@@ -38,6 +38,8 @@ Core Commands:
   backup-db --schedule [dir]   Daily database-only dump at 03:xx (keeps 7 days)
   backup-db --unschedule       Disable the daily database-only dump
   backup-db --status           Show the daily database-only dump schedule
+  backup-prune <db|snapshot> <dir> [days]
+                       Remove expired backups of THIS installation (used by the plans)
   shell <service>      Start a bash shell in a running container
   lrshell-interactive  Start interactive session in the shell container
   dc <args>            Run docker compose with this instance's environment
@@ -473,6 +475,16 @@ command::backup_db() {
   esac
 }
 
+# --- backup-prune <db|snapshot> <dir> [days] -------------------------------------------------------
+
+command::backup_prune() {
+  if [ "$#" -lt 2 ]; then
+    echo "Usage: ./Docker/docker.sh backup-prune <db|snapshot> <dir> [days]" >&2
+    exit 1
+  fi
+  backup::prune "$1" "$2" "${3:-${BACKUP_KEEP_DAYS}}" || exit 1
+}
+
 # --- res <profile> ------------------------------------------------------------------------------
 
 command::resource_profile() {
@@ -525,6 +537,7 @@ COMMANDS=(
   "prune                     → command::prune"
   "reset-data                → command::reset_data"
   "backup-db                 → command::backup_db"
+  "backup-prune              → command::backup_prune"
   "shell                     → command::shell"
   "modules                   → command::modules"
   "resource-profile res      → command::resource_profile"
@@ -581,8 +594,12 @@ command::dispatch() {
 
   if _command::is_query "${name}" "$@"; then
     LR_CONFIG_READ_ONLY=true
-  elif _command::needs_lock "${name}" "$@"; then
-    lock::acquire "${name} $*" || exit 1
+  else
+    if _command::needs_lock "${name}" "$@"; then
+      lock::acquire "${name} $*" || exit 1
+    fi
+    # Not in queries: they never write (LR_CONFIG_READ_ONLY).
+    backup::upgrade_legacy_scripts
   fi
   "${handler}" "$@"
 }
