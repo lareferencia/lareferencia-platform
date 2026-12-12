@@ -2,6 +2,19 @@
 
 Aplicar únicamente al alcance solicitado y ya autorizado. Consultar `githelper.md`, los workflows y scripts actuales antes de actuar; sus interfaces pueden evolucionar. No fijar una versión o número de PR histórico.
 
+## Abrir un ciclo de desarrollo
+
+Al iniciar una rama de integración desde la release publicada, identificar los módulos que versiona `platform_versioning.versioned_modules`. Comparar con el branch-set y los SHA del lock. Comprobar el main remoto antes de incorporar cada módulo faltante con `./githelper feature add NOMBRE`. Evitar cambios de versión sobre módulos en detached HEAD. Solr Cores y los contrib legacy permanecen fijados. VuFind es externo.
+
+Para RC6 el coordinador usa `codex/rc6-pre` en 12 módulos Maven y Metadata Tools, incluido Entity REST. Una vez por ciclo, adaptar el ejemplo a la siguiente candidata calculada desde los tags remotos.
+
+```bash
+./githelper version set 5.0.0-rc6-SNAPSHOT
+./githelper version sync --check
+```
+
+Comprobar el cambio del padre, los POM hijos, los paquetes npm y sus locks, y el `pyproject.toml` de Metadata Tools (`5.0.0rc6.dev0`). Mantener `VERSION` en la release anterior y el changelog en `Unreleased`. Tras guardar los commits de módulos, ejecutar `./githelper lock capture`, `./githelper lock verify` y `./build.sh lareferencia`. Probar los cambios. Si hay autorización de push, subir y verificar primero los SHA de los módulos y después el coordinador con POM, registro de ramas y lock. No abrir PR, crear tags ni publicar por iniciar un ciclo.
+
 ## Preparar la versión
 
 Con repositorios limpios, en la rama coordinadora:
@@ -12,6 +25,8 @@ Con repositorios limpios, en la rama coordinadora:
 ```
 
 Elegir el incremento según el pedido y las opciones vigentes. La numeración debe partir de los tags remotos, no de una suposición sobre la siguiente RC. `prepare` actualiza y commitea versiones del reactor activo y metadatos npm, y registra ramas de versión para módulos que lo necesitan. Los legacy conservan su versión independiente; VuFind queda excluido.
+
+Al cerrar el ciclo, comprobar que el POM y `VERSION` coinciden con la candidata numerada sin sufijo `-SNAPSHOT` y que `./githelper version sync --check` pasa. Por ejemplo, después de RC5 se prepara `5.0.0-rc6` y Metadata Tools pasa a `5.0.0rc6`.
 
 Actualizar `CHANGELOG.md` en el PR coordinador. Mover las entradas incluidas en la release de `Unreleased` a una sección única `## <versión>`, con la fecha si está confirmada. Conservar `Unreleased`, las entradas pendientes y las secciones históricas. Colocar primero las instrucciones de actualización y revisar los enlaces a PR y documentación. Este paso es editorial.
 

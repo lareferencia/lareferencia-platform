@@ -1,6 +1,6 @@
 # Developer Onboarding Guide
 
-**Status:** current · **Last verified:** 2026-11-23
+**Status:** current · **Last verified:** 2026-12-12
 
 Prepare a consistent workspace before building with Maven, the helper scripts or
 an IDE. Start with [ARCHITECTURE.md](ARCHITECTURE.md) for the component map and
@@ -22,11 +22,12 @@ Each component is a nested independent Git repository. `workspace.ini` identifie
 - VuFind is external and excluded from the manifest, lock and platform release.
   Docker can prepare its checkout separately for the discovery/Solr integration.
 
-The source version covered here is **5.0.0-rc5**, with Java 17 and Spring Boot 3.5.0.
-Including the parent, the full Maven reactor has 13 projects. Internal dependency
-versions are managed by the parent, and frontend npm metadata follows that version.
-The [changelog](../CHANGELOG.md#500-rc5) records the scope of RC5 and the steps
-for upgrading from RC4.
+The 13-project Maven reactor includes the parent, targets Java 17 and uses
+Spring Boot 3.5.0. The parent governs internal dependencies and npm versions.
+During RC6 development, the build version is `5.0.0-rc6-SNAPSHOT` and the Python
+package version is `5.0.0rc6.dev0`. The [release marker](../VERSION) remains
+`5.0.0-rc5` until release preparation. See the [RC5 changelog](../CHANGELOG.md#500-rc5)
+for the published version and the upgrade from RC4.
 
 ## Prerequisites
 
@@ -42,7 +43,7 @@ for upgrading from RC4.
 
 ## Download a published release
 
-Once the RC5 tag appears on [GitHub Releases](https://github.com/lareferencia/lareferencia-platform/releases), use:
+To build [RC5](https://github.com/lareferencia/lareferencia-platform/releases/tag/5.0.0-rc5) from source:
 
 ```bash
 git clone --branch 5.0.0-rc5 https://github.com/lareferencia/lareferencia-platform.git
@@ -57,21 +58,31 @@ stamp is needed. To select another published release in a clean workspace, use
 `./githelper switch VERSION`. GitHub's automatic source ZIP contains only the
 parent; use a Git clone or the complete platform ZIP attached to the release.
 
-## Test the RC5 candidate
+## Build the RC6 snapshot
 
-While RC5 is in review, use a separate checkout of the coordinator branch:
+Use a fresh checkout to reproduce the module revisions recorded by the coordinator:
 
 ```bash
-git clone --branch codex/rc5-pre https://github.com/lareferencia/lareferencia-platform.git lareferencia-platform-rc5
-cd lareferencia-platform-rc5
-git switch --detach HEAD
-./githelper init
+git clone --branch codex/rc6-pre https://github.com/lareferencia/lareferencia-platform.git lareferencia-platform-rc6
+cd lareferencia-platform-rc6
+git rev-parse HEAD
+./githelper lock checkout
 ./githelper lock verify
 ./githelper version sync --check
 ./build.sh lareferencia
 ```
 
-The detached checkout makes `init` use the lock of the downloaded commit.
+`lock checkout` leaves the platform on its branch and checks out all 16 modules
+at their pinned commits in detached HEAD. To develop on the registered branches,
+run `./githelper init` before editing. The 13 versioned modules, including Entity
+REST, follow `codex/rc6-pre`. Solr cores and both legacy contributions stay pinned.
+Branch tips can advance beyond the lock. Keep the platform SHA with any test
+report and check for local differences with `./githelper status`.
+
+All builds in this cycle share a version. Use the stable launchers
+`harvester.jar`, `lareferencia-shell.jar`, `entity-rest.jar` and `oai-pmh.jar`
+from their module directories. Scripts that hardcode RC5 filenames under
+`target/` must be updated before switching builds.
 
 ## Building
 
@@ -89,7 +100,7 @@ The script `build.sh` defaults to `lite`; explicitly select `lareferencia` for t
 standard full implementation. The Harvester POM also defaults to `lite`.
 Country profiles select dependencies/contexts; they do not add the legacy contrib
 projects back to the reactor. The `rcaap` profile references its independent legacy
-artifact. Use the `lareferencia` profile for RC5 verification.
+artifact. Use the `lareferencia` profile for the standard build.
 
 Both frontend Maven projects are enabled unless `-Dno-frontends` is supplied.
 The full build writes separate `admin-static/` and `dashboard-static/` trees.

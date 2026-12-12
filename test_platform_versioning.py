@@ -1,12 +1,14 @@
 """Version changes must follow inheritance and leave retired repositories untouched."""
 import json
 from pathlib import Path
+import sys
 import tempfile
 import unittest
 import xml.etree.ElementTree as ET
 
 from platform_versioning import active_modules, read_version, set_platform_version, version_changes, versioned_modules
 from githelper_workflow import stamp
+from test_githelper import GITHELPER, init_repo, run
 
 NS = '{http://maven.apache.org/POM/4.0.0}'
 
@@ -49,6 +51,23 @@ class InheritedVersionTests(unittest.TestCase):
                 file = p / filename
                 file.write_text('original legacy or external content')
                 self.excluded.append(file)
+
+    def test_snapshot_build_keeps_the_release_marker_and_module_lock(self):
+        init_repo(self.root)
+        marker = self.root / 'VERSION'
+        marker.write_text('5.0.0-rc3\n')
+        lock = self.root / 'workspace.lock'
+        lock.write_text('{"schema": 1, "modules": []}\n')
+        snapshot = '5.0.0-rc4-SNAPSHOT'
+        command = [sys.executable, str(GITHELPER), 'version']
+
+        run([*command, 'set', snapshot], self.root)
+        run([*command, 'sync', '--check'], self.root)
+
+        self.assertEqual(read_version(self.root), snapshot)
+        self.assertEqual(version_changes(self.root, snapshot), {})
+        self.assertEqual(marker.read_text(), '5.0.0-rc3\n')
+        self.assertEqual(lock.read_text(), '{"schema": 1, "modules": []}\n')
 
     def test_stamp_updates_react_dashboard_package_and_lock(self):
         frontend = self.root / 'web/web'

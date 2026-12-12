@@ -239,12 +239,15 @@ def register_commands(parser, subparsers, h):
     from githelper_coordination import dispatch
     pr = subparsers.add_parser("pr", help="Push committed feature changes and create/update module and coordinator PRs (requires gh).")
     pr.set_defaults(func=lambda args: dispatch(h, "pr", args))
-    versions = subparsers.add_parser("version", help="Synchronize active inherited Maven and npm versions.")
+    versions = subparsers.add_parser(
+        "version", help="Synchronize Maven, npm and Python build versions.",
+        description="Build versions follow the parent POM. Release preparation updates VERSION separately.",
+    )
     commands = versions.add_subparsers(dest="version_action", required=True)
-    sync = commands.add_parser("sync")
+    sync = commands.add_parser("sync", help="Align active modules with the parent POM.")
     sync.add_argument("--check", action="store_true", help="Check alignment without writing files.")
     sync.set_defaults(func=lambda args: version_command(h, args))
-    set_version = commands.add_parser("set")
+    set_version = commands.add_parser("set", help="Set the build version without changing VERSION or the lock.")
     set_version.add_argument("version")
     set_version.set_defaults(func=lambda args: version_command(h, args))
     feature = subparsers.add_parser("feature", help="Coordinated feature branches from main.")

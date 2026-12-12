@@ -1,6 +1,12 @@
 # Changelog
 
 ## Unreleased
+
+### Development builds
+
+- Builds on `codex/rc6-pre` now use `5.0.0-rc6-SNAPSHOT` for Maven and npm and `5.0.0rc6.dev0` for Metadata Tools. Entity REST joins the coordinated branches. `VERSION` stays at `5.0.0-rc5` until release preparation. Use the platform commit and module lock to identify an exact [development build](docs/ONBOARDING.md#build-the-rc6-snapshot).
+- Scripts that launch a versioned JAR under `target/` should use the stable module launchers `harvester.jar`, `lareferencia-shell.jar`, `entity-rest.jar` or `oai-pmh.jar`. The version change alone requires no database or Solr migration.
+
 ### Docker operations
 
 - Docker builds record the build profile, image tag, module revisions and JAR checksums. Packaging stops if the Harvester contains a different dARK library from the one just built.

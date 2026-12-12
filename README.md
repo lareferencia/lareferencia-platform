@@ -4,10 +4,12 @@ LA Referencia is a platform for harvesting, processing, and indexing scholarly m
 
 ## 🚀 Current Status
 
-**Version documented here: 5.0.0-rc5.** The workspace lock records the exact
-revisions of its 16 modules. See the
-[RC5 changelog](CHANGELOG.md#500-rc5) for changes and
-[upgrade instructions from RC4](CHANGELOG.md#upgrading-from-500-rc4).
+**Development builds on `codex/rc6-pre` use `5.0.0-rc6-SNAPSHOT`.**
+The [parent POM](pom.xml) sets the build version. [VERSION](VERSION) stays at
+`5.0.0-rc5` until the next release is prepared. Record the platform commit and
+[workspace.lock](workspace.lock) to identify an exact build of the 16 modules.
+See [unreleased changes](CHANGELOG.md#unreleased) and the
+[published RC5 upgrade instructions](CHANGELOG.md#upgrading-from-500-rc4).
 
 - Full OAI-PMH harvesting and a modernized standalone OAI-PMH data provider
 - Entity-based metadata processing with filesystem + SQLite storage
@@ -184,7 +186,7 @@ Note: dependent projects migrate `org.lareferencia.backend.*` → `org.lareferen
 
 ### Building the Platform
 
-Use the tag once it is listed on [GitHub Releases](https://github.com/lareferencia/lareferencia-platform/releases). To test the candidate before the tag exists, follow the [candidate checkout instructions](docs/ONBOARDING.md#test-the-rc5-candidate).
+For the [published RC5](https://github.com/lareferencia/lareferencia-platform/releases/tag/5.0.0-rc5), use the commands below. To build the exact development snapshot, follow the [RC6 checkout instructions](docs/ONBOARDING.md#build-the-rc6-snapshot).
 
 ```bash
 git clone --branch 5.0.0-rc5 https://github.com/lareferencia/lareferencia-platform.git
@@ -260,10 +262,11 @@ For coordinated development and releases:
 ./githelper pr
 ```
 
-Active modules inherit the parent version; internal dependency versions are
-centralized and npm metadata follows the same version. The Python distribution
-uses `5.0.0rc5` for platform version `5.0.0-rc5`. Preparation commits these
-versions before publication. Legacy contributions retain their independent versions.
+The 12 Maven modules inherit the parent version, which also governs internal
+dependencies and npm metadata. Metadata Tools uses the Python equivalent
+`5.0.0rc6.dev0`. Run `./githelper version sync --check` to check the build
+version. Release preparation updates the packages and `VERSION` together.
+Legacy contributions retain their independent versions.
 Apply exactly one matching `release:*` label once all module PRs are merged and the
 coordinator lock is refreshed. Its merge publishes the prepared version after CI.
 See [githelper.md](githelper.md) for the complete workflow and recovery.
@@ -285,7 +288,7 @@ are included in the same directory; no personal filesystem paths are required.
 
 ### Download a Published Version
 
-Once the `5.0.0-rc5` tag is published:
+To install the published `5.0.0-rc5` tag:
 
 ```bash
 git clone --branch 5.0.0-rc5 https://github.com/lareferencia/lareferencia-platform.git
