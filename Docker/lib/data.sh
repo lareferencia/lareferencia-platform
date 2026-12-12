@@ -127,23 +127,25 @@ data::clean() {
   rm -f "${INSTANCE_MARKER}"
 }
 
-# True when <module> is a git checkout of its own holding work that exists
-# nowhere else: uncommitted changes, stashes, or commits (on a branch or on the
-# current, possibly detached, HEAD) not on any remote branch or tag.
+# Preserve changes, stashes and commits that may exist only in this module.
+# A failed status, stash or history check leaves the checkout in place.
 # A directory that is not a checkout of its own (an interrupted clone) has none.
 data::module_has_local_work() {
-  local dir="${ROOT_DIR}/$1" top
+  local dir="${ROOT_DIR}/$1" top pending
   top="$(git -C "${dir}" rev-parse --show-toplevel 2>/dev/null || true)"
   [ -n "${top}" ] || return 1
   [ "$(cd "${top}" && pwd -P)" = "$(cd "${dir}" && pwd -P)" ] || return 1
   git -C "${dir}" rev-parse --verify --quiet HEAD >/dev/null 2>&1 || return 1
 
-  [ -n "$(git -C "${dir}" status --porcelain 2>/dev/null)" ] && return 0
-  [ -n "$(git -C "${dir}" stash list 2>/dev/null | head -n 1)" ] && return 0
-  # HEAD too: githelper leaves the modules on a detached HEAD, where a new
-  # commit belongs to no branch. Remote tags count as published (tag installs).
-  [ -n "$(git -C "${dir}" log --oneline HEAD --branches --not --remotes --tags -n 1 2>/dev/null)" ] && return 0
-  return 1
+  pending="$(git -C "${dir}" status --porcelain)" || return 0
+  [ -n "${pending}" ] && return 0
+  pending="$(git -C "${dir}" stash list -1)" || return 0
+  [ -n "${pending}" ] && return 0
+
+  # githelper can leave HEAD detached. A tag may be local too, so only
+  # remote-tracking branches provide evidence of publication offline.
+  pending="$(git -C "${dir}" rev-list -1 HEAD --branches --tags --not --remotes)" || return 0
+  [ -n "${pending}" ]
 }
 
 # Full surgical reset: containers/volumes, mapped data and cloned modules.

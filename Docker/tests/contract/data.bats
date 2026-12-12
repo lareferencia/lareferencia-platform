@@ -75,7 +75,7 @@ data_files() {
 
 # githelper leaves the modules on a detached HEAD (lock checkout / tag install):
 # a commit made there belongs to no branch, only to HEAD.
-@test "reset-data: an unpublished commit on a detached HEAD is kept; a published detached tag is not" {
+@test "reset-data: an unpublished commit on a detached HEAD is kept; a commit on a remote branch is not" {
   local m="${SANDBOX_ROOT}/lareferencia-core-lib" t="${SANDBOX_ROOT}/lareferencia-shell"
   local g=("${REAL_GIT}" -c user.name=t -c user.email=t@example.org)
   local d
@@ -102,4 +102,28 @@ data_files() {
   [ "$("${g[@]}" -C "${m}" rev-parse HEAD)" = "${sha}" ]          # module and commit survive
   [ ! -d "${t}" ]                                                  # nothing unpublished: removed
   rm -rf "${m}.origin.git" "${t}.origin.git"
+}
+
+@test "reset-data: a local tag does not make an unpublished commit safe to delete" {
+  local g=("${REAL_GIT}" -c user.name=test -c user.email=test@example.org)
+  local branch="${SANDBOX_ROOT}/lareferencia-shell" detached="${SANDBOX_ROOT}/lareferencia-core-lib" dir
+  for dir in "${branch}" "${detached}"; do
+    rmdir "${dir}/.git"
+    "${g[@]}" -C "${dir}" init -q
+    "${g[@]}" -C "${dir}" add -A
+    "${g[@]}" -C "${dir}" commit -qm published
+    "${g[@]}" -C "${dir}" update-ref refs/remotes/origin/main HEAD
+    if [ "${dir}" = "${detached}" ]; then
+      "${g[@]}" -C "${dir}" checkout -q --detach
+    fi
+    "${g[@]}" -C "${dir}" commit -q --allow-empty -m unpublished
+    "${g[@]}" -C "${dir}" tag local-only
+  done
+
+  docker_sh reset-data --yes
+  assert_success
+  for dir in "${branch}" "${detached}"; do
+    [ -d "${dir}/.git" ]
+    [ "$("${g[@]}" -C "${dir}" log -1 --format=%s local-only)" = unpublished ]
+  done
 }
