@@ -86,8 +86,28 @@ El borrado hace commit y comprueba que no queden documentos de la red.
 
 Si Frontend y los indexadores semánticos comparten URL, borrar una red afecta
 a todos los que usan ese core. Revisar también las URL efectivas si existen
-configuraciones personalizadas. Los XML de acciones personalizados deben
-incorporar el mapa `indexerUrls` de los workers de desindexación.
+configuraciones personalizadas.
+
+XOAI conserva `xoaiDeleteWorker` como `IndexerWorker` con `executeDeletion=true`
+y `executeIndexing=false`. Así acepta los parámetros que ya guardaba PostgreSQL,
+incluido `pageSize`. El borrado se confirma y se verifica aunque no haya paginador.
+
+Los XML anteriores siguen admitidos. El mapa opcional `indexerUrls` relaciona el
+nombre del bean que publica con su URL de Solr. Si falta, el borrado se verifica
+igualmente y queda un aviso en el log. En ese caso hay que ejecutar una indexación
+completa tras desindexar, antes de retomar los incrementales. Para que la
+invalidación sea automática, incluir el mapa en el worker de borrado. Ejemplo
+para el XOAI estándar de LA Referencia
+
+```xml
+<property name="indexerUrls">
+    <map>
+        <entry key="xoaiIndexerWorker" value="${xoai.solr.url}"/>
+    </map>
+</property>
+```
+
+El XML de XOAI para RCAAP usa `rcaapXoaiIndexerWorker` como clave.
 
 **Cuándo forzar una completa.** Los resultados guardados no detectan una
 restauración externa de Solr, una interrupción sin resultado persistido, una
@@ -146,7 +166,9 @@ mvn -Plareferencia -pl lareferencia-lrharvester-app -am \
 La prueba publica un documento en Frontend, copia la validación a un snapshot
 hijo sin cambios y desindexa la red desde el worker semántico que comparte el
 core. Comprueba en Solr que el documento desaparezca y que el siguiente
-incremental lo recupere mediante una reconstrucción automática.
+incremental lo recupere mediante una reconstrucción automática. El caso XOAI
+comprueba que el modo de solo borrado confirme la operación, conserve los
+documentos de otra red y permita volver a publicar la red desindexada.
 
 Pruebas de contrato de API y UI:
 

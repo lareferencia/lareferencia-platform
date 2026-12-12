@@ -73,6 +73,10 @@
 ### Fixes
 
 - Solr now rebuilds a network automatically when the same indexer did not publish the parent snapshot successfully or its last attempt on the current snapshot failed. This recovers skipped updates and deletions independently for Frontend and OAI-PMH. Full rebuilds skip deleted and invalid rows without reading XML. Fingerprint deletes use the same catalog hash as inserts.
+
+- XOAI keeps the original `xoaiDeleteWorker` type so installations retain their saved PostgreSQL settings, including `pageSize`. No database reset or migration is required. Standard and semantic indexers in delete-only mode now share the Solr unindexer's commit and verification logic even when there is no paginator. A failed commit or documents remaining for the network cause the operation to fail.
+- The bundled XOAI, RCAAP and thesis action profiles now map deletion workers to their publishers. Older custom XML without `indexerUrls` still works and logs a warning. Run a full index after unindexing before resuming incremental updates, or [configure the publisher map](docs/INDEXING_RESULTS.md#desindexar-una-red).
+
 - Unindexing invalidates the affected Solr results before deletion and verifies the commit. The semantic API delete action now uses `semantic.solr.url` when configured and falls back to Frontend otherwise. Review shared cores before removing a network. No new database migration is required. [Recovery and configuration](docs/INDEXING_RESULTS.md)
 
 - Snapshot cleanup, Admin preview and orphan XML cleanup in Shell and Harvester share one retention policy per network. They protect the last valid and last harvested snapshots. The Dashboard retains aggregate history for retired valid snapshots. Run snapshot cleanup before XML cleanup. Read failures stop the operation and cancellation stops subsequent deletions. [Retention and safeguards](docs/METADATA_CLEANUP.md)
