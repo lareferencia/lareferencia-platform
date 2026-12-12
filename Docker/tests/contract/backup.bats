@@ -229,6 +229,54 @@ old_backup() {
 
 systemd_dir() { echo "${BATS_TEST_TMPDIR}/home/.config/systemd/user"; }
 
+@test "unreadable crontab: scheduling, disabling and status fail without replacing other jobs" {
+  local other="5 0 * * * /usr/bin/unrelated-job" action
+  echo "${other}" > "$(crontab_file)"
+  # Exit 1 alone cannot distinguish a read error from a user with no table.
+  export FAKE_CRONTAB_READ_FAIL=1
+  for action in --schedule --unschedule --status; do
+    docker_sh backup-db "${action}" "${DEST}"
+    assert_failure
+    assert_output_contains "cannot read the current crontab"
+    refute_output_contains "Daily database dump scheduled"
+    refute_output_contains "Daily database dump disabled"
+    [ "$(cat "$(crontab_file)")" = "${other}" ]
+  done
+}
+
+@test "wizard refuses to replace an unreadable crontab" {
+  export FAKE_CRONTAB_READ_FAIL=42 FAKE_GUM_INPUT="${DEST}"
+  echo "5 0 * * * /usr/bin/unrelated-job" > "$(crontab_file)"
+  wizard "🗄️" "💾" "📦" yes yes no
+  assert_output_contains "cannot read the current crontab (exit 42)"
+  assert_output_contains "The daily automatic backup was NOT scheduled"
+  grep -qxF "5 0 * * * /usr/bin/unrelated-job" "$(crontab_file)"
+}
+
+@test "systemd: cannot create unit directory, no reload or successful schedule" {
+  export LR_BACKUP_SCHEDULER=systemd
+  mkdir -p "${BATS_TEST_TMPDIR}/home/.config"
+  touch "${BATS_TEST_TMPDIR}/home/.config/systemd"
+  docker_sh backup-db --schedule "${DEST}"
+  assert_failure
+  assert_output_contains "the daily database dump was NOT scheduled"
+  refute_output_contains "Daily database dump scheduled"
+  refute_called "systemctl"
+}
+
+@test "systemd: a failed service or timer write stops before daemon-reload" {
+  export LR_BACKUP_SCHEDULER=systemd
+  local unit="$(systemd_dir)/lareferencia-db-backup-$(sandbox_hash)" extension
+  for extension in service timer; do
+    mkdir -p "${unit}.${extension}"
+    docker_sh backup-db --schedule "${DEST}"
+    assert_failure
+    assert_output_contains "the daily database dump was NOT scheduled"
+    refute_called "systemctl"
+    rmdir "${unit}.${extension}"
+  done
+}
+
 @test "backup-db --schedule: crontab fails → nonzero exit, error shown, no success message" {
   export FAKE_CRONTAB_FAIL=42
   docker_sh backup-db --schedule "${DEST}"
@@ -450,4 +498,52 @@ SCRIPT
   docker_sh backup-db --status
   refute_output_contains "Updated"
   [ -z "$(find "$(db_script)" -newermt 2021-01-01)" ]
+}
+
+# Force two installations to choose the same directory without relying on wall-clock timing.
+fixed_backup_time() {
+  local bin="${BATS_TEST_TMPDIR}/bin"
+  mkdir -p "${bin}"
+  cat > "${bin}/date" <<'EOF'
+#!/bin/sh
+case "$1" in
+  +%Y%m%d_%H%M%S) echo 20200101_030000 ;;
+  +%Y%m%d_%H%M)   echo 20200101_0300 ;;
+  *) exec /bin/date "$@" ;;
+esac
+EOF
+  chmod +x "${bin}/date"
+  export PATH="${bin}:${PATH}"
+}
+
+@test "backup-db: a timestamp collision never reuses or deletes another installation's dump" {
+  fixed_backup_time
+  export FAKE_RUNNING=postgres FAKE_FAIL=pg_dump
+  local dir="${DEST}/db_20200101_030000"
+  old_backup db_20200101_030000 db /other
+  echo original > "${dir}/postgres_lrharvester.sql.gz"
+
+  docker_sh backup-db "${DEST}"
+  assert_failure
+  refute_called "pg_dump"
+  grep -Fxq 'installation=/other' "${dir}/.lr-backup"
+  grep -Fxq original "${dir}/postgres_lrharvester.sql.gz"
+}
+
+@test "full backup: a timestamp collision preserves the existing snapshot before stopping writers" {
+  fixed_backup_time
+  export FAKE_RUNNING="postgres harvester" FAKE_GUM_INPUT="${DEST}"
+  local dir="${DEST}/20200101_0300"
+  old_backup 20200101_0300 snapshot /other
+  echo original > "${dir}/lareferencia_snapshot_20200101_0300.tar.gz"
+
+  wizard "🗄️" "💾" "📦" yes no yes
+  assert_output_contains "Full backup failed"
+  refute_output_contains "Backup complete!"
+  run _sandbox::run_env bash "${SANDBOX_ROOT}/.system_backup.sh"
+  assert_failure
+  refute_called " stop "
+  refute_called "pg_dump"
+  grep -Fxq 'installation=/other' "${dir}/.lr-backup"
+  grep -Fxq original "${dir}/lareferencia_snapshot_20200101_0300.tar.gz"
 }

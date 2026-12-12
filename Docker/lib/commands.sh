@@ -450,7 +450,7 @@ _backup_db::schedule() {
 
 _backup_db::status() {
   local schedule method time state
-  schedule="$(backup::db_schedule_status)"
+  schedule="$(backup::db_schedule_status)" || return 1
   read -r method time state <<< "${schedule}"
   if [ "${state}" = inactive ]; then
     echo "Daily database dump: INACTIVE (${method} timer installed for ${time} but not enabled/running: it will not run) into: $(backup::db_schedule_destination)"
@@ -465,7 +465,7 @@ _backup_db::status() {
 command::backup_db() {
   case "${1:-}" in
     --schedule)   shift; _backup_db::schedule "$@" ;;
-    --unschedule) backup::unschedule_db; echo "Daily database dump disabled." ;;
+    --unschedule) backup::unschedule_db || return 1; echo "Daily database dump disabled." ;;
     --status)     _backup_db::status ;;
     -*)
       echo "Usage: ./Docker/docker.sh backup-db [dir] | --schedule [dir] | --unschedule | --status" >&2

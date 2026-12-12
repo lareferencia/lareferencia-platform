@@ -151,7 +151,9 @@ SNAPSHOT_NAME="lareferencia_snapshot_\$DATE.tar.gz"
 RESTORE_TEMPLATE="\$PROJECT_DIR/Docker/lib/templates/restore.sh"
 WRITERS="${BACKUP_WRITER_SERVICES}"
 
-mkdir -p "\$BACKUP_PATH"
+# The destination can be shared. Reserve a new snapshot before stopping writers.
+mkdir -p "\$DEST_DIR"
+mkdir "\$BACKUP_PATH" || exit 1
 printf 'installation=%s\\nkind=snapshot\\n' "\$PROJECT_DIR" > "\$BACKUP_PATH/${BACKUP_MARKER}"
 cd "\$PROJECT_DIR"
 
@@ -247,11 +249,33 @@ _backup::cron_legacy_marker() {
   echo "cd ${ROOT_DIR} && bash .system_backup.sh"
 }
 
+# Only an explicit "no crontab" response means the first job can be installed.
+# Keep diagnostics out of the table even when crontab succeeds with a warning.
+_backup::cron_read() {
+  local errors table message rc=0
+  errors="$(mktemp)" || return 1
+  table="$(LC_ALL=C crontab -l 2>"${errors}")" || rc=$?
+  message="$(cat "${errors}")"
+  rm -f "${errors}"
+  if [ "${rc}" -eq 0 ]; then
+    printf '%s' "${table}"
+    return 0
+  fi
+  if [ "${rc}" -eq 1 ] && [ -z "${table}" ] && [[ "${message}" =~ ^(crontab:\ )?no\ crontab\ for\ [^[:space:]]+$ ]]; then
+    return 0
+  fi
+  echo "Error: cannot read the current crontab (exit ${rc}). ${message}" >&2
+  return "${rc}"
+}
+
 # _backup::cron_without <script>   current crontab minus the plan's lines
 _backup::cron_without() {
+  local table
+  table="$(_backup::cron_read)" || return 1
   local patterns=(-e "$(_backup::cron_marker "$1")")
   [ "$1" = "${BACKUP_SCRIPT}" ] && patterns+=(-e "$(_backup::cron_legacy_marker)")
-  crontab -l 2>/dev/null | grep -F -v "${patterns[@]}" || true
+  # grep returns 1 when the plan was the only job.
+  grep -F -v "${patterns[@]}" <<< "${table}" || [ "$?" -eq 1 ]
 }
 
 # _backup::cron_install <minute> <script> <log>   replaces the plan's line;
@@ -259,7 +283,7 @@ _backup::cron_without() {
 _backup::cron_install() {
   local minute="$1" script="$2" log="$3" job current rc=0
   job="${minute} 3 * * * cd $(printf '%q' "${ROOT_DIR}") && $(_backup::cron_marker "${script}")>> $(printf '%q' "${log}") 2>&1"
-  current="$(_backup::cron_without "${script}")"
+  current="$(_backup::cron_without "${script}")" || return 1
   { if [ -n "${current}" ]; then printf '%s\n' "${current}"; fi; echo "${job}"; } | crontab - || rc=$?
   if [ "${rc}" -ne 0 ]; then
     echo "Error: crontab could not install the job (exit ${rc})." >&2
@@ -269,14 +293,17 @@ _backup::cron_install() {
 
 # _backup::cron_remove <script>
 _backup::cron_remove() {
-  _backup::cron_without "$1" | crontab -
+  # Starting crontab before a successful read could install an empty table.
+  local current
+  current="$(_backup::cron_without "$1")" || return 1
+  { if [ -n "${current}" ]; then printf '%s\n' "${current}"; fi; } | crontab -
 }
 
 # _backup::systemd_install <unit> <description> <minute> <script> <log>
 _backup::systemd_install() {
   local unit="$1" description="$2" minute="$3" script="$4" log="$5"
-  mkdir -p "${BACKUP_SYSTEMD_DIR}"
-  cat << SYSTEMD_SVC > "${BACKUP_SYSTEMD_DIR}/${unit}.service"
+  mkdir -p "${BACKUP_SYSTEMD_DIR}" || return 1
+  cat << SYSTEMD_SVC > "${BACKUP_SYSTEMD_DIR}/${unit}.service" || return 1
 [Unit]
 Description=${description}
 
@@ -288,7 +315,7 @@ StandardOutput=append:${log}
 StandardError=append:${log}
 SYSTEMD_SVC
 
-  cat << SYSTEMD_TMR > "${BACKUP_SYSTEMD_DIR}/${unit}.timer"
+  cat << SYSTEMD_TMR > "${BACKUP_SYSTEMD_DIR}/${unit}.timer" || return 1
 [Unit]
 Description=Runs ${description} Daily
 
@@ -360,7 +387,7 @@ _backup::schedule() {
 # _backup::unschedule <unit> <script>
 _backup::unschedule() {
   if cmd::exists crontab; then
-    _backup::cron_remove "$2"
+    _backup::cron_remove "$2" || return 1
   fi
   if cmd::exists systemctl; then
     _backup::systemd_remove "$1"
@@ -372,9 +399,10 @@ _backup::unschedule() {
 # prints "<method> 03:<MM>", "systemd 03:<MM> inactive" (timer file present but
 # not enabled/running: it will not fire) or nothing
 _backup::schedule_status() {
-  local unit="$1" script="$2" line minute
+  local unit="$1" script="$2" line minute table
   if cmd::exists crontab; then
-    line="$(crontab -l 2>/dev/null | grep -F -- "$(_backup::cron_marker "${script}")" | head -n 1 || true)"
+    table="$(_backup::cron_read)" || return 1
+    line="$(grep -F -- "$(_backup::cron_marker "${script}")" <<< "${table}" | head -n 1 || true)"
     if [ -n "${line}" ]; then
       minute="$(printf '%02d' "$((10#$(awk '{print $1}' <<< "${line}")))")"
       echo "cron 03:${minute}"
@@ -478,7 +506,8 @@ backup::dump_databases() {
   fi
 
   dir="${root}/${BACKUP_DB_PREFIX}$(date +%Y%m%d_%H%M%S)"
-  mkdir -p "${dir}"
+  # Only a directory created by this run is safe to remove on a dump failure.
+  mkdir "${dir}" || return 1
 
   _backup::dump_harvester "${dir}" || { rm -rf "${dir}"; return 1; }
   _backup::dump_vufind "${dir}" "${running}" || { rm -rf "${dir}"; return 1; }

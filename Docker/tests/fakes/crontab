@@ -7,6 +7,10 @@
 file="${FAKE_CRONTAB:-${BATS_TEST_TMPDIR:?}/crontab}"
 case "${1:-}" in
   -l)
+    if [ -n "${FAKE_CRONTAB_READ_FAIL:-}" ]; then
+      echo "crontab: cannot read table" >&2
+      exit "${FAKE_CRONTAB_READ_FAIL}"
+    fi
     [ -f "${file}" ] || { echo "crontab: no crontab for $(whoami)" >&2; exit 1; }
     cat "${file}" ;;
   # Like the real one: read everything first (the same pipeline may still be

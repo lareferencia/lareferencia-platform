@@ -95,7 +95,10 @@ _backup_view::database_dump() {
 
 _backup_view::show_db_schedule() {
   local schedule method time state
-  schedule="$(backup::db_schedule_status)"
+  schedule="$(backup::db_schedule_status)" || {
+    _backup_view::error "Cannot determine the current backup schedule."
+    return 1
+  }
   read -r method time state <<< "${schedule}"
   if [ "${state}" = inactive ]; then
     gum style --foreground 204 "Current status: INACTIVE (${method} timer for ${time} AM is installed but not enabled/running: it will not run)"
@@ -115,12 +118,15 @@ _backup_view::database_schedule() {
     "Services keep running. Dumps older than ${BACKUP_DB_KEEP_DAYS} days are removed." \
     "The full backup plan (📦) is not changed."
   echo
-  _backup_view::show_db_schedule
+  _backup_view::show_db_schedule || { ui::pause "Press Enter to return..."; return 0; }
   echo
 
   if ! gum confirm "Enable the daily database dump?"; then
-    backup::unschedule_db
-    gum style --foreground 222 "⚠️ Daily database dump is disabled."
+    if backup::unschedule_db; then
+      gum style --foreground 222 "⚠️ Daily database dump is disabled."
+    else
+      _backup_view::error "Could not disable the daily database dump."
+    fi
     echo
     ui::pause "Press Enter to return to main menu..."
     return 0
@@ -191,15 +197,21 @@ _backup_view::full_plan() {
   if [ "${daily}" = true ]; then
     _backup_view::schedule backup::schedule_daily "daily automatic backup" || true
   else
-    backup::unschedule
-    gum style --foreground 222 "⚠️ Daily automatic backup is disabled."
+    if backup::unschedule; then
+      gum style --foreground 222 "⚠️ Daily automatic backup is disabled."
+    else
+      _backup_view::error "Could not disable the daily automatic backup."
+    fi
   fi
 
   echo
   if gum confirm "Execute the first backup right now?"; then
     echo -e "\n${C_CYAN}Running full backup... (this may take a while)${C_RESET}"
-    backup::run
-    gum style --foreground 114 "✅ Backup complete! Dest: ${dest_dir}"
+    if backup::run; then
+      gum style --foreground 114 "✅ Backup complete! Dest: ${dest_dir}"
+    else
+      _backup_view::error "Full backup failed. Check the messages above."
+    fi
   fi
 
   echo
