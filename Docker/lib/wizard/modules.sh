@@ -5,14 +5,14 @@
 
 wizard::modules_screen() {
   ui::clear_screen
-  ui::header
+  _wizard::draw_overview
 
   local m pre_selected=()
   for m in "${MODULES_OPTIONAL[@]}"; do
     module::is_on "${m}" && pre_selected+=("${m}")
   done
 
-  echo -e "${C_BOLD}📦 MODULE MANAGEMENT${C_RESET}"
+  ui::title "📦 Manage Modules"
   echo -e "${C_GRAY}The 'core' module (postgres database) is always active.${C_RESET}\n"
 
   local gum_args=(--no-limit)
@@ -20,15 +20,21 @@ wizard::modules_screen() {
     gum_args+=(--selected="$(list::join , "${pre_selected[@]}")")
   fi
 
+  # Esc must leave the modules untouched: an empty selection confirmed with
+  # Enter (exit 0) turns every optional module off, Esc (exit != 0) does not.
   local choices
-  choices=$(gum choose "${gum_args[@]}" \
-    --header "Instructions: [Space] Toggles selection | [Enter] Confirms all" \
+  if ! choices=$(gum choose "${gum_args[@]}" \
+    --header="Space: toggle • Enter: save • Esc: cancel" \
     --item.foreground 245 --selected.foreground 114 --cursor.foreground 80 \
-    "${MODULES_OPTIONAL[@]}")
+    "${MODULES_OPTIONAL[@]}"); then
+    wizard::flash warn "Modules unchanged."
+    return 0
+  fi
 
   # shellcheck disable=SC2086 # one module per word
   module::apply_selection ${choices}
 
-  echo -e "\n${C_CYAN}Configuration updated.${C_RESET}"
-  sleep 1
+  local enabled=() m
+  for m in "${MODULES_OPTIONAL[@]}"; do module::is_on "${m}" && enabled+=("${m}"); done
+  wizard::flash ok "✅ Modules saved: core ${enabled[*]}"
 }

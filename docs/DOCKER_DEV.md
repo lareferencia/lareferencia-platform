@@ -29,6 +29,11 @@ Port offset: 100
 Data: Docker/volume/dev/lareferencia-dev
 ```
 
+Harvester, Shell and `db-init` mount the same metadata store at `/data`.
+In the default isolated instance this is
+`Docker/volume/dev/lareferencia-dev/lareferencia/lrharvester-app/data` on the host.
+Shell commands therefore see the same records as the development Harvester.
+
 The optional `normal` mode reuses the normal platform's project, ports, and data. Use it only when deliberately testing against the existing installation. The destructive `clean` command is blocked in this mode.
 
 Switch modes with:

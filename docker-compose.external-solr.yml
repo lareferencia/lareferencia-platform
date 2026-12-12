@@ -1,0 +1,42 @@
+# =============================================================================
+# External Solr (SOLR_EXTERNAL_URL in Docker/.env).
+#
+# Added by Docker/docker.sh on top of docker-compose.yml only when
+# SOLR_EXTERNAL_URL is set: the applications stop depending on the local solr
+# service, so compose never starts it. The URL itself reaches the applications
+# through LR_SOLR_URL (docker-compose.yml and Docker/config-overrides).
+#
+# Requires Docker Compose 2.24+ (!override), like docker-compose.dev.yml.
+# =============================================================================
+services:
+  vufind-web:
+    depends_on: !override
+      vufind-db:
+        condition: service_healthy
+
+  harvester:
+    depends_on: !override
+      postgres:
+        condition: service_healthy
+      db-init:
+        condition: service_completed_successfully
+
+  entity-rest:
+    depends_on: !override
+      postgres:
+        condition: service_healthy
+      db-init:
+        condition: service_completed_successfully
+
+  oai-pmh:
+    depends_on: !reset []
+
+  db-init:
+    depends_on: !override
+      postgres:
+        condition: service_healthy
+
+  shell:
+    depends_on: !override
+      postgres:
+        condition: service_healthy

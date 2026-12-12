@@ -1,6 +1,14 @@
 # Changelog
 
 ## Unreleased
+### Docker operations
+
+- Docker builds record the build profile, image tag, module revisions and JAR checksums. Packaging stops if the Harvester contains a different dARK library from the one just built.
+- In Docker Dev, Shell and database initialization now mount the same metadata directory as the development Harvester.
+- Solr, VuFind's MariaDB and Elasticsearch now bind to `127.0.0.1` by default. Check `LR_IP_INFRA` if other hosts need access. With `SOLR_EXTERNAL_URL` set, first startup, database initialization and interactive Shell sessions leave local Solr stopped.
+- Database password settings preserve the historical defaults when empty. For existing databases, keep the configured credentials in sync with the database accounts. Editing `Docker/.env` alone does not rotate passwords.
+- The first Compose project to start owns `Docker/volume`. A different project cannot reset it. Reset preserves modules with unpublished commits, including detached commits with local tags.
+- `backup-db` supports scheduled database dumps without stopping services. Dumps and full snapshots refuse to reuse an existing backup folder. Retention only removes expired backups marked for the same checkout and plan. The CLI and wizard report scheduler failures. [Backups and recovery](docs/BACKUP_RESTORE.md) · [Docker upgrade guide](Docker/README.md#docker-upgrade-and-backup-guide)
 
 ### Documentation
 
@@ -177,6 +185,10 @@
 - **Check rules that depend on how many field values match.** Field expressions now apply the quantifier saved in the profile. For example, with `ALL`, a content rule accepts an absent field, while an XPath rule requires at least one selected occurrence. The bundled Nodo Central profile now requires at least one nonempty title. Administrators can add the **Title — Presence** rule to an installed profile alongside its existing title-length check. [Quantifier behavior and title rule setup](docs/VALIDACION_COMPATIBILIDAD.md)
 - **Downgrading after adopting new rule options requires a profile change.** Before switching back to RC4, restore any profile that uses `ReduceRecordsBySizeRule` or `ImportEnrichments` to its earlier configuration and remove the new `processAllOccurrences` property wherever it was saved. Run validation again after switching engines. [Rollback instructions](docs/VALIDACION_COMPATIBILIDAD.md#opciones-de-transformación-y-reversión)
 - **Update scripts that call the Python tools by file path.** Install `lareferencia-metadata-tools` from the pinned workspace with Python 3.12 or later and use its command-line entry points. This replaces the Python scripts previously run from the platform and shell directories. The Java `export-metadata` command and its JSON profiles remain in the shell. [Installation and command names](lareferencia-metadata-tools/README.md#installation)
+
+### Githelper
+
+- Workspace checkout preserves local configuration and generated files when Git can carry them across. Git reports the files that prevent checkout.
 
 ### Repository dashboard
 

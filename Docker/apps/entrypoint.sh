@@ -51,18 +51,38 @@ if [ -n "${EXTERNAL_CONFIG_DIR:-}" ]; then
   # Ensure the app user can write to the external volume
   chown lareferencia:lareferencia "${EXTERNAL_CONFIG_DIR}"
 
-  # Ensure the volume has at least the base configuration files
-  # We use cp -ru (update) to fill in missing files. Since image defaults are older 
-  # than files in the volume, this preserves user modifications.
-  echo "Ensuring base configuration in ${EXTERNAL_CONFIG_DIR}..."
-  cp -ru "${APP_CONFIG_DIR}/." "${EXTERNAL_CONFIG_DIR}/" > /dev/null 2>&1
-  
-  # --- MERGE OVERRIDES INTO EXTERNAL VOLUME ---
-  # This allows persistent changes to the volume to be augmented by version-controlled overrides
   OVERRIDE_MODULE_DIR="${DOCKER_OVERRIDES_DIR}/${APP_MODULE}"
+  OVERRIDE_MANIFEST="${EXTERNAL_CONFIG_DIR}/.lr-overrides.manifest"
+
+  # --- DROP OVERRIDES THAT WERE DELETED FROM Docker/config-overrides ---
+  # Files merged on a previous start are listed in the manifest; one that no
+  # longer exists in the overrides is removed from the volume (the image
+  # default, if any, is seeded again below).
+  if [ -f "${OVERRIDE_MANIFEST}" ]; then
+    while IFS= read -r rel || [ -n "${rel}" ]; do
+      case "${rel}" in ""|/*|*..*) continue ;; esac
+      if [ ! -e "${OVERRIDE_MODULE_DIR}/${rel}" ] && [ -f "${EXTERNAL_CONFIG_DIR}/${rel}" ]; then
+        echo "Removing override deleted from config-overrides: ${rel}"
+        rm -f "${EXTERNAL_CONFIG_DIR}/${rel}"
+      fi
+    done < "${OVERRIDE_MANIFEST}"
+  fi
+
+  # --- SEED MISSING BASE FILES ---
+  # Only files absent from the volume are copied (-n): a file already there
+  # (possibly edited by the operator) is never replaced by an image default,
+  # whatever the timestamps say.
+  echo "Ensuring base configuration in ${EXTERNAL_CONFIG_DIR}..."
+  cp -rn "${APP_CONFIG_DIR}/." "${EXTERNAL_CONFIG_DIR}/" > /dev/null 2>&1 || true
+
+  # --- MERGE OVERRIDES INTO EXTERNAL VOLUME ---
+  # Version-controlled overrides always win over the volume.
   if [ -d "${OVERRIDE_MODULE_DIR}" ]; then
     echo "Merging overrides from ${OVERRIDE_MODULE_DIR} into ${EXTERNAL_CONFIG_DIR}..."
     cp -a "${OVERRIDE_MODULE_DIR}/." "${EXTERNAL_CONFIG_DIR}/"
+    ( cd "${OVERRIDE_MODULE_DIR}" && find . -type f | sed 's|^\./||' ) > "${OVERRIDE_MANIFEST}"
+  else
+    : > "${OVERRIDE_MANIFEST}"
   fi
 
   # Switch base config source to the external volume

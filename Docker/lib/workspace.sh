@@ -166,13 +166,14 @@ workspace::cloned_modules() {
 workspace::remove_modules() {
   [ "$#" -gt 0 ] || return 0
 
-  if cmd::exists docker; then
-    echo "Fixing permissions for cloned modules using Docker..."
-    local targets="" module
+  local module
+  if cmd::exists docker && [ "$(id -u)" != 0 ]; then
+    echo "Giving cloned modules back to the host user using Docker..."
+    local targets=""
     for module in "$@"; do
       targets="${targets} /workspace/${module}"
     done
-    docker run --rm -v "${ROOT_DIR}:/workspace" alpine sh -c "chmod -R ugo+rwX ${targets} 2>/dev/null" || true
+    docker run --rm -v "${ROOT_DIR}:/workspace" alpine sh -c "chown -R $(id -u):$(id -g) ${targets} 2>/dev/null" || true
   fi
 
   for module in "$@"; do
