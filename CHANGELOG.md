@@ -72,6 +72,9 @@
 
 ### Fixes
 
+- Solr now rebuilds a network automatically when the same indexer did not publish the parent snapshot successfully or its last attempt on the current snapshot failed. This recovers skipped updates and deletions independently for Frontend and OAI-PMH. Full rebuilds skip deleted and invalid rows without reading XML. Fingerprint deletes use the same catalog hash as inserts.
+- Unindexing invalidates the affected Solr results before deletion and verifies the commit. The semantic API delete action now uses `semantic.solr.url` when configured and falls back to Frontend otherwise. Review shared cores before removing a network. No new database migration is required. [Recovery and configuration](docs/INDEXING_RESULTS.md)
+
 - Snapshot cleanup, Admin preview and orphan XML cleanup in Shell and Harvester share one retention policy per network. They protect the last valid and last harvested snapshots. The Dashboard retains aggregate history for retired valid snapshots. Run snapshot cleanup before XML cleanup. Read failures stop the operation and cancellation stops subsequent deletions. [Retention and safeguards](docs/METADATA_CLEANUP.md)
 - Entity indexing in LA Referencia and IBICT stops at the first HTTP 400, retries HTTP 429 within the configured budget and flags unacknowledged writes as unknown. The Shell report identifies affected UUIDs and the last completed page. [Operator guide](docs/ENTITY_INDEXING_ARCHITECTURE.md#execution-and-operator-report)
 

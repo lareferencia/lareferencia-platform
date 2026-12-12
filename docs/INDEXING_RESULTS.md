@@ -43,7 +43,63 @@ un modal del snapshot muestra cada indexador, resultado, fecha y motivo del fall
 La acción y el nombre técnico del bean se despliegan por indexador. Los mensajes
 están disponibles en español, inglés y portugués.
 
-## Migración
+## Cuándo se reconstruye el índice
+
+Cada incremental de SQLite describe los cambios desde `previousSnapshotId`. El
+worker solo aplica esos cambios si tiene identidad de documento, el manifiesto
+indica `INCREMENTAL`, el padre tiene un resultado `INDEXED` para ese mismo bean y
+el intento anterior de ese bean en el snapshot actual no terminó en `FAILED`.
+La decisión se toma incluso si hay cero cambios. Basta con los resultados de
+PostgreSQL del padre, aunque sus archivos históricos ya se hayan retirado.
+
+Por ejemplo, si Frontend publicó el snapshot 101 y OAI-PMH falló, al indexar
+el 102 Frontend puede aplicar el incremental y OAI-PMH reconstruye la red completa.
+También se reconstruye si falta el padre, su resultado, la identidad o el manifiesto.
+El log del snapshot indica el worker, el snapshot y el motivo de la reconstrucción.
+
+La reconstrucción usa el último snapshot válido. No requiere volver a cosechar
+ni validar si su SQLite y sus metadatos están íntegros. Comprueba SQLite antes
+de borrar los documentos de la red. Una baja o un registro inválido no necesita
+XML. Si falta el XML de un registro válido, la ejecución falla y el índice puede
+quedar parcial. Tras reparar los archivos, volver a ejecutar la indexación.
+Un intento incremental posterior al fallo registrado reconstruye la red.
+
+## Desindexar una red
+
+Las acciones de Frontend, OAI-PMH e indexación semántica invalidan los éxitos
+de los indexadores afectados **antes** de enviar el borrado a Solr. Se retiran
+las entradas `INDEXED` del último snapshot válido y de su padre inmediato. Así se
+cubre tanto un reintento del mismo snapshot como la próxima cosecha. Se conservan
+los fallos y los resultados de los demás destinos. El resumen se recalcula y
+puede seguir mostrando `INDEXED` si otro worker mantiene su éxito.
+
+Si falla la invalidación se detiene el borrado. Si falla el borrado o su
+confirmación, la próxima indexación reconstruye la red por precaución.
+El borrado hace commit y comprueba que no queden documentos de la red.
+
+| Acción | Destino de borrado por defecto |
+|---|---|
+| Frontend | `frontend.solr.url` |
+| OAI-PMH | `xoai.solr.url` |
+| Semántica por API | `semantic.solr.url` o, si falta, `frontend.solr.url` |
+| Semántica precalculada | `indexing.embeddings.solr-url` o, si falta, `frontend.solr.url` |
+
+Si Frontend y los indexadores semánticos comparten URL, borrar una red afecta
+a todos los que usan ese core. Revisar también las URL efectivas si existen
+configuraciones personalizadas. Los XML de acciones personalizados deben
+incorporar el mapa `indexerUrls` de los workers de desindexación.
+
+**Cuándo forzar una completa.** Los resultados guardados no detectan una
+restauración externa de Solr, una interrupción sin resultado persistido, una
+escritura externa ni cambios de core, filtros o XSLT. En esos casos, o si hay
+dudas sobre un índice anterior a esta corrección, ejecutar una indexación
+completa por destino afectado. Evitar ejecutar publicaciones y borrados
+simultáneos para la misma red y core.
+
+## Migración existente
+
+La comprobación de continuidad y la desindexación reutilizan los resultados
+existentes. No requieren ninguna migración adicional.
 
 La migración está incorporada en `lareferencia-shell` como
 `src/main/resources/db/migration/V5.0.0.17__Snapshot_indexing_results.sql`.
@@ -63,7 +119,7 @@ Pruebas de cierre del worker y errores manejados:
 
 ```sh
 mvn -pl lareferencia-core-lib -am \
-  -Dtest=BaseIndexerWorkerTest,IndexingWorkerErrorTest \
+  -Dtest=BaseIndexerWorkerTest,IndexingWorkerErrorTest,FullRebuildReadFailureTest,FullUnindexerWorkerTest,IndexerWorkerEmptyDeltaTest,IncrementalContentFilterTest \
   -Dsurefire.failIfNoSpecifiedTests=false test
 ```
 
@@ -77,6 +133,20 @@ mvn -pl lareferencia-core-lib -am \
   -Dsurefire.failIfNoSpecifiedTests=false \
   -Dindexing.test.jdbc-url=jdbc:postgresql://127.0.0.1:PUERTO/indexing_test test
 ```
+
+Para comprobar la recuperación con Solr y PostgreSQL descartables, iniciar
+Docker y ejecutar desde la raíz de la plataforma
+
+```sh
+mvn -Plareferencia -pl lareferencia-lrharvester-app -am \
+  -Dtest=SolrUnindexConfigurationTest,SemanticIndexerPipelineIntegrationTest \
+  -Dsurefire.failIfNoSpecifiedTests=false test
+```
+
+La prueba publica un documento en Frontend, copia la validación a un snapshot
+hijo sin cambios y desindexa la red desde el worker semántico que comparte el
+core. Comprueba en Solr que el documento desaparezca y que el siguiente
+incremental lo recupere mediante una reconstrucción automática.
 
 Pruebas de contrato de API y UI:
 

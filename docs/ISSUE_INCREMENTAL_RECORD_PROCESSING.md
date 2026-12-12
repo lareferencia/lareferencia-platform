@@ -1,10 +1,10 @@
 # Incremental Processing Developer Manual
 
-**Status:** current · **Last verified:** 2026-10-04
+**Status:** current · **Last verified:** 2026-12-12
 
 ## Purpose and implemented scope
 
-This manual replaces the original issue proposal. It documents the behavior implemented in the current source tree for full and incremental harvesting, validation, and Solr indexing. Each snapshot remains isolated and owns its catalog.db, validation.db, metadata files, and validation manifest.
+This manual replaces the original issue proposal. It documents the behavior implemented in the current source tree for full and incremental harvesting, validation, and Solr indexing. Each snapshot has its own catalog, validation database and manifest. Historical detail may be retired under the [snapshot retention policy](METADATA_CLEANUP.md).
 
 The catalog delta is immutable snapshot evidence, not a consumable work queue. Multiple indexers and retries can therefore read the same delta independently without changing it.
 
@@ -39,7 +39,9 @@ The parent is the snapshot recorded as previousSnapshotId, not the most recently
 | ValidationWorker | Parent reuse, changed-record validation and manifest scope. |
 | ValidatorFingerprint / ValidationManifestStore | Validator fingerprint and FULL/INCREMENTAL manifest. |
 | IRecordFingerprintHelper / PrefixedRecordFingerprintHelper | Solr identity resolution and stable numeric ID. |
-| IndexerWorker | Full/delta selection and incremental UPSERT/DELETE. |
+| BaseIndexerWorker | Checks the parent result and the current attempt history for each worker. |
+| IndexerWorker | Publishes eligible documents and removes incremental exclusions. |
+| FullUnindexerWorker | Invalidates affected results before deleting and verifying the network. |
 | SemanticIndexerWorker | Same contract plus embedding enrichment for valid UPSERTs. |
 | Spring XML worker definitions | Explicit solrRecordIDValue per transformation. |
 
@@ -148,7 +150,7 @@ solrRecordIDField remains the Solr field used in DELETE queries. solrRecordIDVal
 | record_id | Positive Long derived from that fingerprint. |
 | identifier | OAI identifier. |
 
-IRecordFingerprintHelper.getRecordIdValue is the common resolver. Current XML configurations use fingerprint for frontend/VuFind, thesis, and semantic transformations; record_id for Provider/Xoai; and identifier for RCAAP.
+Frontend uses `id` with `fingerprint`. Both upserts and deletes use the network acronym and the stored catalog hash. The OAI-PMH provider uses `item.handle` with `identifier`. The two remaining identity formats are resolved by `IRecordFingerprintHelper`. A changed source identifier represents a different record. There is no rename tracking. The old identifier needs its own deletion or a full rebuild from a snapshot that excludes it.
 
 Example worker properties:
 
@@ -167,25 +169,28 @@ The result is deterministic for the same identifier and network, invariant under
 
 Existing Solr documents made with the old ID do not match the new identity. The first post-deployment indexing must therefore be full.
 
-## 7. IndexerWorker
+## 7. Choosing a Solr indexing mode
 
-After opening the snapshot, IndexerWorker sets useIncrementalDelta only when the action is incremental, the manifest says scope=INCREMENTAL, and solrRecordIDValue is non-blank. Otherwise it logs the fallback and uses full mode.
+A delta is safe only when all of the following hold.
 
-Full mode deletes the entire network and paginates every validation row. Incremental mode does not delete the network and paginates only change_type IS NOT NULL:
+- The action requests incremental indexing and supplies `solrRecordIDValue`.
+- The current validation manifest has scope `INCREMENTAL`.
+- `previousSnapshotId` identifies a distinct parent with `INDEXED` for this exact Spring worker bean.
+- The same worker has no recorded failure on the current snapshot.
 
-1. deleted=1: DELETE.
-2. Active but invalid: DELETE, removing a document no longer publishable.
-3. Active and valid: UPSERT the transformed XML.
+The check uses PostgreSQL, including retained parent rows whose SQLite files have been cleaned up. A missing result or a success from another worker cannot authorize a delta. A failed retry on the current snapshot may have left a partial index even if its parent succeeded. A requested incremental that fails these checks logs the reason and rebuilds the network automatically. A database error that prevents reading or saving results fails the job.
 
-Deletion is attempted before loading published metadata because a tombstone may have no metadata file. The query combines solrRecordIDField with the resolved identity and escapes it with ClientUtils.escapeQueryChars. The legacy deletion-only action (executeDeletion=true, executeIndexing=false) remains available.
+Full indexing checks SQLite before deleting the network, then publishes eligible records from the complete validation database. Deleted and invalid rows are skipped before XML access. Unreadable XML on a valid record remains an error. A failure after the delete can leave a partial index.
 
-Batch submission, commit, and error handling remain in the existing Solr client path. Retrying repeats the same idempotent operations; no validation state is consumed or mutated.
+Incremental indexing reads only rows with `change_type IS NOT NULL`. It deletes tombstones, invalid records and records excluded by content filters, then upserts eligible records. An empty delta still requires a trusted parent. No delta markers are consumed.
 
-## 8. SemanticIndexerWorker
+## 8. Semantic indexing and unindexing
 
-SemanticIndexerWorker implements the same manifest check, full/delta selection, identity resolution, deletion ordering, and paginator mode. Embedding enrichment is retained only for valid UPSERTs. Tombstones and invalid records are deleted without metadata transformation.
+Semantic workers use the same decision. The API worker defaults to full indexing without a configured identity. The precomputed worker inherits the Frontend identity and defaults to a full run.
 
-An unterminated Javadoc block was corrected during the refactor; it had caused subsequent methods to be parsed as comments and produced the observed compilation cascade.
+The active delete actions use `FullUnindexerWorker`. Its `indexerUrls` map associates publishers with their configured cores. Frontend and semantic workers sharing a URL lose their successes together. If a custom deletion URL matches none of the configured URLs, all workers in that map are invalidated conservatively. Custom configurations must keep the maps and effective URLs aligned.
+
+Invalidation removes only successful results for the latest valid snapshot and its immediate parent in a separate transaction before sending the delete. The parent matters when retrying the same snapshot. The current snapshot matters when indexing its child. A successful delete commits and verifies zero remaining network documents. See the [operator guide](INDEXING_RESULTS.md) for recovery steps.
 
 ## 9. Compatibility, limits, and operational rules
 
@@ -200,12 +205,4 @@ An unterminated Javadoc block was corrected during the refactor; it had caused s
 
 ## 10. Verification
 
-The core module was compiled with:
-
-    mvn -pl lareferencia-core-lib -DskipTests compile -q
-
-Stable fingerprint/ID tests were run with:
-
-    mvn -pl lareferencia-core-lib -Dtest=PrefixedRecordFingerprintHelperTest test -q
-
-Those tests cover determinism across snapshots, metadata invariance, identifier/network sensitivity, positive range, and preservation of the textual fingerprint. Before production rollout, retain or add coverage for legacy database migration, N/U/D/NULL propagation, parentless tombstones, readable/legacy/unreadable manifests, full versus changed-only pagination, DELETE/UPSERT behavior in both workers, all three identity sources, and repeated execution by multiple indexers without mutating validation.db.
+The [test commands](INDEXING_RESULTS.md#verificación) cover the PostgreSQL result map, SQLite pagination, empty deltas, full recovery, XML-free tombstones and Solr request ordering. `SolrUnindexConfigurationTest` in Harvester App loads the production XML with shared and dedicated cores.
