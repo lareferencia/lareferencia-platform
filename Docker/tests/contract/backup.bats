@@ -214,3 +214,68 @@ CRON
   ! grep -q "db_backup.sh" "$(crontab_file)"
   grep -qF "bash .system_backup.sh" "$(crontab_file)"
 }
+
+# --- scheduling failures are reported (cron / systemd) ---------------------------------
+
+systemd_dir() { echo "${BATS_TEST_TMPDIR}/home/.config/systemd/user"; }
+
+@test "backup-db --schedule: crontab fails → nonzero exit, error shown, no success message" {
+  export FAKE_CRONTAB_FAIL=42
+  docker_sh backup-db --schedule "${DEST}"
+  assert_failure
+  assert_output_contains "crontab could not install the job (exit 42)"
+  assert_output_contains "the daily database dump was NOT scheduled"
+  refute_output_contains "Daily database dump scheduled"
+}
+
+@test "backup-db --schedule (systemd): enable fails → nonzero exit, units removed" {
+  export LR_BACKUP_SCHEDULER=systemd FAKE_SYSTEMCTL_FAIL="enable"
+  docker_sh backup-db --schedule "${DEST}"
+  assert_failure
+  assert_output_contains "systemd could not enable"
+  refute_output_contains "Daily database dump scheduled"
+  [ -z "$(ls -A "$(systemd_dir)" 2>/dev/null)" ]
+}
+
+@test "backup-db --schedule (systemd): success → enabled timer, status says enabled" {
+  export LR_BACKUP_SCHEDULER=systemd
+  docker_sh backup-db --schedule "${DEST}"
+  assert_success
+  assert_output_contains "Daily database dump scheduled (systemd) at 03:"
+  docker_sh backup-db --status
+  assert_output_contains "Daily database dump: enabled (systemd 03:"
+}
+
+@test "backup-db --status (systemd): timer installed but inactive → reported as INACTIVE" {
+  export LR_BACKUP_SCHEDULER=systemd
+  docker_sh backup-db --schedule "${DEST}"
+  assert_success
+  export FAKE_TIMER_INACTIVE=1
+  docker_sh backup-db --status
+  assert_success
+  assert_output_contains "Daily database dump: INACTIVE (systemd timer installed for 03:"
+  refute_output_contains "Daily database dump: enabled"
+}
+
+@test "wizard daily database dumps: crontab fails → failure reported, no success message" {
+  export FAKE_CRONTAB_FAIL=42 FAKE_GUM_INPUT="${DEST}"
+  wizard "🗄️" "💾" "🗓" yes
+  assert_output_contains "crontab could not install the job (exit 42)"
+  assert_output_contains "❌ Error: The daily database dump was NOT scheduled"
+  refute_output_contains "successfully configured"
+}
+
+@test "wizard full backup plan: crontab fails → failure reported, no success message" {
+  export FAKE_CRONTAB_FAIL=42 FAKE_GUM_INPUT="${DEST}"
+  wizard "🗄️" "💾" "📦" yes yes no
+  assert_output_contains "❌ Error: The daily automatic backup was NOT scheduled"
+  refute_output_contains "successfully configured"
+}
+
+@test "wizard daily database dumps: inactive systemd timer → status shows INACTIVE" {
+  export LR_BACKUP_SCHEDULER=systemd
+  docker_sh backup-db --schedule "${DEST}"
+  export FAKE_TIMER_INACTIVE=1
+  wizard "🗄️" "💾" "🗓" no
+  assert_output_contains "Current status: INACTIVE (systemd timer for 03:"
+}

@@ -14,6 +14,22 @@ _backup_view::error() {
   gum style --foreground 204 "❌ Error: $*"
 }
 
+# _backup_view::schedule <schedule function> <what>
+# Runs the scheduler and reports the outcome; returns 1 when nothing was scheduled
+# (the scheduler already printed why on stderr).
+_backup_view::schedule() {
+  local schedule method time
+  if ! schedule="$("$1")"; then
+    _backup_view::error "The ${2} was NOT scheduled (see the message above)."
+    return 1
+  fi
+  read -r method time <<< "${schedule}"
+  case "${method}" in
+    cron)    gum style --foreground 114 "✅ Cron job successfully configured for: ${time} AM" ;;
+    systemd) gum style --foreground 114 "✅ Systemd timer successfully configured for: ${time} AM" ;;
+  esac
+}
+
 # Asks for the destination folder. Sets BACKUP_VIEW_DEST; returns 1 when the
 # user aborted or the folder is not writable (message already shown).
 _backup_view::ask_destination() {
@@ -78,10 +94,13 @@ _backup_view::database_dump() {
 # --- Daily database dumps (schedule) ---------------------------------------------------
 
 _backup_view::show_db_schedule() {
-  local schedule
+  local schedule method time state
   schedule="$(backup::db_schedule_status)"
-  if [ -n "${schedule}" ]; then
-    gum style --foreground 114 "Current status: enabled (${schedule%% *}, daily at ${schedule##* } AM) → $(backup::db_schedule_destination)"
+  read -r method time state <<< "${schedule}"
+  if [ "${state}" = inactive ]; then
+    gum style --foreground 204 "Current status: INACTIVE (${method} timer for ${time} AM is installed but not enabled/running: it will not run)"
+  elif [ -n "${schedule}" ]; then
+    gum style --foreground 114 "Current status: enabled (${method}, daily at ${time} AM) → $(backup::db_schedule_destination)"
   else
     gum style --foreground 222 "Current status: disabled"
   fi
@@ -122,12 +141,11 @@ _backup_view::database_schedule() {
   ui::info "Generating database backup script (.db_backup.sh)..."
   backup::write_db_script "${dest_dir}"
 
-  local method time
-  read -r method time <<< "$(backup::schedule_db_daily)"
-  case "${method}" in
-    cron)    gum style --foreground 114 "✅ Cron job successfully configured for: ${time} AM" ;;
-    systemd) gum style --foreground 114 "✅ Systemd timer successfully configured for: ${time} AM" ;;
-  esac
+  _backup_view::schedule backup::schedule_db_daily "daily database dump" || {
+    echo
+    ui::pause "Press Enter to return to main menu..."
+    return 0
+  }
   gum style --foreground 245 "Destination: ${dest_dir}" "Log: ${BACKUP_DB_LOG}"
 
   echo
@@ -171,12 +189,7 @@ _backup_view::full_plan() {
   backup::write_script "${dest_dir}"
 
   if [ "${daily}" = true ]; then
-    local method time
-    read -r method time <<< "$(backup::schedule_daily)"
-    case "${method}" in
-      cron)    gum style --foreground 114 "✅ Cron job successfully configured for: ${time} AM" ;;
-      systemd) gum style --foreground 114 "✅ Systemd timer successfully configured for: ${time} AM" ;;
-    esac
+    _backup_view::schedule backup::schedule_daily "daily automatic backup" || true
   else
     backup::unschedule
     gum style --foreground 222 "⚠️ Daily automatic backup is disabled."

@@ -12,7 +12,8 @@
 #   backup::default_destination
 #   backup::prepare_destination <dir>  creates it; fails when not writable
 #   backup::write_script <dir>
-#   backup::schedule_daily             prints "<method> 03:<MM>" (cron|systemd)
+#   backup::schedule_daily             prints "<method> 03:<MM>" (cron|systemd);
+#                                      fails (reason on stderr) when not installed
 #   backup::unschedule
 #   backup::run                        runs .system_backup.sh now
 #   backup::dump_databases <dir>       database dumps only (now, services keep
@@ -22,9 +23,10 @@
 #   Scheduled database dumps only (independent of the full plan):
 #   backup::db_schedule_missing_requirements
 #   backup::write_db_script <dir>      writes .db_backup.sh
-#   backup::schedule_db_daily          prints "<method> 03:<MM>" (cron|systemd)
+#   backup::schedule_db_daily          prints "<method> 03:<MM>" (cron|systemd);
+#                                      fails (reason on stderr) when not installed
 #   backup::unschedule_db
-#   backup::db_schedule_status         prints "<method> 03:<MM>" or nothing
+#   backup::db_schedule_status         prints "<method> 03:<MM> [inactive]" or nothing
 #   backup::db_schedule_destination    destination saved in .db_backup.sh
 # =============================================================================
 
@@ -186,11 +188,17 @@ _backup::cron_without() {
   crontab -l 2>/dev/null | grep -F -v "${patterns[@]}" || true
 }
 
-# _backup::cron_install <minute> <script> <log>   replaces the plan's line
+# _backup::cron_install <minute> <script> <log>   replaces the plan's line;
+# fails (with crontab's exit status) when crontab refuses the new table.
 _backup::cron_install() {
-  local minute="$1" script="$2" log="$3" job
+  local minute="$1" script="$2" log="$3" job current rc=0
   job="${minute} 3 * * * cd $(printf '%q' "${ROOT_DIR}") && $(_backup::cron_marker "${script}")>> $(printf '%q' "${log}") 2>&1"
-  (_backup::cron_without "${script}"; echo "${job}") | crontab -
+  current="$(_backup::cron_without "${script}")"
+  { if [ -n "${current}" ]; then printf '%s\n' "${current}"; fi; echo "${job}"; } | crontab - || rc=$?
+  if [ "${rc}" -ne 0 ]; then
+    echo "Error: crontab could not install the job (exit ${rc})." >&2
+    return "${rc}"
+  fi
 }
 
 # _backup::cron_remove <script>
@@ -226,9 +234,19 @@ Persistent=true
 WantedBy=timers.target
 SYSTEMD_TMR
 
-  systemctl --user daemon-reload
-  systemctl --user enable --now "${unit}.timer"
+  # A timer that systemd did not load or start never runs: undo and fail.
+  if ! systemctl --user daemon-reload || ! systemctl --user enable --now "${unit}.timer"; then
+    echo "Error: systemd could not enable ${unit}.timer (is there a user session? see the message above)." >&2
+    _backup::systemd_remove "${unit}"
+    return 1
+  fi
   loginctl enable-linger "$(whoami)" 2>/dev/null || true
+}
+
+# _backup::systemd_timer_active <unit>   true when the timer is enabled and running
+_backup::systemd_timer_active() {
+  systemctl --user is-enabled --quiet "$1.timer" >/dev/null 2>&1 \
+    && systemctl --user is-active --quiet "$1.timer" >/dev/null 2>&1
 }
 
 # _backup::systemd_remove <unit>
@@ -239,20 +257,38 @@ _backup::systemd_remove() {
   systemctl --user daemon-reload 2>/dev/null || true
 }
 
+# Scheduler used: crontab when present, else a systemd user timer.
+# LR_BACKUP_SCHEDULER=cron|systemd forces one (auto by default).
+_backup::scheduler() {
+  case "${LR_BACKUP_SCHEDULER:-auto}" in
+    cron)    cmd::exists crontab && echo cron ;;
+    systemd) cmd::exists systemctl && echo systemd ;;
+    *)
+      if cmd::exists crontab; then echo cron
+      elif cmd::exists systemctl; then echo systemd
+      fi ;;
+  esac
+  return 0
+}
+
 # _backup::schedule <unit> <description> <script> <log>
-# Schedules the daily run at a random minute after 03:00; prints "<method> 03:<MM>".
+# Schedules the daily run at a random minute after 03:00; prints "<method> 03:<MM>"
+# only when it was installed. Fails (reason on stderr) otherwise: runs inside
+# $(...), where set -e does not apply, so every step is checked by hand.
 _backup::schedule() {
   local unit="$1" description="$2" script="$3" log="$4" minute
   minute="$(printf '%02d' $((RANDOM % 60)))"
-  if cmd::exists crontab; then
-    _backup::cron_install "${minute}" "${script}" "${log}"
-    echo "cron 03:${minute}"
-  elif cmd::exists systemctl; then
-    _backup::systemd_install "${unit}" "${description}" "${minute}" "${script}" "${log}"
-    echo "systemd 03:${minute}"
-  else
-    return 1
-  fi
+  case "$(_backup::scheduler)" in
+    cron)
+      _backup::cron_install "${minute}" "${script}" "${log}" || return 1
+      echo "cron 03:${minute}" ;;
+    systemd)
+      _backup::systemd_install "${unit}" "${description}" "${minute}" "${script}" "${log}" || return 1
+      echo "systemd 03:${minute}" ;;
+    *)
+      echo "Error: neither 'crontab' nor 'systemctl' is available to schedule backups." >&2
+      return 1 ;;
+  esac
 }
 
 # _backup::unschedule <unit> <script>
@@ -266,7 +302,9 @@ _backup::unschedule() {
   return 0
 }
 
-# _backup::schedule_status <unit> <script>   prints "<method> 03:<MM>" or nothing
+# _backup::schedule_status <unit> <script>
+# prints "<method> 03:<MM>", "systemd 03:<MM> inactive" (timer file present but
+# not enabled/running: it will not fire) or nothing
 _backup::schedule_status() {
   local unit="$1" script="$2" line minute
   if cmd::exists crontab; then
@@ -279,7 +317,12 @@ _backup::schedule_status() {
   fi
   if [ -f "${BACKUP_SYSTEMD_DIR}/${unit}.timer" ]; then
     line="$(grep -E '^OnCalendar=' "${BACKUP_SYSTEMD_DIR}/${unit}.timer" | head -n 1)"
-    echo "systemd $(sed -E 's/.* ([0-9]{2}:[0-9]{2}):[0-9]{2}$/\1/' <<< "${line}")"
+    line="systemd $(sed -E 's/.* ([0-9]{2}:[0-9]{2}):[0-9]{2}$/\1/' <<< "${line}")"
+    if _backup::systemd_timer_active "${unit}"; then
+      echo "${line}"
+    else
+      echo "${line} inactive"
+    fi
   fi
   return 0
 }

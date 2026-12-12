@@ -436,16 +436,25 @@ _backup_db::schedule() {
     return 1
   fi
   backup::write_db_script "${dest}"
-  read -r method time <<< "$(backup::schedule_db_daily)"
+  local schedule
+  if ! schedule="$(backup::schedule_db_daily)"; then
+    echo "Error: the daily database dump was NOT scheduled." >&2
+    return 1
+  fi
+  read -r method time <<< "${schedule}"
   echo "Daily database dump scheduled (${method}) at ${time} into: ${dest}"
   echo "Old dumps (db_<date>) are removed after ${BACKUP_DB_KEEP_DAYS} days. Log: ${BACKUP_DB_LOG}"
 }
 
 _backup_db::status() {
-  local schedule
+  local schedule method time state
   schedule="$(backup::db_schedule_status)"
-  if [ -n "${schedule}" ]; then
-    echo "Daily database dump: enabled (${schedule%% *} ${schedule##* }) into: $(backup::db_schedule_destination)"
+  read -r method time state <<< "${schedule}"
+  if [ "${state}" = inactive ]; then
+    echo "Daily database dump: INACTIVE (${method} timer installed for ${time} but not enabled/running: it will not run) into: $(backup::db_schedule_destination)"
+    echo "Check it with: systemctl --user status $(_backup::db_unit).timer, or schedule it again (--schedule)."
+  elif [ -n "${schedule}" ]; then
+    echo "Daily database dump: enabled (${method} ${time}) into: $(backup::db_schedule_destination)"
   else
     echo "Daily database dump: disabled"
   fi

@@ -3,6 +3,7 @@
 # default <test tmp>/crontab), never the real one.
 #   crontab -l   prints it (fails like the real one when there is none)
 #   crontab -    replaces it with stdin
+#   FAKE_CRONTAB_FAIL=<rc>   `crontab -` fails with <rc> and keeps the file
 file="${FAKE_CRONTAB:-${BATS_TEST_TMPDIR:?}/crontab}"
 case "${1:-}" in
   -l)
@@ -10,6 +11,12 @@ case "${1:-}" in
     cat "${file}" ;;
   # Like the real one: read everything first (the same pipeline may still be
   # running `crontab -l`), then replace the file.
-  -) cat > "${file}.new" && mv "${file}.new" "${file}" ;;
+  -)
+    if [ -n "${FAKE_CRONTAB_FAIL:-}" ]; then
+      cat > /dev/null
+      echo "crontab: installing new crontab failed (fake)" >&2
+      exit "${FAKE_CRONTAB_FAIL}"
+    fi
+    cat > "${file}.new" && mv "${file}.new" "${file}" ;;
   *) echo "fake crontab: unsupported: $*" >&2; exit 1 ;;
 esac

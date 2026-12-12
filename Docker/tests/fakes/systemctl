@@ -1,5 +1,16 @@
 #!/usr/bin/env bash
-# Fake `systemctl`: records "systemctl <args>" and succeeds (never touches the
-# host's user units).
+# Fake `systemctl`: records "systemctl <args>" (never touches the host's user units).
+#   FAKE_SYSTEMCTL_FAIL="pattern"   a call whose arguments contain it exits 1
+#   FAKE_TIMER_INACTIVE=1           is-enabled / is-active answer like a timer
+#                                   that is installed but not running
 echo "systemctl $*" >> "${FAKE_LOG:?FAKE_LOG not set}"
+if [ -n "${FAKE_SYSTEMCTL_FAIL:-}" ] && [[ "$*" == *"${FAKE_SYSTEMCTL_FAIL}"* ]]; then
+  echo "Failed to ${FAKE_SYSTEMCTL_FAIL}: fake failure" >&2
+  exit 1
+fi
+say() { [[ " $* " == *" --quiet "* ]] || echo "$1"; }
+case " $* " in
+  *" is-enabled "*) [ -n "${FAKE_TIMER_INACTIVE:-}" ] && { say disabled "$@"; exit 1; }; say enabled "$@" ;;
+  *" is-active "*)  [ -n "${FAKE_TIMER_INACTIVE:-}" ] && { say inactive "$@"; exit 3; }; say active "$@" ;;
+esac
 exit 0
