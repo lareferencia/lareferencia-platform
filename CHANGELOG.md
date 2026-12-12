@@ -4,6 +4,7 @@
 
 ### Development builds
 
+- Admin Web and the React Dashboard show their own build version at the bottom of the sidebar, even when collapsed. This identifies the loaded frontend when it is deployed separately from the Harvester.
 - Builds on `codex/rc6-pre` now use `5.0.0-rc6-SNAPSHOT` for Maven and npm and `5.0.0rc6.dev0` for Metadata Tools. Entity REST joins the coordinated branches. `VERSION` stays at `5.0.0-rc5` until release preparation. Use the platform commit and module lock to identify an exact [development build](docs/ONBOARDING.md#build-the-rc6-snapshot).
 - Scripts that launch a versioned JAR under `target/` should use the stable module launchers `harvester.jar`, `lareferencia-shell.jar`, `entity-rest.jar` or `oai-pmh.jar`. The version change alone requires no database or Solr migration.
 

@@ -65,7 +65,7 @@
       "name": "lareferencia-lrharvester-admin-web",
       "path": "lareferencia-lrharvester-admin-web",
       "url": "https://github.com/lareferencia/lareferencia-lrharvester-admin-web",
-      "commit": "5e0a1d513fc27473aa1615da96f4868849f24b1f"
+      "commit": "cc75bf9555059cfdebc764c90ae1a7bcf81d62f8"
     },
     {
       "name": "lareferencia-entity-rest",
@@ -77,7 +77,7 @@
       "name": "lareferencia-repository-dashboard",
       "path": "lareferencia-repository-dashboard",
       "url": "https://github.com/lareferencia/lareferencia-repository-dashboard.git",
-      "commit": "baccef0ed91bfbcd821d0aeacf758d8dd98f60c1"
+      "commit": "f44eee88f72d8c199ebfa15ad55d2e1e49920f1c"
     },
     {
       "name": "lareferencia-oai-pmh",
