@@ -1,84 +1,58 @@
 # Limpieza de metadatos huérfanos
 
-## Componentes y responsabilidades
+## Política de conservación por red
 
-| Componente | Responsabilidad actual |
+La plataforma protege el último snapshot válido y el último cosechado. Cuando ambos coinciden, protege un solo snapshot. Si la red carece de un snapshot válido, los dos workers omiten la limpieza y las vistas previas de Admin y Shell indican que falta esa referencia.
+
+| Información | Qué conserva la limpieza |
 | --- | --- |
-| `NetworkCleanWorker`, modo limpieza | Elimina catálogos y validaciones de snapshots antiguos, conserva el último válido y el último cosechado, y marca o elimina sus filas de snapshot. |
-| `NetworkCleanWorker`, modo borrado completo | Recorre todos los snapshots y elimina la fila de la red. No constituye una transacción atómica sobre archivos, bases de datos e índices. |
-| `MetadataOrphanCleanupWorker` | Escoge los snapshots protegidos y ejecuta la limpieza limitada del almacén compartido de metadatos de una red. |
-| `MetadataOrphanAnalysisService` | Recoge hashes referenciados, construye un Bloom filter, recorre el almacén y prepara los candidatos antes de borrarlos. También sirve a la previsualización. |
-| Repositorio de cosecha | Proporciona `original_metadata_hash` desde `catalog.db`. |
-| Repositorio de validación | Proporciona `published_metadata_hash` desde `validation.db`. |
-| `IMetadataStore` | Recorre y borra hashes en FS, SQLite o H2. |
-| API y Admin UI | Ofrecen una previsualización y la ejecución de la acción configurable. No existe un plan persistido que vincule una previsualización con el borrado posterior. |
+| Historial de snapshots válidos en PostgreSQL | Fechas, duración y cantidades cosechadas, válidas y transformadas. La tabla, los gráficos y el comparador del Dashboard conservan estos datos. |
+| Catálogos, resultados por registro y estadísticas de reglas | Se mantienen para los snapshots protegidos. El diagnóstico requiere que la validación esté disponible. |
+| XML originales y procesados | Se conservan los hashes referenciados por cualquiera de los dos snapshots protegidos, incluidos los compartidos con versiones antiguas. |
 
-La acción de limpieza de huérfanos está deshabilitada por defecto mediante `enabledByDefault=false`. Esto reduce la exposición inicial, pero una vez habilitada su seguridad depende del código y del estado del almacenamiento.
+Ejemplo con una red cuyo último snapshot válido es el 100 y cuya última cosecha es la 101. Se conservan ambos. Al validar correctamente la 101, esta puede ocupar ambos lugares. En la siguiente limpieza, el snapshot 100 conservará sus indicadores generales. Sus XML exclusivos podrán eliminarse.
 
-## Flujo actual de huérfanos
+## Orden de operación
 
-```mermaid
-flowchart TD
-    A[Seleccionar último válido y último cosechado] --> B[Abrir todos los catálogos protegidos]
-    B --> C[Leer referencias originales y publicadas]
-    B -->|Error| X[Abortar antes de analizar o borrar]
-    C -->|Error| X
-    C --> D[Construir Bloom filter de referencias]
-    D --> E[Recorrer hashes hasta maxMetadataEntries]
-    E --> F[Retener hasta maxDeletes candidatos en memoria]
-    E -->|Error de lectura| X
-    F --> G[Cerrar el cursor del almacén]
-    G --> H[Borrar candidatos uno a uno]
-    H --> I[Informar resultado del lote]
+Las dos acciones se ejecutan por separado. Utiliza una ventana sin cosechas, validaciones ni otros procesos que escriban en la misma red. El gestor de tareas serializa los trabajos de una red dentro de su propia instancia. Un Shell externo u otra instancia puede trabajar en paralelo.
+
+1. Ejecuta **Limpiar snapshots** (`NETWORK_CLEAN_ACTION`). Para cada snapshot antiguo, el worker elimina los datos locales de validación y el catálogo. Conserva los históricos válidos en PostgreSQL con `deleted=true`. Los intentos fallidos pueden eliminarse por completo.
+2. Confirma que la acción finalizó correctamente. Si se detuvo o falló, revisa el último snapshot procesado antes de continuar.
+3. En Admin o Shell, previsualiza la limpieza de metadatos. Comprueba el ID de red, los snapshots protegidos y la cantidad de candidatos. La previsualización recorre el almacén completo y no reserva un plan de borrado.
+4. Si corresponde, ejecuta **Limpiar metadatos huérfanos** (`METADATA_ORPHAN_CLEANUP_ACTION`, deshabilitada por defecto) o el comando de Shell con borrado explícito. Revisa los contadores y los límites alcanzados.
+
+Cada ejecución vuelve a determinar los snapshots protegidos. Si se ejecuta primero la limpieza de XML, un diagnóstico antiguo aún visible puede perder el XML histórico, su descarga o el enlace «Ir al recurso». La pestaña XML lee la versión procesada y el enlace utiliza el original almacenado. OAI GetRecord consulta la versión actual del repositorio de origen.
+
+La acción de eliminación completa de una red queda fuera de esta política.
+
+## Comando de Shell
+
+Usa el ID numérico de la red. El ejemplo utiliza la red ficticia 42. Para previsualizar, ejecuta en Shell
+
+```text
+clean-orphan-metadata --networkId 42
 ```
 
-El diagrama incluye la corrección local. Antes del cambio, la apertura explícita faltaba y la ausencia de conexiones podía parecer un catálogo vacío.
+Para borrar un lote después de verificar la previsualización, ejecuta
 
-### Qué se conserva
+```text
+clean-orphan-metadata --networkId 42 --dryRun false
+```
 
-Se incorporan los hashes originales de cosecha y los publicados por validación de los snapshots seleccionados. La selección habitual es el último snapshot válido y el último cosechado; si son el mismo, se protege una sola vez. No se excluyen referencias de registros eliminados cuando tienen hash: esto conserva más datos y no causa pérdida de referencias.
+**Cambio de compatibilidad.** Actualiza los scripts que usan `--snapshotId` o argumentos posicionales. Identifica la red correspondiente antes de sustituirlos. Un ID de snapshot y un ID de red pueden tener el mismo valor y pertenecer a redes distintas. Omitir `--dryRun` equivale a `--dryRun true`. El comando solo actúa sobre el almacén XML.
 
-El Bloom filter usa una probabilidad objetivo de falso positivo del 1 %. Si se cargan todas las referencias correctamente, un falso positivo retiene un huérfano adicional; no elimina una referencia protegida. El incidente se origina en referencias no cargadas, no en esa probabilidad.
+## Controles y límites
 
-### Qué significa «huérfano» aquí
-
-El criterio implementado es «hash no referenciado por los snapshots protegidos». Un hash utilizado exclusivamente por un snapshot histórico que todavía esté visible puede resultar candidato. Es necesario acordar si esos históricos deben seguir siendo recuperables y cómo se coordina la limpieza de snapshots con la limpieza de metadatos.
-
-### Límites
-
-- `maxMetadataEntries` limita el recorrido del almacén de hashes, no las lecturas previas de los catálogos protegidos.
-- `maxDeletes` limita cuántos hashes candidatos se guardan para intentar borrarlos.
-- `progressEvery` regula los mensajes del worker; el callback del servicio se invoca para cada hash y borrado.
-- El código actual incrementa el contador antes de comprobar el límite. Por eso un límite de 5.000.000 puede informar `scanned=5000001`; el hash adicional no se clasifica ni se añade a borrados.
-- `deleteLimitReached` es verdadero cuando se observan más candidatos que los que caben en el lote. No expresa por sí solo que la limpieza global haya terminado.
-
-### Cancelación y concurrencia
-
-`BaseWorker` expone `isCancellationRequested()` y `TaskManager` solicita cancelación e interrumpe el hilo. `MetadataOrphanCleanupWorker`, los bucles del servicio y `NetworkCleanWorker` no consultan esa señal. Una interrupción puede provocar un error de I/O, pero no constituye un punto de cancelación garantizado en los recorridos de FS.
-
-Dentro de un mismo `TaskManager`, un contexto de red activo bloquea otro worker de ese contexto. Esta protección es útil, pero el servicio de análisis y el almacenamiento no adquieren un bloqueo compartido entre JVM, comandos externos o acceso directo. Tampoco se conserva un plan de borrado que pueda verificarse contra un cambio de snapshots entre preparación y ejecución.
-
-### Diferencias entre almacenamientos
-
-- **FS:** borra un `.xml.gz` por hash. No hay transacción de lote ni recuperación de los archivos desde el catálogo. El espacio se recupera al eliminar archivos, sujeto al filesystem y posibles descriptores abiertos.
-- **SQLite por red:** usa una conexión cacheada por red y un `DELETE` por hash. El tamaño del archivo no tiene por qué reducirse tras los borrados; páginas libres pueden quedar para reutilización. No se ejecuta `VACUUM` en esta acción.
-- **H2 por red:** también realiza borrados individuales y utiliza conexiones cacheadas. No debe inferirse espacio físico liberado a partir del contador `deleted`.
-- El servicio ya separa la recolección de candidatos del borrado para cerrar el cursor de hashes antes de mutar la tabla. Ese diseño evita borrar mientras se itera el mismo cursor, pero no da atomicidad al lote.
-
-## Controles antes del borrado
-
-1. Antes de contar o recorrer metadatos, se abren los catálogos de cosecha y validación de **todos** los snapshots protegidos.
-2. Se agregan lecturas requeridas a ambos repositorios. Si la conexión deja de estar disponible, lanzan un error en lugar de devolver un stream vacío.
-3. Las referencias se leen completamente con estas APIs, tanto para estimar el filtro como para llenarlo.
-4. La limpieza y la previsualización abortan si, tras leer todos los catálogos, el total de referencias originales y publicadas cargadas es cero.
-5. Si falla la apertura o la lectura de cualquiera de los catálogos, no se llama al recorrido del almacén ni a `deleteMetadata`. Un error inesperado durante el recorrido del almacén también impide pasar a los borrados preparados.
-
-Esto no promete rollback si falla un borrado después de que otros ya hayan ocurrido. Tampoco cambia todavía la política de retención ni añade cancelación cooperativa.
-
-Si el último snapshot cosechado todavía no tiene una base de validación legible, la limpieza aborta de forma conservadora. Para permitir ese caso en el futuro habría que distinguir explícitamente «snapshot aún no validado» de «validación esperada pero inaccesible»; no debe deducirse del mero hecho de que falte el archivo.
+- Core Lib comprueba la identidad de la red y de los snapshots seleccionados. Lee las referencias originales de `catalog.db` y las procesadas de `validation.db` antes de recorrer los XML. Si falta alguna base requerida, hay un error de lectura o se cargan cero referencias en total, el análisis se detiene. Si la última cosecha aún carece de validación, espera a que se complete.
+- El filtro Bloom tiene una probabilidad objetivo de falso positivo del 1 %. Puede conservar algunos huérfanos. El servicio cierra el recorrido del almacén antes del primer borrado. Un fallo de lectura durante el recorrido descarta los candidatos reunidos.
+- Shell limita cada borrado a 5.000.000 de hashes examinados y 1.000.000 de candidatos. El worker de Admin usa los mismos valores iniciales y admite configurar `maxMetadataEntries` y `maxDeletes`. `scanLimitReached` y `deleteLimitReached` indican si quedó parte del recorrido o de los candidatos fuera del lote. Un lote limitado no garantiza que el almacén esté limpio. El recorrido vuelve a empezar en cada ejecución.
+- La cancelación de la limpieza de snapshots se comprueba entre snapshots. La de XML se comprueba durante las lecturas, al recorrer el almacén y antes de cada borrado. Un borrado en curso puede terminar. Los borrados previos a una cancelación o fallo permanecen efectuados.
+- En el almacén de archivos se elimina un gzip por hash. SQLite y H2 pueden reutilizar el espacio internamente sin reducir el tamaño del archivo. Los contadores indican entradas, no bytes recuperados.
 
 ## Archivos relevantes
 
+- [Selección común de snapshots](../lareferencia-core-lib/src/main/java/org/lareferencia/core/metadata/SnapshotRetention.java)
+- [Comando de Shell](../lareferencia-shell/src/main/java/org/lareferencia/shell/commands/maintenance/MaintenanceCommands.java)
 - [Servicio de análisis y borrado](../lareferencia-core-lib/src/main/java/org/lareferencia/core/metadata/MetadataOrphanAnalysisService.java)
 - [Worker de huérfanos](../lareferencia-core-lib/src/main/java/org/lareferencia/core/worker/management/MetadataOrphanCleanupWorker.java)
 - [Cleaner de snapshots y redes](../lareferencia-core-lib/src/main/java/org/lareferencia/core/worker/management/NetworkCleanWorker.java)

@@ -9,6 +9,7 @@
 
 ### Migration
 
+- **Shell scripts using `clean-orphan-metadata`** must now pass `--networkId <id>`. Look up the network ID before replacing `--snapshotId` or positional arguments. The command previews changes by default. Only `--dryRun false` deletes a bounded batch. [Cleanup guide](docs/METADATA_CLEANUP.md)
 - **Required before starting the updated harvester or other applications using the new core.** Run `database_info` and then `database_migrate` with the updated LA Referencia shell. Flyway migration `5.0.0.18` adds `network.resource_link_xpaths` and moves the two earlier RC6 XPath overrides out of the source attributes, preserving the other profile fields. Sources without overrides inherit the installation or platform defaults. Verify with `database_info` that the migration succeeded before restarting the applications.
 
 ### Features
@@ -69,6 +70,7 @@
 
 ### Fixes
 
+- Snapshot cleanup, Admin preview and orphan XML cleanup in Shell and Harvester share one retention policy per network. They protect the last valid and last harvested snapshots. The Dashboard retains aggregate history for retired valid snapshots. Run snapshot cleanup before XML cleanup. Read failures stop the operation and cancellation stops subsequent deletions. [Retention and safeguards](docs/METADATA_CLEANUP.md)
 - Entity indexing in LA Referencia and IBICT stops at the first HTTP 400, retries HTTP 429 within the configured budget and flags unacknowledged writes as unknown. The Shell report identifies affected UUIDs and the last completed page. [Operator guide](docs/ENTITY_INDEXING_ARCHITECTURE.md#execution-and-operator-report)
 
 - The Shell’s `index-entities` command honors the provenance filter across all entity types when the type is omitted. Concurrent indexing of records that share a related entity now reads its complete field values.

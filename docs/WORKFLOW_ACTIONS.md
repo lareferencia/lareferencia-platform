@@ -6,6 +6,10 @@ Operational reference for how network actions are defined, configured, scheduled
 Decision records: [`WORKERS_TASKS_ACTIONS_ANALYSIS.md`](WORKERS_TASKS_ACTIONS_ANALYSIS.md) and
 [`IMPLEMENTACION_CONFIGURACION_ACCIONES_2026-08-27.md`](IMPLEMENTACION_CONFIGURACION_ACCIONES_2026-08-27.md).
 
+## Snapshot and XML cleanup
+
+Run `NETWORK_CLEAN_ACTION` before `METADATA_ORPHAN_CLEANUP_ACTION`. Both protect the last valid and last harvested snapshots per network. Historical totals remain available in the Dashboard after older diagnostics are retired. XML cleanup is disabled by default. See the [retention policy and Shell migration](METADATA_CLEANUP.md).
+
 ## Action definitions (beans)
 
 Actions are declared as `NetworkAction` beans in XML under `config/beans/`, grouped by concern and
