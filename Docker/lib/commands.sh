@@ -35,6 +35,11 @@ Core Commands:
   prune                Reclaim disk space: images of previous La Referencia builds
   reset-data           Clean Docker/data
   backup-db [dir]      Dump the databases now (gzip) into <dir>/db_<date>/
+  backup-db --schedule [dir]   Daily database-only dump at 03:xx (keeps 7 days)
+  backup-db --unschedule       Disable the daily database-only dump
+  backup-db --status           Show the daily database-only dump schedule
+  backup-prune <db|snapshot> <dir> [days]
+                       Remove expired backups of THIS installation (used by the plans)
   shell <service>      Start a bash shell in a running container
   lrshell-interactive  Start interactive session in the shell container
   dc <args>            Run docker compose with this instance's environment
@@ -137,6 +142,7 @@ command::up() {
   selection::drop_vufind_if_not_cloned "${UP_EXPLICIT_VUFIND}"
   # Before anything is built, stopped or recreated.
   compose::check_host_conflicts ${SELECTED_SERVICES[@]+"${SELECTED_SERVICES[@]}"} || exit 1
+  data::claim_instance || exit 1
 
   vufind::ensure_for_selection
   data::ensure_volume_directories
@@ -207,6 +213,7 @@ _lifecycle::ensure_solr_staged() {
 
 command::start() {
   _lifecycle::select "$@"
+  data::claim_instance || exit 1
   _lifecycle::guard_postgres
   data::ensure_volume_directories
   _lifecycle::ensure_solr_staged
@@ -220,6 +227,7 @@ command::stop() {
 
 command::restart() {
   _lifecycle::select "$@"
+  data::claim_instance || exit 1
   _lifecycle::guard_postgres
   data::ensure_volume_directories
   _lifecycle::ensure_solr_staged
@@ -283,12 +291,14 @@ command::shell() {
 # --- database / lrshell ----------------------------------------------------------------------
 
 command::init_db() {
+  data::claim_instance || exit 1
   pg::ensure_compatible
   workspace::ensure_java_modules
   db::init "$@"
 }
 
 command::lrshell_interactive() {
+  data::claim_instance || exit 1
   pg::ensure_compatible
   workspace::ensure_java_modules
   db::start_infrastructure
@@ -305,8 +315,10 @@ _reset::print_paths() {
 }
 
 command::reset_data() {
+  # Refused before the confirmation: nothing may be stopped or deleted when
+  # Docker/volume belongs to another compose project.
+  data::check_owner || exit 1
   if [ "${1:-}" != "--yes" ]; then
-    compose::export_service_prefix
     echo -e "${C_RED}⚠️  DANGER ZONE: SURGICAL RESET${C_RESET}"
     echo -e "This will remove the Compose containers for project: ${C_YELLOW}${COMPOSE_PROJECT_NAME}${C_RESET}"
     echo -e "And permanently delete data ONLY in these specific directories:"
@@ -316,7 +328,7 @@ command::reset_data() {
     read -r -p "Type RESET to confirm: " confirmation
     [ "${confirmation}" = "RESET" ] || exit 1
   fi
-  data::reset_all
+  data::reset_all || exit 1
 }
 
 # --- modules [status [m] | on <m> | off <m>] ----------------------------------------------------
@@ -410,10 +422,67 @@ command::postgres() {
   esac
 }
 
-# --- backup-db [destination] -------------------------------------------------------------------
+# --- backup-db [destination] | --schedule [destination] | --unschedule | --status ----------------
+#
+# The schedule is independent of the full backup plan (wizard → 💾 System Backup).
+
+_backup_db::schedule() {
+  local dest="${1:-$(backup::default_destination)}" missing method time
+  missing="$(backup::db_schedule_missing_requirements)"
+  if [ -n "${missing}" ]; then
+    sed 's/^/Error: /' <<< "${missing}" >&2
+    return 1
+  fi
+  if ! backup::prepare_destination "${dest}"; then
+    echo "Error: destination is not writable: ${dest}" >&2
+    return 1
+  fi
+  backup::write_db_script "${dest}"
+  local schedule
+  if ! schedule="$(backup::schedule_db_daily)"; then
+    echo "Error: the daily database dump was NOT scheduled." >&2
+    return 1
+  fi
+  read -r method time <<< "${schedule}"
+  echo "Daily database dump scheduled (${method}) at ${time} into: ${dest}"
+  echo "Old dumps (db_<date>) are removed after ${BACKUP_DB_KEEP_DAYS} days. Log: ${BACKUP_DB_LOG}"
+}
+
+_backup_db::status() {
+  local schedule method time state
+  schedule="$(backup::db_schedule_status)"
+  read -r method time state <<< "${schedule}"
+  if [ "${state}" = inactive ]; then
+    echo "Daily database dump: INACTIVE (${method} timer installed for ${time} but not enabled/running: it will not run) into: $(backup::db_schedule_destination)"
+    echo "Check it with: systemctl --user status $(_backup::db_unit).timer, or schedule it again (--schedule)."
+  elif [ -n "${schedule}" ]; then
+    echo "Daily database dump: enabled (${method} ${time}) into: $(backup::db_schedule_destination)"
+  else
+    echo "Daily database dump: disabled"
+  fi
+}
 
 command::backup_db() {
-  backup::dump_databases "${1:-$(backup::default_destination)}"
+  case "${1:-}" in
+    --schedule)   shift; _backup_db::schedule "$@" ;;
+    --unschedule) backup::unschedule_db; echo "Daily database dump disabled." ;;
+    --status)     _backup_db::status ;;
+    -*)
+      echo "Usage: ./Docker/docker.sh backup-db [dir] | --schedule [dir] | --unschedule | --status" >&2
+      exit 1
+      ;;
+    *) backup::dump_databases "${1:-$(backup::default_destination)}" ;;
+  esac
+}
+
+# --- backup-prune <db|snapshot> <dir> [days] -------------------------------------------------------
+
+command::backup_prune() {
+  if [ "$#" -lt 2 ]; then
+    echo "Usage: ./Docker/docker.sh backup-prune <db|snapshot> <dir> [days]" >&2
+    exit 1
+  fi
+  backup::prune "$1" "$2" "${3:-${BACKUP_KEEP_DAYS}}" || exit 1
 }
 
 # --- res <profile> ------------------------------------------------------------------------------
@@ -468,6 +537,7 @@ COMMANDS=(
   "prune                     → command::prune"
   "reset-data                → command::reset_data"
   "backup-db                 → command::backup_db"
+  "backup-prune              → command::backup_prune"
   "shell                     → command::shell"
   "modules                   → command::modules"
   "resource-profile res      → command::resource_profile"
@@ -490,6 +560,28 @@ command::resolve() {
   return 1
 }
 
+# Queries: never write Docker/.env (config::read_only) and take no lock.
+_command::is_query() {
+  local name="$1" sub="${2:-}"
+  case "${name}" in
+    help|-h|--help|ps|logs|health|shell) return 0 ;;
+    modules)     [ -z "${sub}" ] || [ "${sub}" = status ] ;;
+    solr)        [ "${sub}" = status ] || [ "${sub}" = verify ] ;;
+    postgres|pg) [ -z "${sub}" ] || [ "${sub}" = status ] ;;
+    *) return 1 ;;
+  esac
+}
+
+# Commands that change state take the lock (lib/core/lock.sh). Exceptions:
+# interactive sessions (the wizard locks each action it runs; an open Spring
+# Shell must not block the nightly backup) and the raw `dc` pass-through.
+_command::needs_lock() {
+  case "$1" in
+    wizard|lrshell-interactive|dc) return 1 ;;
+  esac
+  ! _command::is_query "$@"
+}
+
 command::dispatch() {
   local name="${1:-help}"
   [ "$#" -gt 0 ] && shift
@@ -498,6 +590,16 @@ command::dispatch() {
   if ! handler="$(command::resolve "${name}")"; then
     command::help
     exit 1
+  fi
+
+  if _command::is_query "${name}" "$@"; then
+    LR_CONFIG_READ_ONLY=true
+  else
+    if _command::needs_lock "${name}" "$@"; then
+      lock::acquire "${name} $*" || exit 1
+    fi
+    # Not in queries: they never write (LR_CONFIG_READ_ONLY).
+    backup::upgrade_legacy_scripts
   fi
   "${handler}" "$@"
 }

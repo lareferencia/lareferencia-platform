@@ -45,8 +45,47 @@ vufind::ensure_checkout() {
   fi
 
   echo "--- VuFind not found. Cloning ${repo_url} (ref: ${repo_ref}) with --depth 1 ---"
-  git clone --progress --depth 1 --branch "${repo_ref}" --single-branch "${repo_url}" "${VUFIND_DIR}"
+  if [ -z "$(ls -A "${VUFIND_DIR}" 2>/dev/null)" ]; then
+    git clone --progress --depth 1 --branch "${repo_ref}" --single-branch "${repo_url}" "${VUFIND_DIR}"
+  else
+    _vufind::clone_into_existing "${repo_url}" "${repo_ref}"
+  fi
   echo "--- VuFind checkout completed successfully ---"
+}
+
+# vufind/ exists without composer.json but is not empty: what compose leaves
+# after a start without checkout (local/docker/... mountpoints), or an
+# interrupted clone. `git clone` refuses a non-empty destination, so the clone
+# goes to a temporary sibling and is merged in, unless a file would be replaced.
+_vufind::clone_into_existing() {
+  local repo_url="$1" repo_ref="$2" tmp conflicts
+  echo "${VUFIND_DIR#"${ROOT_DIR}/"} is not empty; cloning beside it and merging (existing files are never replaced)."
+  if [ -e "${VUFIND_DIR}/.git" ]; then
+    echo "Error: ${VUFIND_DIR} holds a git checkout without composer.json (interrupted clone?)." >&2
+    echo "       Inspect it and remove it (rm -rf ${VUFIND_DIR}) to clone VuFind again." >&2
+    exit 1
+  fi
+
+  tmp="$(mktemp -d "${ROOT_DIR}/.vufind-clone.XXXXXX")"
+  if ! git clone --progress --depth 1 --branch "${repo_ref}" --single-branch "${repo_url}" "${tmp}/vufind"; then
+    rm -rf "${tmp}"
+    echo "Error: could not clone ${repo_url} (${repo_ref})." >&2
+    exit 1
+  fi
+
+  conflicts="$(cd "${tmp}/vufind" && find . -type f -o -type l | while IFS= read -r f; do
+    if [ -e "${VUFIND_DIR}/${f#./}" ]; then echo "${f#./}"; fi
+  done)"
+  if [ -n "${conflicts}" ]; then
+    rm -rf "${tmp}"
+    echo "Error: these files in ${VUFIND_DIR#"${ROOT_DIR}/"} would be replaced by the VuFind checkout:" >&2
+    printf '%s\n' "${conflicts}" | head -n 20 | sed 's/^/  - /' >&2
+    echo "       Move them away (or remove ${VUFIND_DIR}) and run the command again." >&2
+    exit 1
+  fi
+
+  cp -a "${tmp}/vufind/." "${VUFIND_DIR}/"
+  rm -rf "${tmp}"
 }
 
 vufind::ensure_for_selection() {

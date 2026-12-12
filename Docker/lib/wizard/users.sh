@@ -41,7 +41,7 @@ _users_view::reset_password() {
 _users_view::delete() {
   local username
   username="$(_users_view::ask_username "Username to delete")" || return 1
-  gum confirm "Are you sure you want to delete user ${username}?" || return 0
+  gum confirm --default=false "Delete user ${username}?" || return 0
   _users_view::require_database || return 0
   if users::delete "${username}"; then
     echo -e "${C_GREEN}User deleted.${C_RESET}"
@@ -53,7 +53,7 @@ _users_view::delete() {
 wizard::users_screen() {
   while true; do
     ui::clear_screen
-    ui::title "👥 Manage Harvester Users (V5 SQL)"
+    ui::title "👥 Manage Harvester Users"
     echo
 
     local choice action
@@ -62,7 +62,7 @@ wizard::users_screen() {
       "👑 Create First Admin" \
       "🔑 Reset Password" \
       "🗑️  Delete User" \
-      "🔙 Back to Main Menu") || true
+      "🔙 Back") || true
 
     case "${choice}" in
       "📋 List Users")         action=_users_view::list ;;

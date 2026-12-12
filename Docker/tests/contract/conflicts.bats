@@ -40,8 +40,7 @@ other_vufind_on_8090='otherlr-vufind-web|otherlr|/srv/other/lareferencia-platfor
 
 @test "up: ports published by this project's own containers are not conflicts" {
   local project
-  docker_sh modules status   # creates .env and the project name
-  project="$(env_get COMPOSE_PROJECT_NAME)"
+  project="lareferencia-$(sandbox_hash)"   # derived from the checkout path
   export FAKE_PS="${project}-harvester|${project}|${SANDBOX_ROOT}|lareferencia/harvester:x|127.0.0.1:8090->8090/tcp"
   export FAKE_LISTEN="8090"   # docker-proxy of our own container
   docker_sh up

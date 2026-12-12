@@ -13,42 +13,85 @@
 MENU_LABELS=()
 MENU_HANDLERS=()
 
+# Label conventions: English, Title Case, one emoji per label (unique inside
+# its menu: tests pick options by that prefix), submenus end with " ›" plus a
+# preview of their items, and lowercase hints go in parentheses. Labels must
+# not contain commas (`gum choose --selected` splits on commas).
+
 _menu::add() {
   MENU_LABELS+=("$1")
   MENU_HANDLERS+=("$2")
 }
 
+_menu::back() { :; }   # marker handler: leaves the current menu
+
 _wizard::build_menu() {
-  local cache="OFF" concurrency="Sequential"
-  settings::build_cache_enabled    && cache="ON"
+  MENU_LABELS=()
+  MENU_HANDLERS=()
+  _menu::add "🚀 Start Platform"                   _action::start
+  _menu::add "🔄 Rebuild & Start Platform"         _action::rebuild
+  _menu::add "🛑 Stop Platform (keeps containers)" _action::stop
+  _menu::add "📝 View Logs (follow)"               _action::logs
+  _menu::add "💻 Open Container Shell"             wizard::shell_screen
+  _menu::add "📦 Manage Modules"                   wizard::modules_screen
+  _menu::add "⚙️ Settings › (prefix · ports · build · resources · solr)"     wizard::settings_menu
+  _menu::add "🗄️ Data & Databases › (backup · postgres · solr · init-db · users)$(_wizard::data_attention)" \
+                                                   wizard::data_menu
+  _menu::add "🧰 Maintenance › (tear down · prune images · reset data)"     wizard::maintenance_menu
+  _menu::add "🚪 Exit"                             _action::exit
+}
+
+# Upgrades live inside "Data & Databases": flag them on the main menu.
+_wizard::data_attention() {
+  if pg::upgrade_available || { solr::is_local && [ -n "$(solr::pending_cores)" ]; }; then
+    printf ' [Upgrade]'
+  fi
+}
+
+_wizard::build_settings_menu() {
+  local cache="Off" concurrency="Sequential" solr="Internal"
+  settings::build_cache_enabled    && cache="On"
   settings::parallel_build_enabled && concurrency="Parallel"
+  [ -n "$(settings::external_solr)" ] && solr="External"
 
   MENU_LABELS=()
   MENU_HANDLERS=()
-  _menu::add "🚀 Start Platform"                       _action::start
-  _menu::add "🔄 Rebuild & Start Platform"             _action::rebuild
-  _menu::add "🛑 Stop Platform (stop - fast)"          _action::stop
-  _menu::add "🧹 Teardown Platform (down - clean)"     _action::teardown
-  _menu::add "📦 Manage Modules (on/off)"              wizard::modules_screen
-  _menu::add "🏗️ Build Cache: [${cache}]"              wizard::toggle_build_cache
-  _menu::add "⚙️ Build Concurrency: [${concurrency}]"  wizard::toggle_build_concurrency
-  _menu::add "📝 View Logs (follow)"                   _action::logs
-  _menu::add "💻 Enter Container Shell"                wizard::shell_screen
-  _menu::add "💾 System Backup"                        wizard::backup_screen
-  _menu::add "$(wizard::postgres_menu_label)"          wizard::postgres_screen
-  _menu::add "$(wizard::solr_menu_label)"              wizard::solr_screen
-  if compose::is_running harvester; then
-    _menu::add "👥 Manage Harvester Users"             wizard::users_screen
-  fi
-  _menu::add "🏷️ Change SERVICE_PREFIX"                wizard::change_service_prefix
-  _menu::add "🔌 Change PORT_OFFSET"                   wizard::change_port_offset
-  _menu::add "🏗️ Change BUILD_PROFILE"                 wizard::change_build_profile
+  _menu::add "🏷️ Service Prefix: [$(settings::service_prefix)]"     wizard::change_service_prefix
+  _menu::add "🔌 Port Offset: [$(settings::port_offset)]"           wizard::change_port_offset
+  _menu::add "🧩 Build Profile: [$(settings::build_profile)]"       wizard::change_build_profile
+  _menu::add "🏗️ Build Cache: [${cache}]"                           wizard::toggle_build_cache
+  _menu::add "🔀 Build Concurrency: [${concurrency}]"               wizard::toggle_build_concurrency
   _menu::add "⚡ Resource Profile: [$(settings::resource_profile)]" wizard::change_resource_profile
-  _menu::add "📡 Configure External Solr"              wizard::configure_external_solr
-  _menu::add "🛠️ Run Init-DB (migrations)"             _action::init_db
-  _menu::add "🧹 Prune Old La Referencia Images"       _action::prune
-  _menu::add "🧹 Reset Data (CLEAN ALL)"               _action::reset_data
-  _menu::add "🚪 Exit"                                 _action::exit
+  _menu::add "📡 Solr Server: [${solr}]"                            wizard::configure_external_solr
+  _menu::add "🔙 Back"                                              _menu::back
+}
+
+_wizard::build_data_menu() {
+  MENU_LABELS=()
+  MENU_HANDLERS=()
+  _menu::add "💾 System Backup"                    wizard::backup_screen
+  _menu::add "$(wizard::postgres_menu_label)"      wizard::postgres_screen
+  _menu::add "$(wizard::solr_menu_label)"          wizard::solr_screen
+  _menu::add "🛠️ Run Database Migrations (init-db)" _action::init_db
+  if compose::is_running harvester; then
+    _menu::add "👥 Manage Harvester Users"         wizard::users_screen
+  else
+    _menu::add "👥 Manage Harvester Users (requires the harvester running)" _wizard::users_unavailable
+  fi
+  _menu::add "🔙 Back"                             _menu::back
+}
+
+_wizard::build_maintenance_menu() {
+  MENU_LABELS=()
+  MENU_HANDLERS=()
+  _menu::add "🧹 Tear Down Platform (removes containers)" _action::teardown
+  _menu::add "🗑️ Prune Old La Referencia Images"          _action::prune
+  _menu::add "💣 Reset All Data"                         _action::reset_data
+  _menu::add "🔙 Back"                                   _menu::back
+}
+
+_wizard::users_unavailable() {
+  wizard::flash warn "👥 Start the platform with the harvester module first (🚀 Start Platform)."
 }
 
 # Prints the handler registered for a label.
@@ -61,6 +104,41 @@ _wizard::handler_for() {
     fi
   done
   return 1
+}
+
+# Prints the current label of a handler (labels change, e.g. "Build Cache: [On]").
+_wizard::label_for() {
+  local i
+  for i in "${!MENU_HANDLERS[@]}"; do
+    if [ "${MENU_HANDLERS[$i]}" = "$1" ]; then
+      echo "${MENU_LABELS[$i]}"
+      return 0
+    fi
+  done
+  return 1
+}
+
+# --- Flash messages ----------------------------------------------------------------
+# A one-line result shown at the top of the next menu screen, instead of a
+# message that disappears after a `sleep`.
+
+WIZARD_FLASH=""
+
+# wizard::flash <ok|warn|error> <message>
+wizard::flash() {
+  local color
+  case "$1" in
+    ok)    color=114 ;;
+    warn)  color=222 ;;
+    *)     color=204 ;;
+  esac
+  WIZARD_FLASH="$(gum style --foreground "${color}" --bold "$2")"
+}
+
+_wizard::show_flash() {
+  [ -n "${WIZARD_FLASH}" ] || return 0
+  printf '%s\n\n' "${WIZARD_FLASH}"
+  WIZARD_FLASH=""
 }
 
 # --- Screen header ---------------------------------------------------------------
@@ -83,12 +161,49 @@ _wizard::draw_overview() {
 
 _wizard::draw_dashboard() {
   _wizard::draw_overview
-
   wizard::print_module_columns
   echo
+}
 
-  ui::title "⚡ SELECT ACTION"
-  echo
+# _wizard::menu_loop <title> <draw-fn> <build-fn>
+#   Shows a menu until the user picks "Back" or presses Esc (returns 0).
+#   After an action the cursor stays on the option that was just used.
+_wizard::menu_loop() {
+  local title="$1" draw_fn="$2" build_fn="$3"
+  local last_handler="" choice handler selected
+
+  while true; do
+    ui::clear_screen
+    "${draw_fn}"
+    "${build_fn}"
+    _wizard::show_flash
+
+    local args=(--header="${title}" --header.foreground=80 --header.bold
+      --item.bold --selected.bold --selected.background 80 --selected.foreground 232
+      --cursor.bold --cursor.foreground 80)
+    if selected="$(_wizard::label_for "${last_handler}")"; then
+      args+=(--selected="${selected}")
+    fi
+
+    choice=$(gum choose "${args[@]}" "${MENU_LABELS[@]}") || return 0   # Esc
+    handler="$(_wizard::handler_for "${choice}")" || return 0
+    [ "${handler}" = _menu::back ] && return 0
+
+    last_handler="${handler}"
+    "${handler}" || true
+  done
+}
+
+wizard::settings_menu() {
+  _wizard::menu_loop "⚙️ Settings" _wizard::draw_overview _wizard::build_settings_menu
+}
+
+wizard::data_menu() {
+  _wizard::menu_loop "🗄️ Data & Databases" _wizard::draw_overview _wizard::build_data_menu
+}
+
+wizard::maintenance_menu() {
+  _wizard::menu_loop "🧰 Maintenance" _wizard::draw_overview _wizard::build_maintenance_menu
 }
 
 # --- Running docker.sh commands --------------------------------------------------------
@@ -162,6 +277,8 @@ _action::stop() {
 }
 
 _action::teardown() {
+  echo
+  gum confirm "Remove all containers of ${COMPOSE_PROJECT_NAME}? (data directories are kept)" || return 0
   echo -e "\n${C_RED}🧹 Tearing down the platform (removing containers)...${C_RESET}"
   _wizard::run_and_pause "Teardown Platform" down
 }
@@ -187,17 +304,30 @@ _action::prune() {
 
 _action::reset_data() {
   echo
+  if ! data::check_owner; then
+    ui::pause "Reset refused: nothing was deleted. Press Enter to continue..."
+    return 0
+  fi
   gum style --foreground 204 --border double --border-foreground 204 --padding "0 1" \
-    "⚠️  DANGER ZONE: ALL DATA AND ALL CONTAINERS WILL BE PERMANENTLY DELETED"
+    "⚠️  Danger Zone: all data and all containers will be permanently deleted"
   echo -e "${C_YELLOW}This will remove ALL Compose containers for project:${C_RESET} ${COMPOSE_PROJECT_NAME}"
   echo -e "${C_YELLOW}And permanently delete data ONLY in these specific directories:${C_RESET}"
   local p
   for p in $(data::reset_paths) "$(data::vufind_runtime_path)"; do echo -e "  - ${p}"; done
   echo -e "${C_YELLOW}And any generated/cloned workspace modules.${C_RESET}\n"
 
-  if gum confirm "Are you sure you want to delete these containers and directories?"; then
-    "${DOCKER_SH}" reset-data --yes
+  local typed
+  typed=$(gum input --header "Type the project name (${COMPOSE_PROJECT_NAME}) to confirm:" \
+    --placeholder "${COMPOSE_PROJECT_NAME}") || true
+  if [ "${typed}" != "${COMPOSE_PROJECT_NAME}" ]; then
+    wizard::flash warn "Reset cancelled: nothing was deleted."
+    return 0
+  fi
+
+  if "${DOCKER_SH}" reset-data --yes; then
     ui::pause "System reset completed. Press Enter to continue..."
+  else
+    ui::pause "System reset failed. Press Enter to continue..."
   fi
 }
 
@@ -217,19 +347,6 @@ wizard::main() {
   # retention period (LR_PG_LEGACY_RETENTION_SECONDS).
   wizard::offer_legacy_removal || true
 
-  while true; do
-    ui::clear_screen
-    _wizard::draw_dashboard
-    _wizard::build_menu
-
-    local choice
-    choice=$(gum choose \
-      --item.bold --selected.bold --selected.background 80 --selected.foreground 232 \
-      --cursor.bold --cursor.foreground 80 \
-      "${MENU_LABELS[@]}") || _action::exit   # Ctrl+C / Esc
-
-    local handler
-    handler="$(_wizard::handler_for "${choice}")" || _action::exit
-    "${handler}" || true
-  done
+  _wizard::menu_loop "⚡ Select Action" _wizard::draw_dashboard _wizard::build_menu
+  _action::exit
 }

@@ -163,6 +163,10 @@
 - **Downgrading after adopting new rule options requires a profile change.** Before switching back to RC4, restore any profile that uses `ReduceRecordsBySizeRule` or `ImportEnrichments` to its earlier configuration and remove the new `processAllOccurrences` property wherever it was saved. Run validation again after switching engines. [Rollback instructions](docs/VALIDACION_COMPATIBILIDAD.md#opciones-de-transformación-y-reversión)
 - **Update scripts that call the Python tools by file path.** Install `lareferencia-metadata-tools` from the pinned workspace with Python 3.12 or later and use its command-line entry points. This replaces the Python scripts previously run from the platform and shell directories. The Java `export-metadata` command and its JSON profiles remain in the shell. [Installation and command names](lareferencia-metadata-tools/README.md#installation)
 
+### Githelper
+
+- Workspace checkout preserves local configuration and generated files when Git can carry them across. Git reports the files that prevent checkout.
+
 ### Repository dashboard
 
 - Maven and the platform and Docker build scripts now build the React dashboard by default and serve it at `/dashboard/`. The optional `dashboard-react` Maven profile also produces a standalone ZIP. The Angular source remains in `angular/`. The platform lock pins the dashboard revision alongside the harvester modules.

@@ -49,7 +49,7 @@ _wizard::pg_rollback() {
     "" \
     "⚠️  Data changed after the migration exists only in PostgreSQL ${to}" \
     "   and will NOT be visible after the rollback."
-  gum confirm "Go back to PostgreSQL ${from}?" || return 1
+  gum confirm --default=false "Go back to PostgreSQL ${from}?" || return 1
 
   wizard::run_command "PostgreSQL Rollback to ${from}" postgres rollback --yes
   ui::pause
@@ -71,10 +71,10 @@ _wizard::pg_remove_legacy() {
     "    PostgreSQL ${to}, in use ($(pg::dir_size data))" \
     "" \
     "After this, going back to PostgreSQL ${from} is no longer possible."
-  gum confirm "Delete the PostgreSQL ${from} directory?" || return 1
+  gum confirm --default=false "Delete the PostgreSQL ${from} directory?" || return 1
 
   pg::remove_legacy
-  sleep 1.5
+  wizard::flash ok "🗑️ PostgreSQL ${from} rollback copy deleted."
 }
 
 # Returns 0 when the action that starts postgres may proceed.
@@ -95,14 +95,14 @@ wizard::postgres_preflight() {
       echo
       gum style --foreground 222 --bold "🐘 This platform version uses PostgreSQL ${to}, but your data is PostgreSQL ${from}."
       choice=$(gum choose \
-        "⬆️  Migrate to PostgreSQL ${to} now (keeps a rollback copy)" \
-        "📌 Keep PostgreSQL ${from} for now (pins ${old_image} in .env)" \
+        "⬆️  Migrate to PostgreSQL ${to} Now (keeps a rollback copy)" \
+        "📌 Keep PostgreSQL ${from} for Now (pins ${old_image} in .env)" \
         "❌ Cancel") || return 1
       case "${choice}" in
         "⬆️"*) _wizard::pg_upgrade ;;
         "📌"*)
           pg::pin_data_version >/dev/null
-          gum style --foreground 114 "📌 PostgreSQL ${from} pinned. Upgrade later from the menu: 🐘 PostgreSQL."
+          gum style --foreground 114 "📌 PostgreSQL ${from} pinned. Upgrade later from: 🗄️ Data & Databases › 🐘 PostgreSQL."
           sleep 1.5
           return 0
           ;;
@@ -148,7 +148,7 @@ wizard::postgres_menu_label() {
   if [ -z "${data_major}" ]; then
     echo "🐘 PostgreSQL"
   elif pg::upgrade_available; then
-    echo "🐘 PostgreSQL ${data_major} [upgrade to $(pg::target_major) available]"
+    echo "🐘 PostgreSQL ${data_major} [Upgrade to $(pg::target_major) Available]"
   else
     echo "🐘 PostgreSQL ${data_major}"
   fi
@@ -164,8 +164,8 @@ wizard::postgres_screen() {
 
     local options=()
     pg::upgrade_available && options+=("⬆️  Upgrade to PostgreSQL $(pg::target_major)")
-    pg::rollback_available && options+=("↩️  Roll back to PostgreSQL $(pg::last_migration from_major)")
-    pg::rollback_available && options+=("🗑️  Delete PostgreSQL $(pg::last_migration from_major) rollback copy")
+    pg::rollback_available && options+=("↩️  Roll Back to PostgreSQL $(pg::last_migration from_major)")
+    pg::rollback_available && options+=("🗑️  Delete PostgreSQL $(pg::last_migration from_major) Rollback Copy")
     options+=("🔙 Back")
 
     local choice
