@@ -218,15 +218,10 @@ VuFind's MariaDB. It does not stop applications.
 
 The schedule runs daily between 03:00 and 03:59 using cron or a systemd user
 timer. If the current crontab cannot be read, fix access before retrying.
-An inactive timer will not run. The separate full snapshot plan in the wizard
-pauses services that write to the volumes.
+An inactive timer will not run.
 
-If you created a full snapshot plan with an earlier revision of PR #117,
-review any local edits to `.system_backup.sh` and regenerate the plan in
-**Wizard → Data & Databases → System Backup → Full Backup Plan** before
-the next run. The
-snapshot script contains the folder creation logic. The database-only
-script calls the updated `backup-db` command directly.
+To configure full snapshots, open **Wizard → Data & Databases → System Backup
+→ Full Backup Plan**. This plan pauses services that write to the volumes.
 
 Both plans reserve a new folder before writing. If the name already exists,
 check the destination and retry with a new timestamp (one second for dumps,
