@@ -180,6 +180,60 @@ Solr, MariaDB (VuFind) e Elasticsearch publicam suas portas só em `127.0.0.1` (
 ./Docker/docker.sh postgres status     # PostgreSQL data/image versions and migration state
 ```
 
+### Docker upgrade and backup guide
+
+**Ports and Solr.** Solr, VuFind's MariaDB and Elasticsearch bind to
+`127.0.0.1` by default. Set `LR_IP_INFRA` in `Docker/.env` to the required
+host interface if another machine needs access. With `SOLR_EXTERNAL_URL`
+configured, the first build, `init-db` and `lrshell-interactive` use the
+external server. Make sure the required cores are available there.
+
+**Database credentials.** GitGuardian flagged the historical VuFind password
+default in [PR #117](https://github.com/lareferencia/lareferencia-platform/pull/117#issuecomment-7629177054).
+This default was already public. The alert does not establish which credentials
+an installation uses. Empty `LR_DB_PASSWORD`, `VUFIND_DB_PASSWORD` and
+`VUFIND_DB_ROOT_PASSWORD` settings retain the historical defaults.
+Use installation-specific values when initializing a database. For existing
+volumes, changing `Docker/.env` alone does not change database passwords.
+Coordinate any rotation with the corresponding database accounts and clients.
+
+**Volume ownership.** The first Compose project to start records its name in
+`Docker/volume/.lr-instance`. Changing `SERVICE_PREFIX` does not transfer
+ownership. Use separate checkouts for independent installations. The owner's
+`reset-data` deletes the mapped data and releases the volume. It keeps modules
+with local changes, stashes or commits outside remote-tracking branches.
+The check works offline, so even a published tag can keep a module if no
+remote-tracking branch contains its commit.
+
+**Backups.** Run commands from the platform root. Choose a destination
+outside the checkout. The database plan dumps PostgreSQL and, when running,
+VuFind's MariaDB. It does not stop applications.
+
+```bash
+./Docker/docker.sh backup-db /srv/backups/lareferencia
+./Docker/docker.sh backup-db --schedule /srv/backups/lareferencia
+./Docker/docker.sh backup-db --status
+./Docker/docker.sh backup-db --unschedule
+```
+
+The schedule runs daily between 03:00 and 03:59 using cron or a systemd user
+timer. If the current crontab cannot be read, fix access before retrying.
+An inactive timer will not run. The separate full snapshot plan in the wizard
+pauses services that write to the volumes.
+
+If you created a full snapshot plan with an earlier revision of PR #117,
+review any local edits to `.system_backup.sh` and regenerate the plan in
+**Wizard → Data & Databases → System Backup → Full Backup Plan** before
+the next run. The
+snapshot script contains the folder creation logic. The database-only
+script calls the updated `backup-db` command directly.
+
+Both plans reserve a new folder before writing. If the name already exists,
+check the destination and retry with a new timestamp (one second for dumps,
+one minute for snapshots). Scheduled cleanup uses a seven-day retention
+setting and checks the checkout path and backup type in `.lr-backup`.
+Unmarked directories and backups from other checkouts are left in place.
+
 ### 🐘 PostgreSQL 14 → 17
 
 The default image is `postgres:17-alpine3.23`. PostgreSQL cannot open data
