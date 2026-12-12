@@ -128,7 +128,8 @@ data::clean() {
 }
 
 # True when <module> is a git checkout of its own holding work that exists
-# nowhere else: uncommitted changes, stashes, or commits not on any remote.
+# nowhere else: uncommitted changes, stashes, or commits (on a branch or on the
+# current, possibly detached, HEAD) not on any remote branch or tag.
 # A directory that is not a checkout of its own (an interrupted clone) has none.
 data::module_has_local_work() {
   local dir="${ROOT_DIR}/$1" top
@@ -139,7 +140,9 @@ data::module_has_local_work() {
 
   [ -n "$(git -C "${dir}" status --porcelain 2>/dev/null)" ] && return 0
   [ -n "$(git -C "${dir}" stash list 2>/dev/null | head -n 1)" ] && return 0
-  [ -n "$(git -C "${dir}" log --oneline --branches --not --remotes -n 1 2>/dev/null)" ] && return 0
+  # HEAD too: githelper leaves the modules on a detached HEAD, where a new
+  # commit belongs to no branch. Remote tags count as published (tag installs).
+  [ -n "$(git -C "${dir}" log --oneline HEAD --branches --not --remotes --tags -n 1 2>/dev/null)" ] && return 0
   return 1
 }
 

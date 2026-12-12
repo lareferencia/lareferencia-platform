@@ -72,3 +72,34 @@ data_files() {
   [ -d "${m}" ] && [ -d "${c}" ]
   [ ! -d "${SANDBOX_ROOT}/lareferencia-entity-lib" ]
 }
+
+# githelper leaves the modules on a detached HEAD (lock checkout / tag install):
+# a commit made there belongs to no branch, only to HEAD.
+@test "reset-data: an unpublished commit on a detached HEAD is kept; a published detached tag is not" {
+  local m="${SANDBOX_ROOT}/lareferencia-core-lib" t="${SANDBOX_ROOT}/lareferencia-shell"
+  local g=("${REAL_GIT}" -c user.name=t -c user.email=t@example.org)
+  local d
+  for d in "${m}" "${t}"; do
+    rm -rf "${d}/.git" "${d}.origin.git"
+    "${g[@]}" init -q --bare "${d}.origin.git"
+    "${g[@]}" -C "${d}" init -q && "${g[@]}" -C "${d}" add -A && "${g[@]}" -C "${d}" commit -q -m published
+    "${g[@]}" -C "${d}" remote add origin "${d}.origin.git"
+    "${g[@]}" -C "${d}" tag v1
+    "${g[@]}" -C "${d}" push -q origin HEAD v1
+    "${g[@]}" -C "${d}" fetch -q origin
+    "${g[@]}" -C "${d}" checkout -q --detach v1
+    "${g[@]}" -C "${d}" branch -q -D "$("${g[@]}" -C "${d}" for-each-ref --format='%(refname:short)' refs/heads | head -n 1)"
+  done
+  "${g[@]}" -C "${m}" commit -q --allow-empty -m "unpublished work"
+  local sha; sha="$("${g[@]}" -C "${m}" rev-parse HEAD)"
+  [ -z "$("${g[@]}" -C "${m}" status --porcelain)" ]              # clean
+  [ -z "$("${g[@]}" -C "${m}" for-each-ref refs/heads)" ]         # no branch at all
+
+  docker_sh reset-data --yes
+  assert_success
+  assert_output_contains "Kept modules with local work"
+  assert_output_contains "lareferencia-core-lib"
+  [ "$("${g[@]}" -C "${m}" rev-parse HEAD)" = "${sha}" ]          # module and commit survive
+  [ ! -d "${t}" ]                                                  # nothing unpublished: removed
+  rm -rf "${m}.origin.git" "${t}.origin.git"
+}
