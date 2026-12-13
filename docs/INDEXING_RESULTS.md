@@ -43,7 +43,111 @@ un modal del snapshot muestra cada indexador, resultado, fecha y motivo del fall
 La acción y el nombre técnico del bean se despliegan por indexador. Los mensajes
 están disponibles en español, inglés y portugués.
 
-## Migración
+## Cuándo se reconstruye el índice
+
+Cada incremental de SQLite describe los cambios desde `previousSnapshotId`. El
+worker solo aplica esos cambios si tiene identidad de documento, el manifiesto
+indica `INCREMENTAL`, el padre tiene un resultado `INDEXED` para ese mismo bean y
+el intento anterior de ese bean en el snapshot actual no terminó en `FAILED`.
+La decisión se toma incluso si hay cero cambios. Basta con los resultados de
+PostgreSQL del padre, aunque sus archivos históricos ya se hayan retirado.
+
+Por ejemplo, si Frontend publicó el snapshot 101 y OAI-PMH falló, al indexar
+el 102 Frontend puede aplicar el incremental y OAI-PMH reconstruye la red completa.
+También se reconstruye si falta el padre, su resultado, la identidad o el manifiesto.
+El log del snapshot indica el worker, el snapshot y el motivo de la reconstrucción.
+
+La reconstrucción usa el último snapshot válido. No requiere volver a cosechar
+ni validar si su SQLite y sus metadatos están íntegros. Comprueba SQLite antes
+de borrar los documentos de la red. Una baja o un registro inválido no necesita
+XML. Si falta el XML de un registro válido, la ejecución falla y el índice puede
+quedar parcial. Tras reparar los archivos, volver a ejecutar la indexación.
+Un intento incremental posterior al fallo registrado reconstruye la red.
+
+## Bajas temporales de OAI-PMH
+
+El proveedor anuncia `deletedRecord=transient` en `Identify`. En una indexación
+incremental de XOAI con `indexDeletedRecords=true` (valor predeterminado), un
+registro público que se elimina, deja de validar o queda fuera del filtro se
+sustituye por una cabecera con `status="deleted"`. Conserva su identificador y
+sus conjuntos anteriores, lleva la fecha UTC de la baja y no contiene metadatos.
+La cabecera se puede consultar con `GetRecord`, `ListIdentifiers` y `ListRecords`.
+
+Solo se consultan en Solr las posibles bajas, en lotes de hasta 100 identificadores.
+No se crean cabeceras para registros privados, de otra red o nunca publicados.
+Repetir una baja no renueva su fecha. Si la consulta falla o devuelve resultados
+parciales, la indexación falla. Con `indexDeletedRecords=false` se mantiene el
+borrado físico. Frontend y el índice semántico conservan su comportamiento.
+
+**Límites para los cosechadores externos.** Las cabeceras desaparecen al
+reconstruir o desindexar la red, o al volver a publicar el registro. Las bajas
+anteriores a la actualización no se recuperan. Los registros activos siguen
+usando la fecha de origen. Por ejemplo, si un registro vuelve a ser válido el
+12 de diciembre con fecha de origen del 1 de octubre, una cosecha desde el
+11 de diciembre puede no detectar el alta. También puede pasar con cambios
+locales que no alteran la fecha de origen. Para reconciliar el inventario hay
+que comparar los identificadores activos de una cosecha completa con los
+almacenados por el cliente.
+
+La actualización usa los campos existentes del core OAI. No requiere cambiar
+el esquema, la configuración, ni reconstruir la red para activar las bajas.
+
+## Desindexar una red
+
+Las acciones de Frontend, OAI-PMH e indexación semántica invalidan los éxitos
+de los indexadores afectados **antes** de enviar el borrado a Solr. Se retiran
+las entradas `INDEXED` del último snapshot válido y de su padre inmediato. Así se
+cubre tanto un reintento del mismo snapshot como la próxima cosecha. Se conservan
+los fallos y los resultados de los demás destinos. El resumen se recalcula y
+puede seguir mostrando `INDEXED` si otro worker mantiene su éxito.
+
+Si falla la invalidación se detiene el borrado. Si falla el borrado o su
+confirmación, la próxima indexación reconstruye la red por precaución.
+El borrado hace commit y comprueba que no queden documentos de la red.
+
+| Acción | Destino de borrado por defecto |
+|---|---|
+| Frontend | `frontend.solr.url` |
+| OAI-PMH | `xoai.solr.url` |
+| Semántica por API | `semantic.solr.url` o, si falta, `frontend.solr.url` |
+| Semántica precalculada | `indexing.embeddings.solr-url` o, si falta, `frontend.solr.url` |
+
+Si Frontend y los indexadores semánticos comparten URL, borrar una red afecta
+a todos los que usan ese core. Revisar también las URL efectivas si existen
+configuraciones personalizadas.
+
+XOAI conserva `xoaiDeleteWorker` como `IndexerWorker` con `executeDeletion=true`
+y `executeIndexing=false`. Así acepta los parámetros que ya guardaba PostgreSQL,
+incluido `pageSize`. El borrado se confirma y se verifica aunque no haya paginador.
+
+Los XML anteriores siguen admitidos. El mapa opcional `indexerUrls` relaciona el
+nombre del bean que publica con su URL de Solr. Si falta, el borrado se verifica
+igualmente y queda un aviso en el log. En ese caso hay que ejecutar una indexación
+completa tras desindexar, antes de retomar los incrementales. Para que la
+invalidación sea automática, incluir el mapa en el worker de borrado. Ejemplo
+para el XOAI estándar de LA Referencia
+
+```xml
+<property name="indexerUrls">
+    <map>
+        <entry key="xoaiIndexerWorker" value="${xoai.solr.url}"/>
+    </map>
+</property>
+```
+
+El XML de XOAI para RCAAP usa `rcaapXoaiIndexerWorker` como clave.
+
+**Cuándo forzar una completa.** Los resultados guardados no detectan una
+restauración externa de Solr, una interrupción sin resultado persistido, una
+escritura externa ni cambios de core, filtros o XSLT. En esos casos, o si hay
+dudas sobre un índice anterior a esta corrección, ejecutar una indexación
+completa por destino afectado. Evitar ejecutar publicaciones y borrados
+simultáneos para la misma red y core.
+
+## Migración existente
+
+La comprobación de continuidad y la desindexación reutilizan los resultados
+existentes. No requieren ninguna migración adicional.
 
 La migración está incorporada en `lareferencia-shell` como
 `src/main/resources/db/migration/V5.0.0.17__Snapshot_indexing_results.sql`.
@@ -63,7 +167,7 @@ Pruebas de cierre del worker y errores manejados:
 
 ```sh
 mvn -pl lareferencia-core-lib -am \
-  -Dtest=BaseIndexerWorkerTest,IndexingWorkerErrorTest \
+  -Dtest=BaseIndexerWorkerTest,IndexingWorkerErrorTest,FullRebuildReadFailureTest,FullUnindexerWorkerTest,IndexerWorkerEmptyDeltaTest,IncrementalContentFilterTest \
   -Dsurefire.failIfNoSpecifiedTests=false test
 ```
 
@@ -77,6 +181,22 @@ mvn -pl lareferencia-core-lib -am \
   -Dsurefire.failIfNoSpecifiedTests=false \
   -Dindexing.test.jdbc-url=jdbc:postgresql://127.0.0.1:PUERTO/indexing_test test
 ```
+
+Para comprobar la recuperación con Solr y PostgreSQL descartables, iniciar
+Docker y ejecutar desde la raíz de la plataforma
+
+```sh
+mvn -Plareferencia -pl lareferencia-lrharvester-app -am \
+  -Dtest=SolrUnindexConfigurationTest,SemanticIndexerPipelineIntegrationTest \
+  -Dsurefire.failIfNoSpecifiedTests=false test
+```
+
+La prueba publica un documento en Frontend, copia la validación a un snapshot
+hijo sin cambios y desindexa la red desde el worker semántico que comparte el
+core. Comprueba en Solr que el documento desaparezca y que el siguiente
+incremental lo recupere mediante una reconstrucción automática. El caso XOAI
+comprueba que el modo de solo borrado confirme la operación, conserve los
+documentos de otra red y permita volver a publicar la red desindexada.
 
 Pruebas de contrato de API y UI:
 

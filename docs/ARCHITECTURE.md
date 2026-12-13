@@ -66,7 +66,7 @@ The Admin Web and Repository Dashboard are built independently into `admin-stati
    since 2026-09-04 — the basis of incremental processing
    ([ISSUE_INCREMENTAL_RECORD_PROCESSING.md](ISSUE_INCREMENTAL_RECORD_PROCESSING.md)).
 2. **Validation.** Rules are defined as JSON (dynamic schemas + i18n,
-   [DYNAMIC_SCHEMA_REFACTORING.md](DYNAMIC_SCHEMA_REFACTORING.md)); results go to the
+   [DYNAMIC_SCHEMA_REFACTORING.md](archive/DYNAMIC_SCHEMA_REFACTORING.md)); results go to the
    validation SQLite store with fingerprint + manifest reuse; the multithread pipeline
    was replaced by the incremental model.
 3. **Transformation.** Crosswalk/mapping beans (`config/beans/*.xml`) transform source

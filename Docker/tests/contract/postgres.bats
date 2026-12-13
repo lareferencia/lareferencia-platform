@@ -37,8 +37,7 @@ setup()      { sandbox::create; }
 
 @test "PG14 data pinned with LR_POSTGRES_IMAGE: up is allowed" {
   with_pg_data 14
-  docker_sh modules status         # creates .env
-  echo "LR_POSTGRES_IMAGE=postgres:14.15-alpine" >> "${SANDBOX_ROOT}/Docker/.env"
+  env_set LR_POSTGRES_IMAGE postgres:14.15-alpine
   docker_sh up
   assert_success
   assert_called "up -d"

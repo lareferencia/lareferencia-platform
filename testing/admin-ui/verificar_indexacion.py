@@ -1,4 +1,4 @@
-"""Prueba de la acción de indexación sobre PA #4 en la copia de ADMIN_UI_INDEXACION.md."""
+"""Prueba de la acción de indexación sobre PA #4 en la copia de docs/archive/verification/ADMIN_UI_INDEXACION.md."""
 import argparse
 import getpass
 import json

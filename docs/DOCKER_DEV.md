@@ -29,6 +29,11 @@ Port offset: 100
 Data: Docker/volume/dev/lareferencia-dev
 ```
 
+Harvester, Shell and `db-init` mount the same metadata store at `/data`.
+In the default isolated instance this is
+`Docker/volume/dev/lareferencia-dev/lareferencia/lrharvester-app/data` on the host.
+Shell commands therefore see the same records as the development Harvester.
+
 The optional `normal` mode reuses the normal platform's project, ports, and data. Use it only when deliberately testing against the existing installation. The destructive `clean` command is blocked in this mode.
 
 Switch modes with:
@@ -80,9 +85,20 @@ This restores the frozen platform modules; VuFind is prepared separately by Dock
 Select a different published version with `./githelper switch VERSION`. See
 [githelper](../githelper.md) for coordinated feature branches.
 
+For a reproducible [RC6 candidate](ONBOARDING.md#build-the-rc6-candidate), use
+`./githelper lock checkout` in a fresh clone and check both the lock and build
+version. The image tag identifies the runtime profile. The application version
+comes from the JAR in the mounted workspace.
+
 ## Java build and runtime flow
 
 Java applications are compiled inside `maven-builder`, but the source tree is the local repository. The resulting JAR remains in each module's local `target` directory. Developer runtime containers mount the repository read-only and execute that JAR directly.
+
+After switching versions, old and new JARs can coexist in `target/`. The
+development entrypoint selects the newest by modification time. Check the
+`Starting ... from newest local JAR` line in the service log after rebuilding.
+Use a fresh build directory or a clean Maven build when switching versions.
+Keep the data volumes intact.
 
 Build Java applications and both frontend artifacts:
 

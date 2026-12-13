@@ -1,6 +1,6 @@
 # Formato de intercambio de metadata y enriquecimientos
 
-**Status:** current · **Last verified:** 2026-11-16
+**Status:** current · **Last verified:** 2026-12-12
 
 Este documento especifica el paquete que produce el exportador de metadata y el
 formato recomendado para devolver resultados externos. Describe el contrato
@@ -36,6 +36,7 @@ exp-<UUID>/
   manifest.json
   mapping.json                 # solo JSON y JSONL
   records.sqlite
+  inventory.sqlite             # solo con --since-export
   errors.jsonl
   UY/                          # cuando partitionBy=network
     part-000001.jsonl.gz
@@ -196,7 +197,7 @@ Una especificación v1 tiene la forma:
   "inputSchema": "xoai",
   "fields": {
     "licenses": {
-      "select": "dc.rights.*",
+      "select": ["dc.rights", "dc.rights.*"],
       "type": "string",
       "many": true,
       "normalize": ["trim"],
@@ -215,6 +216,23 @@ Además del JSON Schema, el runtime comprueba selectores, propiedades
 desconocidas, tipos y restricciones entre `occurrenceStart` y selectores
 relativos. Validar perfiles con `export-mapping-validate` antes de usarlos.
 
+### Selección por prefijos del valor
+
+El bloque opcional `recordFilter` se evalúa en el XML de la variante elegida,
+después del filtro de validez y antes de proyectar los campos. Por ejemplo:
+
+```json
+{"recordFilter":{"select":["dc.subject","dc.subject.*"],"startsWithAny":["https://purl.org/becyt/ford/"]}}
+```
+
+Ambas listas son obligatorias y no vacías. Se incluye el registro una vez si
+algún valor de los selectores, tras recortar espacios exteriores, empieza por
+algún prefijo literal. La comparación distingue mayúsculas. La proyección
+conserva las ocurrencias y sus literales. La ausencia de coincidencias deja
+la fila como `FILTERED` en el índice. El manifiesto desglosa `counts.filtered`
+en `filteredBy.recordFilter` y `filteredBy.validOnly`. Preview usa el mismo
+filtro y mantiene su límite sobre registros intentados.
+
 ### 5.1 Campos simples
 
 Una regla simple usa `select` y `type`:
@@ -227,6 +245,13 @@ Una regla simple usa `select` y `type`:
   "normalize": ["trim"]
 }
 ```
+
+`select` admite una ruta o una lista no vacía de rutas distintas. Por ejemplo,
+`["dc.rights", "dc.rights.*"]` recoge los valores directos y los de cualquier
+descendiente. La unión conserva el orden del XML y cuenta cada nodo una vez,
+aunque varias rutas lo alcancen. Dos nodos con el mismo literal conservan sus
+dos ocurrencias salvo que se pida `unique: true`. La cardinalidad `many` se
+aplica al resultado de la unión después de los filtros y la deduplicación.
 
 Los tipos disponibles son `string`, `integer` y `boolean`. Un selector sin
 `:field` usa el subcampo XOAI `value`; `:value`, `:language` y otros campos
@@ -294,8 +319,11 @@ elementos y se conserva el orden del documento XOAI. `occurrenceStart` permite
 agrupar campos hermanos que representan secuencias de ocurrencias: cada campo
 con ese nombre inicia un grupo nuevo y los siguientes campos hermanos se
 adjuntan hasta el próximo inicio. En ese modo, los campos internos deben usar
-selectores directos `:field` y cada selector escalar; un campo anterior al primer
-inicio es ambiguo y produce error de registro.
+selectores directos `:field`, también cuando se indican en una lista. Cuando el inicio es
+`value`, los campos `authority` y `confidence` que aparecen antes del primer
+valor se asocian a ese valor. Si el elemento solo contiene esos campos, no se
+emite ninguna ocurrencia. Otros campos antes del primer inicio siguen siendo
+ambiguos y producen un error de registro.
 
 `includeContext` puede añadir al objeto `schema`, `qualifier` y/o `path`:
 
@@ -365,6 +393,64 @@ Ejemplo de error JSONL:
 ```json
 {"network":"UY","catalogId":"0002f315df52dbcb76631ad201c8d2a5","identifier":"oai:portal.ucr.ac.cr:article/6018","metadataHash":"BB8CCCE2D72C1F0B","error":"IllegalArgumentException: Invalid boolean"}
 ```
+
+### 6.1 Inventario incremental
+
+El parámetro `--since-export` recibe un directorio de exportación v2
+`COMPLETE`. Compara el conjunto exacto de redes resueltas sin omisiones, la
+variante, `validOnly` y el `mappingHash` canónico. Comprueba el tamaño y el
+SHA-256 del índice utilizado y del perfil, cuando corresponda. Para una base
+completa lee `records.sqlite`. Para una base incremental exige su
+`inventory.sqlite`. Si falta o está dañado, la comparación falla.
+
+El recorrido ordenado por `catalog_id` dentro de cada red contrasta también
+el `identifier` OAI. Una discrepancia de identidad entre exportaciones
+interrumpe la operación. Se compara el hash original o publicado según
+`variant`. Un cambio aislado de `datestamp` no genera salida. Si el hash y la
+elegibilidad por validación se mantienen, se reutiliza la decisión del filtro
+del perfil sin leer el XML. Las altas y los cambios vuelven a pasar por los
+filtros. Las bajas se detectan incluso tras una cosecha completa o varias
+cosechas intermedias.
+
+En un incremental, `records.sqlite` indexa los intentos del lote. Los registros
+reutilizados y las bajas por ausencia no tienen fila en ese índice. El archivo
+adicional `inventory.sqlite` tiene dos tablas con clave `(network, catalog_id)`.
+
+| Tabla | Contenido |
+|---|---|
+| `inventory` | Todos los activos actuales, con `identifier`, `metadata_hash`, `is_valid`, `status` y `action`. |
+| `removed` | Registros que antes estaban incluidos y ahora quedaron fuera. Conserva el `identifier` y el `metadata_hash` anteriores y el motivo `reason`, ya sea `ABSENT` (baja o ausencia) o `FILTERED` (validación o perfil). |
+
+En `inventory`, `status='EXPORTED'` identifica la población incluida vigente,
+también para registros reutilizados. `FILTERED` identifica los excluidos.
+`action` distingue `ADD` (alta o reingreso), `UPDATE` (cambio), `KEEP`
+(incluido o excluido sin cambios) y `FILTERED` (evaluado y excluido).
+Un error de registro queda como `ERROR` en un paquete `PARTIAL` y nunca se
+interpreta como baja. Solo los paquetes `COMPLETE` sirven para avanzar la base.
+
+```sql
+SELECT network, status, action, COUNT(*) FROM inventory
+GROUP BY network, status, action;
+
+SELECT network, catalog_id, identifier, metadata_hash, reason FROM removed
+ORDER BY network, catalog_id;
+```
+
+El objeto opcional `manifest.incremental` tiene `version: 1`, `baseExportId`,
+`baseManifestHash` y `baseSources` (red y snapshot anterior). `sources`
+identifica los snapshots actuales. En un paquete completo sin errores se
+cumplen las siguientes relaciones.
+
+- `active` cuenta todos los activos actuales, incluidos los filtrados.
+- `previous` y `current` cuentan solo los incluidos antes y después.
+- `current = previous + added - removed = unchanged + added + updated`.
+- `counts.exported = added + updated`. Los conteos de `counts` y `filteredBy`
+  describen exclusivamente los intentos del lote.
+
+El consumidor debe aplicar las bajas y reemplazar o agregar las filas emitidas
+por red e ID. Un incremental `COMPLETE` puede contener únicamente bajas o
+ningún cambio. La exportación por sí sola no aplica cambios a enriquecimientos
+ni a vectores previamente calculados.
 
 ## 7. Manifiesto y estados
 

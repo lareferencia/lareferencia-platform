@@ -22,6 +22,8 @@ la estructura paginada de Spring Data (`content`, `totalElements`, `number`,
 
 | Método | Ruta relativa a `/api/v5/dashboard` | Resultado |
 |---|---|---|
+| GET | `/networks/{networkId}/dark` | ARK asignados a la red, con `content` y `totalElements`. Paginación desde `page=0`, `size=25` por defecto, máximo 200. |
+| GET | `/networks/{networkId}/dark/export.csv` | CSV de todos los resultados que cumplen los filtros aplicados. |
 | GET | `/harvesting/source/list` | Redes autorizadas y paginadas. `search` busca por nombre o acrónimo y `id` recupera una selección anterior dentro de los permisos del usuario. |
 | GET | `/harvesting/source/{acronym}` | Datos de una red. |
 | GET | `/harvesting/source/{acronym}/history` | Cosechas validadas. `availableOnly=true` limita el selector a las que conservan diagnóstico. |
@@ -35,6 +37,8 @@ la estructura paginada de Spring Data (`content`, `totalElements`, `number`,
 | GET | `/validation/source/{acronym}/{snapshotId}/valid_occrs/{ruleId}` | Ocurrencias válidas por regla. |
 | GET | `/validation/source/{acronym}/{snapshotId}/invalid_occrs/{ruleId}` | Ocurrencias inválidas por regla. |
 | GET | `/validation/source/{acronym}/{snapshotId}/metadata?identifier={idOai}` | XML histórico publicado, en JSON `{"xml":"…"}`. |
+
+Ambas consultas dARK requieren permiso sobre la red y seleccionan por `source_network_id`. Admiten `q` (parte literal del ARK o identificador OAI), `state` (RESERVED, DRAFT, UPDATE, PUBLISHED, TOMBSTONE o ERROR), `from` y `to` (días UTC inclusivos sobre la última actualización, formato YYYY-MM-DD). Listan primero las actualizaciones más recientes y desempatan por ARK. El CSV para consumidores usa UTF-8 sin BOM, coma como separador y la cabecera exacta `oai_identifier,dark`. Cada fila contiene el identificador OAI y el ARK asignado. La descarga incluye todas las coincidencias sin límite de filas.
 
 El resumen, los registros y las frecuencias aceptan los mismos filtros opcionales. `valid_rules` e `invalid_rules` admiten parámetros repetidos. Los criterios se combinan por intersección. `oai_identifier` busca por contenido. Las frecuencias cuentan cada ocurrencia de los registros seleccionados y abarcan todas las páginas. Sin filtros se obtiene el informe global.
 
@@ -227,11 +231,15 @@ La eliminación devuelve `202 Accepted`, invoca `NETWORK_DELETE_ACTION` y queda 
 | `/api/v5/validators/{id}/usage` | Expone las redes y relaciones que impiden borrarlo. |
 | `/api/v5/validators/{id}/rules` | Lista o crea reglas de validación. |
 | `/api/v5/validators/{id}/rules/{ruleId}` | Actualiza o elimina una regla. |
+| `/api/v5/validators/{id}/rules/copies` | POST con `{"rules": [...]}`. Crea copias independientes de los borradores sin ID en una transacción. |
+| `/api/v5/validators/{id}/rules/delete` | POST con `{"ruleIds": [...]}`. Elimina la selección en una transacción y exige que todas las reglas pertenezcan al perfil. |
 | `/api/v5/validators/{id}/rules/order` | Reordena las reglas del validador. |
 | `/api/v5/transformers` | Operaciones equivalentes para transformadores, incluido `PATCH /{id}`. |
 | `/api/v5/transformers/{id}/usage` | Expone las redes y relaciones que impiden borrarlo. |
 | `/api/v5/transformers/{id}/rules` | Lista o crea reglas de transformación. |
 | `/api/v5/transformers/{id}/rules/{ruleId}` | Actualiza o elimina una regla. |
+| `/api/v5/transformers/{id}/rules/copies` | POST con `{"rules": [...]}`. Crea copias independientes de los borradores sin ID en una transacción. Las transformaciones se añaden al final en el orden recibido. |
+| `/api/v5/transformers/{id}/rules/delete` | POST con `{"ruleIds": [...]}`. Elimina la selección en una transacción y exige que todas las reglas pertenezcan al perfil. |
 | `/api/v5/transformers/{id}/rules/order` | Recalcula `runOrder` de reglas de transformación. |
 
 No se puede eliminar un validador o transformador que esté vinculado a alguna red; la API responde `409 Conflict`.
@@ -262,6 +270,99 @@ El catálogo se obtiene desde:
 - `POST /api/v5/rule-types/{typeId}/validate`
 
 El último endpoint comprueba una `configuration` sin persistir cambios. Cada entrada contiene nombre, clase, identificador y JSON Schema generado a partir de las implementaciones de regla instaladas. También publica `help` y `uiSchema`: una representación neutral de la ayuda, orden y widgets del formulario legacy, apta para renderizadores JSON Schema modernos como RJSF. No expone la definición específica de Angular Schema Form.
+
+El catálogo incluye dos objetos adicionales por tipo de regla.
+
+| Objeto | Cómo lo usa el editor |
+|---|---|
+| `guide` | `task` clasifica la regla, `example` describe su uso en el idioma solicitado y `xoaiField` ofrece un ejemplo de campo. |
+| `capabilities` | `occurrenceSelector` habilita generar XPath desde XOAI y probar la selección, `xpathAssertion` habilita la comprobación y su condición opcional, `individualValues` indica que cada entrada representa un valor, y `fixedQuantifier` identifica un cuantificador fijo si corresponde. |
+
+Las extensiones declaran su categoría y documentación en `@ValidatorRuleMeta`. La core reconoce los contratos `XPathSelectedRule` e `IValidatorFieldContentRule` incluso cuando se heredan. El formulario obtiene los campos y sus valores iniciales de `@SchemaProperty`. Para probar el borrador se envían el `typeId` descubierto y la configuración actual del formulario.
+
+#### Regla de validación XPath
+
+`validator--xpath-validator-rule` evalúa XPath 1.0 sobre el documento XML de metadatos. La condición opcional `applyWhen` debe devolver un booleano. Si se omite, la regla se aplica a todos los registros. Si da falso, el resultado es **No aplica** y se omite la expresión principal, incluso para una regla obligatoria.
+
+| `configuration.mode` | `configuration.expression` | Criterio de cumplimiento |
+|---|---|---|
+| `BOOLEAN` (predeterminado) | Una expresión booleana, por ejemplo `boolean(//xoai:field[@name='value'])`. | La expresión da verdadero. |
+| `NODE_COUNT` | Una selección de nodos. | El número de nodos cumple el `quantifier` de la regla. Se admite `ONE_ONLY` (uno), `ONE_OR_MORE` (al menos uno) o `ZERO_ONLY` (ninguno). |
+
+En el editor, **Qué debe cumplirse** permite exigir al menos una coincidencia, exactamente una, ninguna o que una expresión sea verdadera. Según la opción, **Qué nodos buscar** o **Condición que debe cumplirse** muestra un ejemplo XPath para XOAI. En **A qué registros se aplica** se puede elegir entre todos los registros y solo los que cumplan la condición `applyWhen`. Al probar un recuento, el panel muestra cuántas coincidencias encontró y cuántas exigía la regla.
+
+Ejemplo de cuerpo para `POST /api/v5/validators/{id}/rules`. Este perfil XOAI identifica los libros mediante el valor `info:eu-repo/semantics/book` en `dc.type`, los autores mediante `dc.creator` y los editores mediante `dc.contributor.editor`. La unión `|` reúne los valores de autor y editor, y el predicado `normalize-space(.) != ''` descarta los vacíos. Basta con que quede un valor en cualquiera de los dos campos.
+
+```json
+{
+  "typeId": "validator--xpath-validator-rule",
+  "name": "Los libros deben tener autor o editor",
+  "mandatory": true,
+  "quantifier": "ONE_OR_MORE",
+  "configuration": {
+    "applyWhen": "boolean(/xoai:metadata/xoai:element[@name='dc']/xoai:element[@name='type']//xoai:field[@name='value' and normalize-space(.)='info:eu-repo/semantics/book'])",
+    "mode": "NODE_COUNT",
+    "expression": "/xoai:metadata/xoai:element[@name='dc']/xoai:element[@name='creator']//xoai:field[@name='value' and normalize-space(.) != ''] | /xoai:metadata/xoai:element[@name='dc']/xoai:element[@name='contributor']/xoai:element[@name='editor']//xoai:field[@name='value' and normalize-space(.) != '']"
+  }
+}
+```
+
+El prefijo predefinido `xoai` corresponde a `http://www.lyncode.com/xoai` y funciona también cuando el XML declara ese espacio de nombres como predeterminado. Para otro vocabulario se puede añadir a `configuration` un mapa como `"namespaces": {"mods": "http://www.loc.gov/mods/v3"}` y usar ese prefijo en ambas expresiones. Una expresión inválida o un resultado del tipo equivocado produce HTTP 422 al probar o guardar el borrador. El cuerpo del error identifica `field` y `code`.
+
+#### Selectores de ocurrencias XPath
+
+Los tipos nuevos son `validator--content-length-validator-rule-xpath`, `validator--regex-content-validator-rule-xpath`, `transformer--remove-duplicate-occurrences-rule-xpath` y `transformer--remove-empty-occurrences-rule-xpath`. La API sigue aceptando los identificadores anteriores terminados en `-v5` y los nombres de clase terminados en `RuleV5` en los perfiles guardados o exportados. El selector se guarda en `configuration.expression` y los prefijos personalizados en `configuration.namespaces`. Los validadores admiten los mismos límites de longitud o patrón y cuantificadores que sus equivalentes de campo.
+
+Con `validator--controlled-value-validator-rule-xpath`, indicá los términos admitidos en `configuration.controlledValues`. Cada valor seleccionado se compara de forma exacta y el cuantificador determina el resultado. Con `transformer--remove-all-but-first-occurrences-rule-xpath`, se conserva el primer valor de toda la selección en orden documental y se eliminan los siguientes. Ambas reglas omiten los elementos sin contenido, igual que sus equivalentes de campo XOAI.
+
+En **Selector de ocurrencias (XPath)** se puede escribir una expresión o usar **Generar XPath desde campo XOAI**, por ejemplo con `dc.title.*`. Cada vez que el campo XOAI es válido, el selector muestra automáticamente el XPath generado. Podés editarlo directamente antes de probar la regla. Seleccioná elementos de valor sin elementos hijos. **Ver coincidencias** muestra el total de elementos seleccionados, incluidos los vacíos, y hasta diez valores de muestra. La limpieza de vacías considera también los elementos que contienen únicamente espacios. La deduplicación conserva la primera aparición de cada valor en orden documental.
+
+### Probar una regla en un registro cosechado
+
+Los dos editores usan los siguientes endpoints con el rol `ADMIN`.
+
+| Método | Ruta relativa a `/api/v5/rule-samples` | Resultado |
+|---|---|---|
+| GET | `/networks` | Repositorios con cosechas disponibles. |
+| GET | `/networks/{id}/snapshots` | Cosechas del repositorio. |
+| GET | `/snapshots/{id}/record` | Primer registro activo o coincidencia exacta con `identifier`. Con `version=ORIGINAL` o `PUBLISHED`, incluye el XML y su `hash`. |
+| POST | `/snapshots/{id}/preview` | Ejecuta el borrador sobre la versión elegida en memoria. |
+| POST | `/snapshots/{id}/preview-selection` | Recibe `identifier`, `version`, `hash`, `expression` y el mapa opcional `namespaces`. Devuelve `count` y `sample` sobre el XML cargado. |
+| POST | `/snapshots/{id}/preview-condition` | Evalúa únicamente la condición XPath de aplicabilidad sobre la versión cargada. Devuelve `{"applies": true}` o `{"applies": false}`. |
+
+Para probar una regla se envían `identifier`, `version` y `hash` de la muestra cargada, junto con `typeId`, `configuration` y, para validadores, `quantifier` y `mandatory`. El validador devuelve `applicable`, `valid` y `occurrences` para esa regla. Cada ocurrencia conserva su `receivedValue`. Los mensajes generados por el motor incluyen además un código opcional `diagnostic` que permite traducirlos. El transformador devuelve `xml`, `xmlChanged` y el `identifier` resultante. Cada ejecución parte del XML almacenado. Si cambió su hash desde la carga, la API devuelve HTTP 409 y el editor permite recargar la muestra.
+
+La respuesta XPath añade `xpath.condition` (nulo si se omitió `applyWhen`) y el resultado del modo elegido, `xpath.booleanValue` o `xpath.nodeCount`. En modo `NODE_COUNT`, `xpath.sample` muestra hasta diez valores seleccionados. Por ejemplo, al probar la regla anterior con un libro que tiene una editora, la respuesta es la siguiente.
+
+```json
+{
+  "valid": true,
+  "applicable": true,
+  "occurrences": [],
+  "xpath": {"condition": true, "booleanValue": null, "nodeCount": 1, "sample": ["Ana Costa"]}
+}
+```
+
+En un libro sin autor ni editor, `applicable` sigue siendo verdadero, `valid` es falso y `nodeCount` vale cero. En otro tipo de registro, `applicable` es falso, la condición da falso, ambos campos de resultado son nulos y la muestra está vacía. Los clientes deben leer primero `applicable` para mostrar **No aplica**. En ese caso, `valid` conserva el valor neutro `true` por compatibilidad.
+
+#### Probar solo la condición
+
+En el editor de validadores, **Probar solo la condición** permite saber si el registro seleccionado entra en el alcance de una regla XPath. Se puede usar con el borrador sin guardar y la expresión principal aún vacía. `POST /api/v5/rule-samples/snapshots/{id}/preview-condition` recibe `identifier`, `version` y `hash` de la muestra cargada, el XPath booleano `applyWhen` y, opcionalmente, el mapa `namespaces`. Solo se evalúa `applyWhen`. Un resultado verdadero indica que corresponde evaluar la regla completa.
+
+Sustituí el identificador y el hash por los devueltos al cargar el XML original del snapshot seleccionado.
+
+```json
+{
+  "identifier": "<identificador OAI-PMH>",
+  "version": "ORIGINAL",
+  "hash": "<hash de la muestra>",
+  "applyWhen": "boolean(/xoai:metadata/xoai:element[@name='dc']/xoai:element[@name='type']//xoai:field[@name='value' and normalize-space(.)='info:eu-repo/semantics/book'])"
+}
+```
+
+Para un libro, la respuesta es `{"applies": true}`. Para obtener el resultado de la comprobación de autor o editor, se usa **Validar este XML**. Para otro tipo de registro, la condición de libros devuelve `{"applies": false}`.
+
+Si falta `applyWhen` o contiene solo espacios, el endpoint devuelve HTTP 422 con el código `XPATH_CONDITION_REQUIRED`. Un XPath inválido o de tipo incorrecto también devuelve HTTP 422. Si el hash de la muestra cambió, el endpoint devuelve HTTP 409 y se debe volver a cargar el XML.
 
 ### Snapshots, logs y diagnóstico
 
@@ -298,7 +399,9 @@ Las reglas del resumen corresponden al snapshot consultado. El campo nullable
 `occurrenceCaptureEnabled` indica la política efectiva de captura por regla en
 las nuevas validaciones. Un valor nulo identifica evidencia histórica insuficiente.
 Los antiguos snapshots sin definición archivada pueden devolver una etiqueta
-numérica y metadatos de regla nulos. [Semántica y pruebas históricas](DASHBOARD_ETAPA_2_EVIDENCIAS.md).
+numérica y metadatos de regla nulos. [Semántica y pruebas históricas](archive/verification/DASHBOARD_ETAPA_2_EVIDENCIAS.md).
+
+El diagnóstico de cada registro incluye las reglas con resultado **No aplica** en `notApplicableRuleIds` (API de administración) o `notApplicableRulesID` (API del dashboard). Una regla omitida deja intacta la validez del registro. Se excluye de los recuentos de cumplimiento e incumplimiento por regla, de los filtros `RULE_VALID` y `RULE_INVALID` para esa regla y de las ocurrencias.
 
 ### Identidad y perfiles de atributos
 
@@ -336,7 +439,7 @@ Los tipos disponibles son:
 - `CANCEL_ALL`: detiene y limpia la cola de la red.
 - `RESCHEDULE`: vuelve a programar la red según su cron.
 
-Los comandos devuelven `202 Accepted` y un recibo con `requestId`, red, hora, resultado, mensaje y ruta de runtime. Los lotes devuelven un recibo padre y un resultado hijo por red en el orden solicitado. Si una red tiene la acción deshabilitada, su hijo indica `REJECTED` y explica el motivo. Se conservan los resultados del resto de redes. En el motor legacy, el `requestId` de cada hijo admitido para `RUN_ACTION` identifica el grupo de workers en `GET /api/v5/runtime/executions`. [Verificación desde el admin](ADMIN_UI_OPERACIONES.md)
+Los comandos devuelven `202 Accepted` y un recibo con `requestId`, red, hora, resultado, mensaje y ruta de runtime. Los lotes devuelven un recibo padre y un resultado hijo por red en el orden solicitado. Si una red tiene la acción deshabilitada, su hijo indica `REJECTED` y explica el motivo. Se conservan los resultados del resto de redes. En el motor legacy, el `requestId` de cada hijo admitido para `RUN_ACTION` identifica el grupo de workers en `GET /api/v5/runtime/executions`. [Verificación desde el admin](archive/verification/ADMIN_UI_OPERACIONES.md)
 
 El runtime declara `engineType` y `cancellationScope`. En legacy el alcance de cancelación es la red; en Flowable puede ser un proceso.
 
@@ -386,6 +489,20 @@ Los fallos de negocio y validación usan `application/problem+json` y RFC 9457:
 ```
 
 Los errores de validación incluyen además `violations` con los campos afectados.
+
+## Evaluación de colecciones dARK
+
+Los administradores pueden evaluar los registros activos de la última cosecha finalizada de una red. La evaluación utiliza la misma preparación de metadatos que el envío. La autorización y la aceptación por el minter se comprueban al enviar.
+
+| Método | Ruta | Resultado |
+| --- | --- | --- |
+| GET | `/api/v5/dark/networks/{networkId}/evaluation-source` | Devuelve la red, el ID de la cosecha y la cantidad de registros activos. |
+| POST | `/api/v5/dark/networks/{networkId}/evaluations` | Acepta `{"snapshotId":17,"transformerId":null}` y devuelve HTTP 202 con el ID de la evaluación. El valor `null` selecciona el mapeo integrado. Un ID aplica ese transformador solo a esta ejecución. |
+| GET | `/api/v5/dark/evaluations/{id}` | Devuelve el estado (`RUNNING`, `COMPLETED` o `FAILED`), el avance, la cantidad de registros aptos, la cobertura de campos y los fallos agrupados por motivo. |
+
+Cada registro fallido se cuenta una vez, por el primer motivo que impidió prepararlo. El informe muestra hasta cinco identificadores OAI de ejemplo por motivo. La cobertura de cada campo se calcula sobre los registros aptos. Si la ejecución se interrumpe, se conserva el avance de la última página procesada.
+
+Cada instancia del cosechador admite una evaluación simultánea. Iniciar otra durante su ejecución o pedir una cosecha que ya fue reemplazada devuelve HTTP 409. Los diez informes más recientes se guardan en memoria hasta que se reinicia la instancia o se reemplazan por informes nuevos. La evaluación lee el catálogo y los metadatos en modo de consulta y es independiente del seguimiento y de la reserva de ARKs.
 
 ## OpenAPI y pruebas
 

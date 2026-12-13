@@ -33,7 +33,7 @@ case "${sub}" in
     want="$(next_answer)" || want=no
     echo "confirm: ${*: -1} → ${want}" >> "${log}"
     [ "${want}" = yes ] ;;
-  input) exit 0 ;;
+  input) printf '%s' "${FAKE_GUM_INPUT:-}" ;;   # typed text (empty: aborted)
   style|join|format)
     for a in "$@"; do case "${a}" in --*|[0-9]*) ;; *) printf '%s\n' "${a}" ;; esac; done ;;
   *) exit 0 ;;

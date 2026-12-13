@@ -223,7 +223,10 @@ searchable. The worker logs counts with and without a vector.
 | `indexing.embeddings.directory` | `embeddings`, relative to the network directory |
 | `indexing.embeddings.filename` | Database filename in the manifest |
 | `indexing.embeddings.solr-field` | `semantic_vector` |
+| `indexing.embeddings.solr-field-class` | `solr.DenseVectorField` |
 | `indexing.embeddings.solr-url` | `frontend.solr.url` |
+
+For scalar quantization, set `indexing.embeddings.solr-field-class=solr.ScalarQuantizedDenseVectorField`. The indexer sends FLOAT32 values and Solr applies the quantization configured in the schema.
 
 Provision an indexed, single-valued Solr `DenseVectorField` matching the
 manifest dimensions (512 for the AR Gemma package). The worker verifies the

@@ -2,6 +2,166 @@
 
 ## Unreleased
 
+## 5.0.0-rc6
+
+RC6 builds on 5.0.0-rc5. Administrators can test rules against harvested XML, apply enrichments from multiple producers and evaluate dARK mappings before reserving identifiers. Repository users can open original resources and download identifier reports. Harvesting, indexing and cleanup now handle incomplete runs more explicitly.
+
+### Upgrading from 5.0.0-rc5
+
+#### Required database migration
+
+Before starting Harvester or another application using the updated Core Lib, use the **new Shell** with the target installation’s database configuration. From the platform root, check the migration history.
+
+```bash
+cd lareferencia-shell
+java -jar lareferencia-shell.jar database_info
+```
+
+If migration **5.0.0.18** is pending, review all pending migrations, run `java -jar lareferencia-shell.jar database_migrate`, then repeat `database_info`. Confirm that all required migrations show **Success** before starting applications. Installations that already applied 5.0.0.18 can skip the migration command.
+
+This migration adds the JSONB column `network.resource_link_xpaths`. It moves earlier development overrides for `xoai` and `xoai_openaire` out of the source attributes, preserving other settings. Sources without overrides inherit the configured defaults.
+
+#### Compatibility checks for affected installations
+
+- **Enrichment profiles.** Review saved rules and exported profiles that use `ImportEnrichments`. Replace `mappings` or `groups` with `fields` and specify the producer for each row. Remove obsolete keys even when empty. Revisit conditions that compare different fields or publish several outputs together. Each condition now applies to one occurrence. Import, save and preview reject the old format. Validation stops before processing records and identifies the profile and rule. [Migration examples](docs/VALIDACION_COMPATIBILIDAD.md#enriquecimientos-sqlite)
+- **Cleanup automation.** Replace `--snapshotId` and positional arguments with the numeric network ID. For example, `clean-orphan-metadata --networkId 42` previews eligible files for network 42. Only add `--dryRun false` after reviewing the preview. Each deletion run processes a bounded batch.
+- **Docker networking.** Solr, VuFind’s MariaDB and Elasticsearch now bind to `127.0.0.1` by default. Review `LR_IP_INFRA` before upgrading if clients connect from another host.
+- **Custom Solr actions.** Check the target core before deleting documents. Semantic API deletion uses `semantic.solr.url` when set and otherwise uses Frontend. Custom XML without `indexerUrls` still loads with a warning. Configure the [publisher map](docs/INDEXING_RESULTS.md#desindexar-una-red) or run a full index after unindexing before resuming incremental updates.
+- **Existing indexes.** Force a full rebuild of each affected target after an external restore, an interrupted run with no recorded result, external writes, or changes to the core, filters or XSLT. Do the same if the previous index is unreliable. Avoid concurrent indexing and deletion for the same network and core.
+- **VuFind 5 indexes.** Reindex existing records from XOAI to apply the updated description mapping. The Solr schema stays the same.
+- **Launch scripts.** Replace hardcoded RC5 paths under `target/` with the stable launchers in the corresponding module directories, `harvester.jar`, `lareferencia-shell.jar`, `entity-rest.jar` and `oai-pmh.jar`.
+
+### Harvesting, storage and cleanup
+
+- HTTP 503 responses now count toward the configured per-batch attempt limit. The harvester honors `Retry-After` in seconds or HTTP-date format, falls back to the configured delay for invalid headers and wakes up on cancellation.
+- OAI harvesting preserves supplementary Unicode characters, including when a character spans input buffers. Debug logging uses the same XML filter as normal harvesting. XOAI field readers and transformation rules preserve values split between text and CDATA. Bitstream extraction retains the numeric source SID.
+- Full-text extraction, downloads and bitstream cleanup traverse each network by record identifier and checksum. Later files are processed even when earlier files stay eligible or change status during a run.
+- The metadata store publishes each new gzip file atomically. Concurrent saves of the same XML preserve deduplication. Existing files are still reused by hash.
+- XXHash64 encodes metadata and fingerprints as UTF-8 regardless of the JVM locale. Stored hashes are preserved. Reharvesting unchanged metadata previously hashed with a different encoding can produce a new hash.
+- Batch workers retain the original cause of a page failure even if rollback also fails. Callers using Spring proxies can now retrieve that failure.
+
+#### What remains after cleanup
+
+- Admin, Shell and the cleanup workers protect the last valid and last harvested snapshots per network. If both refer to the same snapshot, only one is needed. Cleanup skips networks with no valid snapshot.
+- The Dashboard retains dates, durations and aggregate counts for older valid snapshots. Retiring a snapshot removes its local catalog, record details and rule statistics. XML shared with a protected snapshot remains available.
+- Run snapshot cleanup before orphan XML cleanup, with other writers paused for that network. Read failures stop the operation and cancellation stops further deletions. [Retention and safeguards](docs/METADATA_CLEANUP.md)
+
+### Administration and rule editing
+
+#### Finding and managing rules
+
+- The validator and transformer catalogs include searchable guidance, examples and parameters in Spanish, English and Portuguese. Both editors use capabilities supplied by Core Lib. Annotated extensions can expose XPath selection, applicability checks and per-value results without registering rule IDs in Admin.
+- Profile lists and source selectors now load validators and transformers beyond the first 200. Vocabulary rows are numbered. Long lists support filtering and pagination, and expandable mappings show field-level validation.
+- Copy one rule or a selection to another profile of the same type, including unsaved edits. Copies receive new IDs and retain transformation order. Bulk deletion asks for confirmation and preserves unrelated drafts. The [management API](docs/HARVESTER_MANAGEMENT_API_V5.md) rejects the entire operation if any draft or selected rule is invalid.
+- Closing a rule with unsaved edits prompts for confirmation, including when using Escape. Drafts remain available while the profile stays open.
+
+#### Testing a draft before saving
+
+1. Open **Test this rule**, select a repository and harvest, then load the first active record or enter an exact OAI-PMH identifier. Choose original or published XML. On smaller screens, switching between the form and preview preserves the sample and draft.
+2. **Validate this XML** shows one verdict, the values and counts behind it, and how boolean operators and quantifiers treat missing fields. Test applicability separately to understand why a record was skipped.
+3. **Transform this XML** compares ordered values before and after the rule, including empty and duplicate occurrences and changes to the OAI-PMH identifier. **View differences** highlights XML changes while ignoring serialization formatting.
+
+#### XPath and validation behavior
+
+- [XPath 1.0 validation](docs/HARVESTER_MANAGEMENT_API_V5.md#regla-de-validación-xpath) supports boolean conditions and node counts. For example, apply a rule only to books and require an author or editor. Admin and Dashboard display skipped rules as **Not applicable** and exclude them from pass and failure counts.
+- Six new rules select occurrences with XPath. The three validators check value length, regular-expression format and membership in a controlled vocabulary. The three transformers remove duplicate values, remove empty occurrences and keep the first selected value in document order. Existing XOAI rules remain available. Profiles and exports using the former V5 names for the length, regex, duplicate and empty rules still load.
+- Entering a valid XOAI field updates the editable XPath as you type. Both editors show the match count and sample values on the original or published XML before saving. The optional custom XPath prefixes section opens automatically for rules with configured prefixes. [Management API](docs/HARVESTER_MANAGEMENT_API_V5.md#selectores-de-ocurrencias-xpath)
+- **Remove XML elements · XPath** removes selected XML elements with their descendants. The rule editor previews the selected XML blocks and shows their removal in the diff. Existing XPath value rules keep their leaf selection behavior.
+- Saving or previewing a draft checks the full boolean expression and each regular expression, reporting the offending fragment and position. Stored rules keep their previous behavior for absent fields. An invalid expression is reported when a matching field is evaluated. Year validation handles numbers outside the supported range as invalid years.
+- Swagger UI can load the Harvester v5 OpenAPI specification again. The condition preview documents its required inputs and the JSON response that indicates whether a rule applies to the selected record. In Docker development, Swagger’s **Try it out** uses the gateway’s published port.
+
+### Enrichments and metadata exports
+
+#### Applying enrichment data
+
+- `ImportEnrichments` matches records by catalog ID so edits to harvested XML do not break the match. Each network reads its own SQLite edition. The reference network supplies field and property suggestions and a sample for preview.
+- Each `fields` row selects a producer, source field, JSON property and optional XOAI destination. The editor builds the form from the rule schema. A numeric condition can restrict the output, for example to publish a predicted FORD area only when its probability is at least 0.70. Preview shows the observed value, threshold and decision.
+- `enrichments merge` combines published SQLite editions for the same network, snapshot and variant. It preserves results and provenance by producer so one `ImportEnrichments` rule can use fields from multiple producers. [Edition format](lareferencia-metadata-tools/docs/METADATA_ENRICHMENT_PACKAGE.md)
+- Metadata Tools can merge sealed SQLite editions on filesystems that update access times during reads. The merge still checks the source digest and detects changes to the underlying file.
+
+#### Exporting changes and preparing classification data
+
+- `export-metadata --since-export` compares the current LGK with a compatible previous export. It writes new and updated records and keeps the current population and removals in `inventory.sqlite` for the next run. [Incremental export guide](docs/METADATA_EXPORT.md#exportar-cambios-desde-un-paquete-anterior)
+- XOAI export mappings accept lists of value selectors in document order. The publications, bibliographic, classification and licenses profiles now include direct and nested values. The Python readers accept the previous and current profile versions.
+- The `common-full` v1.2 profile preserves repository URLs, landing-page identifiers, dates and file links grouped by bundle. Grouped XOAI projections accept leading `authority` and `confidence` elements and omit groups with only these auxiliary fields.
+- XOAI mappings support record selection by value prefix. The FORD profile exports all titles, descriptions and subjects of matching records.
+- FORD annotation profile 1.1 maps 29 reviewed branches of the Peruvian FORD vocabulary to second-level BECyT labels. Original subjects and occurrence provenance are retained, and equivalent codes produce one label. [FORD annotation guide](lareferencia-metadata-tools/docs/EMBEDDING_METADATA.md)
+- `prepare-classification-dataset` produces plain or EmbeddingGemma text per annotated record. Second-level FORD remains the default. Training can also use six first-level FORD areas or ODS 1–17 when those labels are available. Prediction can reuse the training recipe and label profile with `--recipe-from`.
+- `compute-metadata-embeddings` accepts classification datasets and carries their reference labels into JSONL and SQLite vector packages.
+
+### Solr indexing and OAI-PMH publication
+
+#### Index consistency and recovery
+
+- Solr now rebuilds a network automatically when the same indexer did not publish the parent snapshot successfully or its last attempt on the current snapshot failed. This recovers skipped updates and deletions independently for Frontend and OAI-PMH. Full rebuilds skip deleted and invalid rows without reading XML. Fingerprint deletes use the same catalog hash as inserts.
+- Full Solr rebuilds check the validation database and read its first page before deleting a network’s indexed documents. A later read failure marks the run as failed. After repairing the source, run a full rebuild to replace a partial index.
+- Unindexing invalidates the affected publication results before deletion. Delete-only workers commit and verify the removal even without a paginator. A failed commit or documents remaining for the network fail the operation. The bundled XOAI, RCAAP and thesis actions identify their publishers. XOAI retains the `xoaiDeleteWorker` type and saved settings such as `pageSize`. [Index recovery](docs/INDEXING_RESULTS.md)
+- Incremental bibliographic and semantic Solr indexing removes records that cease to match the configured content filter. The API-based semantic indexer sends each successfully processed page once and reports empty records separately from successful embeddings. Embedding batches with a missing vector or an unexpected vector dimension are rejected.
+- The SQLite semantic indexer supports scalar-quantized Solr vector fields. Set `indexing.embeddings.solr-field-class=solr.ScalarQuantizedDenseVectorField` to match the core schema. The default is `solr.DenseVectorField`. The indexer sends FLOAT32 vectors from the SQLite package, and Solr applies the quantization configured in its schema.
+
+#### OAI-PMH client compatibility
+
+- OAI-PMH now includes the entire UTC day for date-only `until` values and preserves second-level bounds across pages. Invalid ranges return `badArgument`. Malformed tokens and unavailable pages return `badResumptionToken`. Existing token formats remain readable.
+- OAI-PMH ListIdentifiers reads only the Solr fields needed for headers and set memberships, reducing the data transferred for each page.
+- The provider now advertises **transient deletions**. Standard incremental XOAI indexing replaces previously public records that become withdrawn, invalid or filtered out with dated deletion headers. Full rebuilds and explicit unindexing remove those headers. No Solr schema or configuration changes are required for this behavior.
+- **Reactivation limitation.** Active records retain their source dates. A client that harvested a deletion yesterday may miss a record restored today with an older source date. Reconcile against a full listing when complete coverage is required. [Deletion behavior](docs/INDEXING_RESULTS.md#bajas-temporales-de-oai-pmh)
+
+#### VuFind 5 indexing
+
+- The VuFind 5, LR and IBICT crosswalks combine distinct, nonempty `dc.description` values into a single Solr `description` field. Descriptions appear longest first, with a blank line between values. Provenance and recognized repository notes are excluded from both `description` and `allfields`. Search text in `allfields` retains source order. [Harvester PR #55](https://github.com/lareferencia/lareferencia-lrharvester-app/pull/55)
+- For XOAI sources, `vufind5lr` maps predicted and enriched qualifiers to dedicated fields outside `topic` and `allfields`. Numeric range filters support FORD area and field probabilities and the margin over the next prediction.
+- Configure `pfloat` and `*_f` on the target core before enabling the profile. Reindex affected networks and verify the fields. To revert, select `vufind5` and reindex again. [Setup and verification](docs/VUFIND5LR.md)
+
+### Entity indexing in LA Referencia and IBICT
+
+- The Shell’s `index-entities` command honors the provenance filter across all entity types when the type is omitted. Concurrent indexing of records that share a related entity now reads its complete field values.
+- Entity indexing's oldest-date filter skips unparseable dates and returns an empty result if none are valid.
+- The Elasticsearch indexer stops submitting new writes on the first HTTP 400. HTTP 429 retries are bounded and respect valid `Retry-After` values. A timeout after transmission leaves the result unknown. Already submitted writes may still succeed.
+- A terminal error stops the next page from starting. Shell signals failure and records the last completed page, affected UUIDs and outcomes in `elasticReport`. Check unknown results at the destination before retrying. [Operator report](docs/ENTITY_INDEXING_ARCHITECTURE.md#execution-and-operator-report)
+
+### dARK identifiers
+
+#### Mapping and evaluation
+
+- Administrators can select an imported first-level (L1) transformer for both preview and staging. The API protects the selected profile from deletion. The built-in mapping accepts title-only records without authors or publication year.
+- The dARK admin can evaluate the latest completed harvest for a network with a temporary L1 mapping. The evaluation reports failure reasons and optional field coverage across all active records, including records without an ARK. It runs in the background without reserving ARKs or saving the mapping. The harvester keeps the ten most recent evaluations in memory. [Management API](docs/HARVESTER_MANAGEMENT_API_V5.md)
+- The published dARK ARK transformation rule supports a configurable XOAI destination and defaults to `dc.identifier.dark`. The destination field is documented in Spanish, English and Portuguese. dARK includes an importable transformer profile.
+- The harvester admin uses consistent Spanish, English and Portuguese labels for ARK management, collection evaluation and dARK settings, including status and error messages.
+
+#### Reservations, recovery and reconciliation
+
+- Scheduled staging retries explicit pre-allocation refusals and defers batches during prolonged authority or NAAN lookup outages. The harvester resumes from the recorded snapshot on startup or at the retry deadline, including the final page of a one-time run.
+- Reservation retries reuse the original item and OAI identifiers. Tracking rows retain the latest attempt and confirmed results survive worker rollback. Review unconfirmed metadata submissions before resending. No additional database migration is needed for dARK.
+- Scheduled dARK staging keeps the same fingerprint across harvester restarts. Changing only the target URL updates the existing ARK once. Previously stored fingerprints may trigger one additional update.
+- Successful staging updates the confirmed payload hash. Manual reconciliation now processes the entire selection across pages and requests lifecycle states in batches when Minter supports lightweight responses. Canceling edits discards draft Minter settings.
+
+### Repository Dashboard and record diagnostics
+
+- Admin Web and the React Dashboard show their own build version at the bottom of the sidebar, even when collapsed. This identifies the loaded frontend when it is deployed separately from the Harvester.
+- The Dashboard enables usage statistics and dARK reports by default. The dARK report is scoped to the selected repository and shows its configured NAAN or indicates that it is missing. Filter by state, update date or identifier. CSV downloads include all matching rows with the UTF-8 header `oai_identifier,dark`. [Report verification](docs/DASHBOARD_DARK_DOCKER.md)
+- Usage statistics now use LRHW 2.0.1. The embedded widget automatically adjusts its height to fit its content.
+- History now combines availability and date filters correctly and preserves draft dates when opening or closing the comparison. Historical validation responses can contain string or numeric rule IDs and missing or null record details.
+- Validation reports open the first distinct HTTP(S) resource URL in the original harvested XML and list alternatives. XPath selectors follow the stored format and can be overridden in harvester properties or under **Sources → Edit → Main → Storage format** for any source.
+- Admin and Dashboard group **Detail** and **Open resource** under **Actions**. A dialog lists alternative URLs. Admin also links to the current OAI-PMH record. Resource previews use the first active record when the identifier is blank and report missing explicit identifiers.
+
+### Docker operations
+
+- Docker builds record the build profile, image tag, module revisions and JAR checksums. Packaging stops if the Harvester contains a different dARK library from the one just built.
+- In Docker Dev, Shell and database initialization now mount the same metadata directory as the development Harvester.
+- With `SOLR_EXTERNAL_URL` configured, first startup, database initialization and interactive Shell sessions leave local Solr stopped.
+- Database password settings preserve the historical defaults when empty. For existing databases, keep the configured credentials in sync with the database accounts. Editing `Docker/.env` alone does not rotate passwords.
+- The first Compose project to start owns `Docker/volume`. A different project cannot reset it. Reset preserves modules with unpublished commits, including detached commits with local tags.
+- `backup-db` supports scheduled database dumps without stopping services. Dumps and full snapshots refuse to reuse an existing backup folder. Retention only removes expired backups marked for the same checkout and plan. The CLI and wizard report scheduler failures. [Backups and recovery](docs/BACKUP_RESTORE.md) · [Docker upgrade guide](Docker/README.md#docker-upgrade-and-backup-guide)
+
+### Development and documentation
+
+- The [documentation index](docs/DOCUMENTATION_INDEX.md) groups current guides by task. Earlier plans, migration records and verification procedures are preserved in the [archive](docs/archive/README.md).
+
+- Maven, npm and Metadata Tools share the RC6 version. The 13 versioned modules include Entity REST. Solr Cores and both legacy contributions remain pinned. Use the platform commit and all 16 module revisions to reproduce a [candidate build](docs/ONBOARDING.md#build-the-rc6-candidate).
+- Dashboard CI type-checks the test suite. Run `npm test -- --coverage` from the Dashboard’s `web/` directory for a V8 coverage report.
+- The FCT/RCAAP demo includes importable [validation](validators/fct-rcaap-demo.json) and [transformation](transformers/fct-rcaap-demo.json) profiles with Portuguese walkthroughs for [validation](validators/fct-rcaap-demo.md) and [transformation](transformers/fct-rcaap-demo.md) on harvested AREANDINA records.
+- The [metadata export guide](docs/METADATA_EXPORT.md) and [exchange format](docs/METADATA_EXCHANGE_FORMAT.md) cover training recipes, vector publication and label verification. Historical campaigns are documented [separately](https://github.com/LA-Referencia-IOI/a_documentation_semantic/tree/6f3f24f/metadata-exports). Repository skills use installation-neutral examples.
+
 ## 5.0.0-rc5
 
 ### Upgrading from 5.0.0-rc4

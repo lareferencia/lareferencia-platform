@@ -12,18 +12,20 @@ with `python -m pip install ./lareferencia-metadata-tools` in a Python 3.12+
 virtual environment. Run its console commands from that environment. Read its
 `docs/METADATA_ENRICHMENT_PACKAGE.md` for the installed contract.
 
-The metadata tools module owns the pipeline, rights normalizer, SQLite writer, tests and documentation. The shell owns Java exports and extraction profiles. The platform owns its coordinated lock and general metadata exchange contract. For coordinated code changes use `lareferencia-features`. For SSH operations on production use `lareferencia-harvester-ops`; resolve the configured Java shell directory and the installed Python environment before launching a job.
+The metadata tools module owns the pipeline, rights normalizer, SQLite writer, tests and documentation. The shell owns Java exports and extraction profiles. The platform owns its coordinated lock and general metadata exchange contract. For coordinated code changes use `lareferencia-features`. Before launching a job, resolve the configured Java shell directory and the installed Python environment.
 
 ## Explain or operate the pipeline
 
 The rights workflow is original LGK XML → Java export → distinct eligible literals → v7 dictionary → fields per exported item → working SQLite → published edition. The normalizer interprets each eligible literal once. The producer rejoins that dictionary to each item. Source selection, filters, input hashes and denominators come from the actual export and manifest.
 
+Set NETWORK to the source acronym. Use SHELL_DIR for a fresh export or EXPORT_DIR for an existing complete package.
+
 ```sh
-run-rights-pipeline --network PY --shell-dir "$SHELL_DIR"
-run-rights-pipeline --network PY --export-dir /srv/metadata-exports/exp-UUID
+run-rights-pipeline --network "$NETWORK" --shell-dir "$SHELL_DIR"
+run-rights-pipeline --network "$NETWORK" --export-dir "$EXPORT_DIR"
 ```
 
-The pipeline selects one network per run and defaults to `/srv/metadata-enrichments/<network>/run-<uuid>/`. It resolves the JAR and licenses 1.1 profile from the sibling shell checkout when available. Use `--shell-dir` or `LR_SHELL_DIR` to select a configured installation. Use the run's reported edition and export paths. For a detached job, invoke the command by its absolute path in the virtual environment.
+The pipeline selects one network per run and defaults to `/srv/metadata-enrichments/<network>/run-<uuid>/`. It resolves the JAR and the installed licenses profile from the sibling shell checkout when available. It accepts exports from licenses 1.1 and 1.2. Use `--shell-dir` or `LR_SHELL_DIR` to select a configured installation. Use the run's reported edition and export paths. For a detached job, invoke the command by its absolute path in the virtual environment.
 
 A successful edition contains `enrichments.sqlite` and `manifest.json`. The run also retains `dictionary-v7.jsonl`, the working database and logs. The manifest records snapshot, variant, producer, source references, code and input hashes. Use it to distinguish taxonomy v7, rights facet schema 4 and package format 1.
 
@@ -33,7 +35,9 @@ For rights, L1 is a deduplicated overview, L2 adds known instrument details, and
 
 Read [the producer integration guide](references/producers.md). Reuse the generic writer through Python or v2 JSONL ingestion. Keep domain decisions in the producer. Define target fields, occurrence semantics and a stable producer ID; the ID owns the complete set of fields contributed to an item. Preserve item identity and the actual input metadata hash.
 
-The current rights producer demonstrates this interface. ODS is a possible new producer. The bibliographic preparation workflow produces bibliographic packages and JSONL; integrating it with this SQLite writer requires an adapter.
+The rights and FORD producers use this interface. The embedding calculator publishes its vector edition as `embeddings.sqlite`, with reference labels where available. Use `lareferencia-metadata-export` for preparation, `enrichments pack-vectors` for JSONL conversion and `enrichments lookup-vector` for per-item inspection.
+
+The `ford` producer is maintained in [lareferencia-metadata-classification](https://github.com/LA-Referencia-IOI/lareferencia-metadata-classification). Follow its `lareferencia-ford-classify` skill for direct inference and conversion of saved predictions. It verifies the original export manifest and index by SHA-256 and uses the original OAI identifier and metadata hash from `records.sqlite`. The output contains `dc.subject.ford_field`, `dc.subject.ford_parent_area` and `dc.subject.ford_predicted_area`. Field and predicted-area occurrences carry scalar `probability` and `advantage` attributes. The parent area is derived from the field code.
 
 ## Query and verify results
 
@@ -47,4 +51,6 @@ Lookup returns identity, input hash and results grouped by producer, with execut
 
 For a new producer, verify duplicate input, correction, empty result, interrupted batch, conflicting input hash, coexistence with another producer and lookup of a published edition. The writer compares complete occurrence content; producers that require unique facet values must deduplicate by normalized value before writing.
 
-To apply a published original-variant edition to XOAI, install its SQLite file in the network data directory under `enrichments/` and configure the `ImportEnrichments` rule in the validation profile. See the platform guide `docs/VALIDACION_COMPATIBILIDAD.md#enriquecimientos-sqlite` for field mappings and incremental validation.
+Install the published original-variant edition in the network's `enrichments/` directory. Keep `files[].path` in the manifest aligned with the installed SQLite filename. Verify the input scope and checksum before installation.
+
+To apply the edition to XOAI, configure `ImportEnrichments` in the validation profile with the installed filename, producer and field mappings. For FORD, select producer `ford` and property `value` for the code. See the platform guide `docs/VALIDACION_COMPATIBILIDAD.md#enriquecimientos-sqlite` for field mappings and incremental validation.

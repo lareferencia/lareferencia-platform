@@ -28,7 +28,7 @@ This environment sets up the platform from the repository root using `docker-com
 - **Docker Engine**: 24.0.0 or later
 - **Docker Compose**: 2.24.0 or later (v2 plugin required; dev overlay uses Compose `!override`)
 - **Git**: 2.30.0 or later
-- **unzip** and **sha256sum/shasum**: required for artifact verification
+- Artifact verification requires `unzip` or `python3`, plus `sha256sum` or `shasum`.
 
 ### 🧙‍♂️ Docker Management Wizard (Recommended)
 
@@ -45,7 +45,7 @@ The easiest way to manage your environment is using the interactive Wizard. It p
 ⚙️  CURRENT CONFIGURATION:
   🆔 Project: laref
   🏷️  Prefix:  laref_
-  🔌 Offset:  400
+  🔌 Offset:  1000
   🏗️  Profile: lareferencia
 
 📦 Platform Modules:
@@ -98,7 +98,7 @@ Este entorno levanta la plataforma desde la raíz del repositorio usando `docker
 - **Docker Engine**: 24.0.0 o superior
 - **Docker Compose**: 2.24.0 o superior (se requiere plugin v2; el overlay dev usa `!override`)
 - **Git**: 2.30.0 o superior
-- **unzip** y **sha256sum/shasum**: necesarios para verificar los artefactos
+- Para verificar los artefactos se necesita `unzip` o `python3`, además de `sha256sum` o `shasum`.
 
 ### 🧙‍♂️ Asistente de Gestión Docker (Recomendado)
 
@@ -132,7 +132,7 @@ Este ambiente levanta a plataforma a partir da raiz do repositório usando `dock
 - **Docker Engine**: 24.0.0 ou superior
 - **Docker Compose**: 2.24.0 ou superior (necessário plugin v2; o overlay dev usa `!override`)
 - **Git**: 2.30.0 ou superior
-- **unzip** e **sha256sum/shasum**: necessários para verificar os artefatos
+- A verificação dos artefatos requer `unzip` ou `python3`, além de `sha256sum` ou `shasum`.
 
 ### 🧙‍♂️ Assistente de Gerenciamento Docker (Recomendado)
 
@@ -156,8 +156,15 @@ Use o diretório `Docker/config-overrides/` para injetar beans ou propriedades s
 **3. Execução de Múltiples Instâncias**
 Rode múltiplas instâncias isoladas configurando as variáveis `SERVICE_PREFIX` e `SERVICES_PORT_OFFSET` (um múltiplo de 1000; deslocamentos que caem na porta padrão de outro serviço são recusados). Antes de construir ou recriar qualquer coisa, o `up` aborta se alguma de suas portas já estiver em uso por outro projeto ou processo do host, e avisa quando há outras instalações rodando (`LR_ALLOW_OTHER_INSTANCES=true` pula a confirmação).
 
+Cada checkout tem um único `Docker/volume`: o primeiro projeto Compose que sobe passa a ser o dono dos dados (`Docker/volume/.lr-instance`). Se o `SERVICE_PREFIX` mudar no mesmo checkout, `up`/`start`/`restart`/`init-db` recusam rodar para que dois projetos não compartilhem bancos e índices; uma segunda instalação precisa de um checkout próprio. O `reset-data` libera a posse.
+
+Os comandos que alteram estado (`up`, `build`, `reset-data`, backup...) rodam um por vez por checkout (`Docker/.docker.sh.lock`); um segundo comando espera até `LR_LOCK_WAIT` segundos. Consultas (`ps`, `logs`, `health`, `modules status`) não esperam e nunca gravam no `Docker/.env`.
+
 **4. Suporte a Solr Externo**
-Conecte-se a uma instância existente do Solr configurando `SOLR_EXTERNAL_URL` no `Docker/.env` ou via Assistente. Quando configurado, o container local do Solr não será iniciado.
+Conecte-se a uma instância existente do Solr configurando `SOLR_EXTERNAL_URL` no `Docker/.env` ou via Assistente. Quando configurado, o `docker.sh` adiciona `docker-compose.external-solr.yml` (remove a dependência `solr` dos serviços, então o container local nunca sobe) e todas as aplicações recebem a URL por `LR_SOLR_URL` (compose e `Docker/config-overrides`). Os cores `oai` e `biblio` precisam existir no Solr externo.
+
+**5. Portas e credenciais**
+Solr, MariaDB (VuFind) e Elasticsearch publicam suas portas só em `127.0.0.1` (`LR_IP_INFRA` muda isso). As senhas dos bancos vêm de `LR_DB_PASSWORD`, `VUFIND_DB_PASSWORD` e `VUFIND_DB_ROOT_PASSWORD` (vazio = padrões históricos); elas valem quando o banco é criado.
 
 ---
 
@@ -168,10 +175,66 @@ Conecte-se a uma instância existente do Solr configurando `SOLR_EXTERNAL_URL` n
 ./Docker/docker.sh build               # Clean Maven build + verified image manifests
 ./Docker/docker.sh up                  # Start services (CLI mode)
 ./Docker/docker.sh down                # Stop and remove containers
-./Docker/docker.sh reset-data          # DESTRUCTIVE: clears Docker/data, removes ALL containers and DELETES cloned modules (asks to type RESET)
+./Docker/docker.sh reset-data          # DESTRUCTIVE: clears Docker/data and the volumes of this project, removes its containers and DELETES cloned modules — except modules with uncommitted/unpushed work (asks to type RESET)
 ./Docker/docker.sh init-db             # Run database migrations
 ./Docker/docker.sh postgres status     # PostgreSQL data/image versions and migration state
 ```
+
+### Docker upgrade and backup guide
+
+**Build verification.** After a Java build, check each application's
+`target/docker-build-info.properties` for the profile, image tag, application
+SHA-256 and module revisions. A `-dirty` suffix means tracked files changed
+locally. Packaging stops if the embedded dARK JAR fails verification.
+
+**Ports and Solr.** Solr, VuFind's MariaDB and Elasticsearch bind to
+`127.0.0.1` by default. Set `LR_IP_INFRA` in `Docker/.env` to the required
+host interface if another machine needs access. With `SOLR_EXTERNAL_URL`
+configured, the first build, `init-db` and `lrshell-interactive` use the
+external server. Make sure the required cores are available there.
+
+**Database credentials.** GitGuardian flagged the historical VuFind password
+default in [PR #117](https://github.com/lareferencia/lareferencia-platform/pull/117#issuecomment-7629177054).
+This default was already public. The alert does not establish which credentials
+an installation uses. Empty `LR_DB_PASSWORD`, `VUFIND_DB_PASSWORD` and
+`VUFIND_DB_ROOT_PASSWORD` settings retain the historical defaults.
+Use installation-specific values when initializing a database. For existing
+volumes, changing `Docker/.env` alone does not change database passwords.
+Coordinate any rotation with the corresponding database accounts and clients.
+
+**Volume ownership.** The first Compose project to start records its name in
+`Docker/volume/.lr-instance`. Changing `SERVICE_PREFIX` does not transfer
+ownership. Use separate checkouts for independent installations. The owner's
+`reset-data` deletes the mapped data and releases the volume. It keeps modules
+with local changes, stashes or commits outside remote-tracking branches.
+The check works offline, so even a published tag can keep a module if no
+remote-tracking branch contains its commit.
+
+**Backups.** See [Backups and recovery](../docs/BACKUP_RESTORE.md) for
+the contents of each backup and how to verify a restore.
+Run commands from the platform root. Choose a destination
+outside the checkout. The database plan dumps PostgreSQL and, when running,
+VuFind's MariaDB. It does not stop applications.
+
+```bash
+./Docker/docker.sh backup-db /srv/backups/lareferencia
+./Docker/docker.sh backup-db --schedule /srv/backups/lareferencia
+./Docker/docker.sh backup-db --status
+./Docker/docker.sh backup-db --unschedule
+```
+
+The schedule runs daily between 03:00 and 03:59 using cron or a systemd user
+timer. If the current crontab cannot be read, fix access before retrying.
+An inactive timer will not run.
+
+To configure full snapshots, open **Wizard → Data & Databases → System Backup
+→ Full Backup Plan**. This plan pauses services that write to the volumes.
+
+Both plans reserve a new folder before writing. If the name already exists,
+check the destination and retry with a new timestamp (one second for dumps,
+one minute for snapshots). Scheduled cleanup uses a seven-day retention
+setting and checks the checkout path and backup type in `.lr-backup`.
+Unmarked directories and backups from other checkouts are left in place.
 
 ### 🐘 PostgreSQL 14 → 17
 
@@ -323,7 +386,7 @@ checksum-verified) into `Docker/tests/.bin`.
 - Harvester (Admin Web at `/admin/`, Dashboard at `/dashboard/`, Swagger UI at `/api/v5/docs`): `http://localhost:8090` in standard Compose; Docker Dev exposes only the host-separated gateway.
 - Entity REST (Swagger at `/swagger`): `http://localhost:8094`
 - OAI-PMH: `http://localhost:8096` (host port; the container serves on 8092 — service starts only with the `oai` profile)
-- Solr Admin: `http://localhost:8983/solr`
-- Elasticsearch: `http://localhost:9200`
+- Solr Admin: `http://localhost:8983/solr` (loopback only, see `LR_IP_INFRA`)
+- Elasticsearch: `http://localhost:9200` (loopback only, see `LR_IP_INFRA`)
 
 Host ports come from the `LR_PORT_*` variables in `Docker/.env` (the dev wizard uses `81xx` by default — see [DOCKER_DEV.md](../docs/DOCKER_DEV.md)).

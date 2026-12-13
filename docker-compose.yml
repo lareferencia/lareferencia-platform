@@ -30,10 +30,10 @@ services:
       VUFIND_DB_PORT: 3306
       VUFIND_DB_NAME: vufind
       VUFIND_DB_USER: vufind
-      VUFIND_DB_PASSWORD: vufind
+      VUFIND_DB_PASSWORD: ${VUFIND_DB_PASSWORD:-vufind}
       VUFIND_DB_ROOT_USER: root
-      VUFIND_DB_ROOT_PASSWORD: root
-      VUFIND_SOLR_URL: http://solr:8983/solr
+      VUFIND_DB_ROOT_PASSWORD: ${VUFIND_DB_ROOT_PASSWORD:-root}
+      VUFIND_SOLR_URL: ${LR_SOLR_URL:-http://solr:8983/solr}
     ports:
       - "${LR_PORT_VUFIND_WEB:-8080}:80"
     volumes:
@@ -60,9 +60,9 @@ services:
         aliases:
           - vufind-db
     environment:
-      MARIADB_ROOT_PASSWORD: root
+      MARIADB_ROOT_PASSWORD: ${VUFIND_DB_ROOT_PASSWORD:-root}
     ports:
-      - "${LR_PORT_VUFIND_DB:-3307}:3306"
+      - "${LR_IP_INFRA:-127.0.0.1}:${LR_PORT_VUFIND_DB:-3307}:3306"
     volumes:
       - ./Docker/volume/vufind/data/db:/var/lib/mysql
     healthcheck:
@@ -94,7 +94,7 @@ services:
       SOLR_UPDATE_CONFIG: ${SOLR_UPDATE_CONFIG:-auto}
       LR_SOLR_SCHEMA_MIGRATION: ${LR_SOLR_SCHEMA_MIGRATION:-keep}
     ports:
-      - "${LR_PORT_SOLR:-8983}:8983"
+      - "${LR_IP_INFRA:-127.0.0.1}:${LR_PORT_SOLR:-8983}:8983"
     volumes:
       # Staged from the owning modules by Docker/solr/stage-cores.sh
       - ./Docker/solr/cores:/opt/lr-solr-cores:ro
@@ -129,7 +129,7 @@ services:
         aliases:
           - postgres
     environment:
-      POSTGRES_PASSWORD: lrharvester
+      POSTGRES_PASSWORD: ${LR_DB_PASSWORD:-lrharvester}
       POSTGRES_USER: lrharvester
       POSTGRES_DB: lrharvester
       PGDATA: /var/lib/postgresql/data/pgdata
@@ -177,9 +177,11 @@ services:
       EXTERNAL_CONFIG_DIR: /config
       LR_BUILD_PROFILE: ${LR_BUILD_PROFILE:-lareferencia}
       SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/lrharvester
-      DEFAULT_SOLR_SERVER: http://solr:8983/solr
-      FRONTEND_SOLR_URL: http://solr:8983/solr/biblio
-      XOAI_SOLR_URL: http://solr:8983/solr/oai
+      LR_SOLR_URL: ${LR_SOLR_URL:-http://solr:8983/solr}
+      LR_DB_PASSWORD: ${LR_DB_PASSWORD:-lrharvester}
+      DEFAULT_SOLR_SERVER: ${LR_SOLR_URL:-http://solr:8983/solr}
+      FRONTEND_SOLR_URL: ${LR_SOLR_URL:-http://solr:8983/solr}/biblio
+      XOAI_SOLR_URL: ${LR_SOLR_URL:-http://solr:8983/solr}/oai
     ports:
       - "${LR_IP_HARVESTER:-127.0.0.1}:${LR_PORT_HARVESTER:-8090}:8090"
     volumes:
@@ -222,8 +224,10 @@ services:
       LR_BUILD_PROFILE: ${LR_BUILD_PROFILE:-lareferencia}
       SERVER_PORT: 8094
       SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/lrharvester
-      SPRING_DATASOURCE_PASSWORD: lrharvester
-      SOLR_HOST: http://solr:8983/solr
+      SPRING_DATASOURCE_PASSWORD: ${LR_DB_PASSWORD:-lrharvester}
+      LR_DB_PASSWORD: ${LR_DB_PASSWORD:-lrharvester}
+      LR_SOLR_URL: ${LR_SOLR_URL:-http://solr:8983/solr}
+      SOLR_HOST: ${LR_SOLR_URL:-http://solr:8983/solr}
       ELASTIC_HOST: elasticsearch
       EXTERNAL_CONFIG_DIR: /config
       LOG_DIR: /var/log/entity-rest
@@ -266,7 +270,8 @@ services:
       APP_CONFIG_DIR: /workspace/lareferencia-oai-pmh/config
       LR_BUILD_PROFILE: ${LR_BUILD_PROFILE:-lareferencia}
       SERVER_PORT: 8092
-      SOLR_URL: http://solr:8983/solr/oai
+      LR_SOLR_URL: ${LR_SOLR_URL:-http://solr:8983/solr}
+      SOLR_URL: ${LR_SOLR_URL:-http://solr:8983/solr}/oai
       EXTERNAL_CONFIG_DIR: /config
       LOG_DIR: /var/log/oai-pmh
     ports:
@@ -307,14 +312,18 @@ services:
       APP_CONFIG_DIR: /workspace/lareferencia-shell/config
       LR_BUILD_PROFILE: ${LR_BUILD_PROFILE:-lareferencia}
       SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/lrharvester
-      SPRING_DATASOURCE_PASSWORD: lrharvester
+      SPRING_DATASOURCE_PASSWORD: ${LR_DB_PASSWORD:-lrharvester}
+      LR_DB_PASSWORD: ${LR_DB_PASSWORD:-lrharvester}
       SPRING_FLYWAY_URL: jdbc:postgresql://postgres:5432/lrharvester
-      SPRING_FLYWAY_PASSWORD: lrharvester
-      SOLR_HOST: http://solr:8983/solr
+      SPRING_FLYWAY_PASSWORD: ${LR_DB_PASSWORD:-lrharvester}
+      LR_SOLR_URL: ${LR_SOLR_URL:-http://solr:8983/solr}
+      SOLR_HOST: ${LR_SOLR_URL:-http://solr:8983/solr}
       ELASTIC_HOST: elasticsearch
     command: ["database_migrate"]
     volumes:
       - ./Docker/config-overrides:/docker-overrides:ro
+      # Same store as the harvester (store.basepath=/data)
+      - ./Docker/volume/lareferencia/lrharvester-app/data:/data
     restart: "no"
 
   shell:
@@ -344,13 +353,17 @@ services:
       LR_BUILD_PROFILE: ${LR_BUILD_PROFILE:-lareferencia}
       SHELL_IDLE: ${SHELL_IDLE:-true}
       SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/lrharvester
-      SPRING_DATASOURCE_PASSWORD: lrharvester
+      SPRING_DATASOURCE_PASSWORD: ${LR_DB_PASSWORD:-lrharvester}
+      LR_DB_PASSWORD: ${LR_DB_PASSWORD:-lrharvester}
       SPRING_FLYWAY_URL: jdbc:postgresql://postgres:5432/lrharvester
-      SPRING_FLYWAY_PASSWORD: lrharvester
-      SOLR_HOST: http://solr:8983/solr
+      SPRING_FLYWAY_PASSWORD: ${LR_DB_PASSWORD:-lrharvester}
+      LR_SOLR_URL: ${LR_SOLR_URL:-http://solr:8983/solr}
+      SOLR_HOST: ${LR_SOLR_URL:-http://solr:8983/solr}
       ELASTIC_HOST: elasticsearch
     volumes:
       - ./Docker/config-overrides:/docker-overrides:ro
+      # Same store as the harvester (store.basepath=/data)
+      - ./Docker/volume/lareferencia/lrharvester-app/data:/data
     profiles:
       - tools
 
@@ -364,7 +377,7 @@ services:
     environment:
       - xpack.security.enabled=false
       - discovery.type=single-node
-      - ES_JAVA_OPTS=-Xms1g -Xmx1g
+      - ES_JAVA_OPTS=-Xms${LR_ELASTIC_HEAP:-1g} -Xmx${LR_ELASTIC_HEAP:-1g}
     healthcheck:
       test: ["CMD-SHELL", "curl -f http://localhost:9200/_cluster/health | grep -q '\"status\":\"green\"\\|\"status\":\"yellow\"' || exit 1"]
       interval: 30s
@@ -383,8 +396,8 @@ services:
       - ./Docker/volume/elasticsearch/data:/usr/share/elasticsearch/data
       - ./Docker/volume/elasticsearch/log:/usr/share/elasticsearch/logs
     ports:
-      - "${LR_PORT_ELASTIC_9200:-9200}:9200"
-      - "${LR_PORT_ELASTIC_9300:-9300}:9300"
+      - "${LR_IP_INFRA:-127.0.0.1}:${LR_PORT_ELASTIC_9200:-9200}:9200"
+      - "${LR_IP_INFRA:-127.0.0.1}:${LR_PORT_ELASTIC_9300:-9300}:9300"
     profiles:
       - elastic
     deploy:
@@ -418,7 +431,3 @@ services:
 networks:
   default:
     name: ${COMPOSE_PROJECT_NAME:-lr}-network
-
-volumes:
-  maven-repo:
-    name: ${COMPOSE_PROJECT_NAME:-lr}-maven-repo

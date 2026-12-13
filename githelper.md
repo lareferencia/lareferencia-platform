@@ -7,17 +7,17 @@ versión independiente y no reciben cambios de numeración.
 
 ## Descargar una versión y compilar
 
-Para descargar rc5 cuando su tag esté en [GitHub Releases](https://github.com/lareferencia/lareferencia-platform/releases):
+Cuando aparezca la RC6 en [GitHub Releases](https://github.com/lareferencia/lareferencia-platform/releases):
 
 ```bash
-git clone --branch 5.0.0-rc5 https://github.com/lareferencia/lareferencia-platform.git
+git clone --branch 5.0.0-rc6 https://github.com/lareferencia/lareferencia-platform.git
 cd lareferencia-platform
 ./githelper init
 ./build.sh lareferencia
 ```
 
-Para probar rc5 antes de publicarla, usa el
-[checkout de la candidata](docs/ONBOARDING.md#test-the-rc5-candidate).
+Para probar la candidata con los commits exactos de sus módulos,
+sigue la [guía de la candidata RC6](docs/ONBOARDING.md#build-the-rc6-candidate).
 
 `init` descarga exactamente los commits del lock de esa versión. Los POM y los
 archivos npm ya tienen la versión correcta en Git: no hay que ejecutar un stamp,
@@ -83,9 +83,42 @@ Para recuperar el desarrollo en otra máquina:
 En una rama con branch-set, `init` prepara las ramas registradas y congela los demás
 módulos según el lock. `init --dev` permite la inicialización tradicional por ramas
 del manifest si no hay branch-set. `init --modules nombre,...` limita los módulos.
-`sync` y `pull` son operaciones explícitas de desarrollo por ramas, no operaciones
-para reproducir una release. `pull` puede avanzar las ramas; usa `init` para volver
-a una combinación congelada limpia.
+`sync` y `pull` trabajan por ramas y pueden avanzar más allá del lock. En una
+rama coordinada, `./githelper lock checkout` recupera los SHA exactos y deja los
+módulos en detached HEAD. Usa `./githelper init` para volver a las ramas registradas.
+
+## Versión de desarrollo
+
+En `codex/rc6-pre` se usa una versión de compilación común durante todo el ciclo.
+
+| Referencia | Valor durante el desarrollo de RC6 |
+|---|---|
+| POM padre, 12 módulos Maven y paquetes npm | `5.0.0-rc6-SNAPSHOT` |
+| Metadata Tools (Python) | `5.0.0rc6.dev0` |
+| `VERSION` | `5.0.0-rc5` hasta preparar la siguiente release |
+| Commit de plataforma y `workspace.lock` | Identifican la combinación exacta de código |
+
+Para comprobar una instalación, ejecuta `git rev-parse HEAD`,
+`./githelper lock verify` y `./githelper version sync --check`. El último comando
+compara los módulos con el POM padre. La diferencia respecto a `VERSION` es
+intencional durante el desarrollo.
+
+Al abrir un ciclo, quien coordina la rama comprueba que todos los módulos
+versionados estén registrados en `workspace.ini`. Para agregar un módulo que
+falte, usa `./githelper feature add NOMBRE` después de comprobar su main remoto.
+Entity REST ya está registrado en este ciclo. El ajuste se realiza una sola vez:
+
+```bash
+./githelper version set 5.0.0-rc6-SNAPSHOT
+./githelper version sync --check
+```
+
+`version set` edita los archivos de compilación y deja intactos `VERSION` y
+`workspace.lock`. Guarda los cambios en cada módulo y captura los nuevos SHA
+con `./githelper lock capture`. Verifica el lock y compila. Sube primero las
+ramas de los módulos y después el coordinador con el POM, el registro y el lock.
+Documenta los cambios en `Unreleased`. Quien descarga esta rama ya recibe las
+versiones sincronizadas.
 
 ## Crear o actualizar los PR
 
@@ -116,9 +149,10 @@ Desde la rama coordinadora, con los repositorios limpios:
 ./githelper pr
 ```
 
-`prepare` consulta las tags remotas sin sobrescribir tags locales, calcula la
-siguiente versión y prepara cambios mecánicos en los módulos activos: versión
-del padre, referencias al padre y metadatos npm. Crea ramas para los módulos que
+`prepare` consulta los tags remotos sin sobrescribir tags locales. Si el último
+es `5.0.0-rc5`, el incremento `rc` prepara `5.0.0-rc6` aunque el padre ya use
+`5.0.0-rc6-SNAPSHOT`. Actualiza `VERSION`, el padre, los POM de los módulos y
+los metadatos npm y Python. Crea ramas para los módulos que
 necesiten esos cambios y no estén en la feature. Commitea solo los archivos de
 versión generados y el lock/manifest del coordinador. Requiere gh para consultar
 el estado de los PR existentes.
@@ -184,8 +218,8 @@ URLs, rutas, SHA completos y limpieza. Los comandos de bajo nivel siguen disponi
 ./githelper lock capture             # capturar los HEAD limpios actuales
 ./githelper lock capture --from-main # actualizar desde main sin cambiar checkouts
 ./githelper lock checkout            # ignorar branch-set y restaurar el lock exacto
-./githelper version set 5.0.0-rc5     # editar metadatos, sin commits automáticos
-./change-version.sh 5.0.0-rc5        # equivalente compatible
+./githelper version set 5.0.0-rc6-SNAPSHOT  # editar la versión de build
+./change-version.sh 5.0.0-rc6-SNAPSHOT      # equivalente compatible
 ./githelper url rewrite --to https
 ```
 

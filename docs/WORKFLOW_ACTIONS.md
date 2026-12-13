@@ -3,8 +3,12 @@
 **Status:** current · **Last verified:** 2026-09-23
 
 Operational reference for how network actions are defined, configured, scheduled and executed.
-Decision records: [`WORKERS_TASKS_ACTIONS_ANALYSIS.md`](WORKERS_TASKS_ACTIONS_ANALYSIS.md) and
-[`IMPLEMENTACION_CONFIGURACION_ACCIONES_2026-08-27.md`](IMPLEMENTACION_CONFIGURACION_ACCIONES_2026-08-27.md).
+Decision records: [`WORKERS_TASKS_ACTIONS_ANALYSIS.md`](archive/WORKERS_TASKS_ACTIONS_ANALYSIS.md) and
+[`IMPLEMENTACION_CONFIGURACION_ACCIONES_2026-08-27.md`](archive/IMPLEMENTACION_CONFIGURACION_ACCIONES_2026-08-27.md).
+
+## Snapshot and XML cleanup
+
+Run `NETWORK_CLEAN_ACTION` before `METADATA_ORPHAN_CLEANUP_ACTION`. Both protect the last valid and last harvested snapshots per network. Historical totals remain available in the Dashboard after older diagnostics are retired. XML cleanup is disabled by default. See the [retention policy and Shell migration](METADATA_CLEANUP.md).
 
 ## Action definitions (beans)
 
@@ -15,8 +19,11 @@ profile: `harvesting.actions.xml`, `validation.actions.xml`, `xoai.actions.xml`,
 `network.actions.xml`, `project.actions.xml`, `historic.actions.xml`. Each action binds a **prototype** worker bean (e.g. `validationWorker`,
 `darkStageWorker`, `entityExtractionWorker`).
 
-The default bundle is `actions.xml`; `actions.dc.xml`, `actions.dev.xml`, and
-`actions.rcaap.xml` select other profiles. UI labels are localized separately.
+The standard distribution loads `actions.xml`. The historical bundles
+`actions.dc.xml`, `actions.dev.xml` and `actions.rcaap.xml` require installation-specific
+resources, including `fulltext.actions.xml`. The development bundle also references
+`rcaap.index.actions.xml` and `netindex.actions.xml`. These files are absent from
+the standard distribution. UI labels are localized separately.
 
 ## Action catalog and per-network configuration (v5)
 

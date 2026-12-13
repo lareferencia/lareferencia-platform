@@ -11,6 +11,7 @@
 #   lib/core/utils.sh       generic helpers (lists, text, hashes, git)
 #   lib/core/ui.sh          colors, gum wrapper, messages
 #   lib/core/progress.sh    background runner with live progress panel
+#   lib/core/lock.sh        one changing operation at a time per checkout
 #   lib/config.sh           Config         — Docker/.env read/write, resource profiles
 #   lib/system.sh           System         — host requirements (docker, compose, daemon)
 #   lib/settings.sh         Settings       — user settings and their validation rules
@@ -45,6 +46,7 @@ DOCKER_SH="${SCRIPT_DIR}/docker.sh"   # used to re-invoke ourselves (wizard, bac
 LIB_DIR="${SCRIPT_DIR}/lib"
 
 COMPOSE_FILE="${ROOT_DIR}/docker-compose.yml"
+COMPOSE_EXTERNAL_SOLR_FILE="${ROOT_DIR}/docker-compose.external-solr.yml"
 DATA_DIR="${ROOT_DIR}/Docker/data"
 VOLUME_DIR="${ROOT_DIR}/Docker/volume"
 ENV_FILE="${SCRIPT_DIR}/.env"
@@ -55,7 +57,7 @@ mkdir -p "${ROOT_DIR}/vufind"
 
 # shellcheck source=/dev/null
 for lib in \
-  core/utils.sh core/ui.sh core/progress.sh \
+  core/utils.sh core/ui.sh core/progress.sh core/lock.sh \
   config.sh system.sh modules.sh compose.sh selection.sh settings.sh \
   search.sh workspace.sh build.sh images.sh database.sh users.sh data.sh backup.sh \
   commands.sh \

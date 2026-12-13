@@ -12,6 +12,9 @@
 #   compose::run_with_profiles <profile...> -- <compose args...>
 #   compose::export_service_prefix    exports SERVICE_PREFIX / COMPOSE_PROJECT_NAME
 #   compose::image_tag                tag of the images of the current checkout/commit
+#   compose::persist <KEY> <value>    saves a derived value in .env (skipped by
+#                                     query commands: config::read_only)
+#   solr::external_url                SOLR_EXTERNAL_URL (empty = local container)
 #   ports::for_service <service>      prints ":<host port>" (or nothing)
 #   ports::offset_conflicts <offset>  ports that the offset shifts onto another base port
 #   compose::check_host_conflicts <service...>
@@ -61,7 +64,7 @@ ports::export() {
   for row in "${PORT_TABLE[@]}"; do
     read -r suffix base svc <<< "${row}"
     export "LR_PORT_${suffix}=$((base + offset))"
-    config::set "LR_PORT_${suffix}" "$((base + offset))"
+    compose::persist "LR_PORT_${suffix}" "$((base + offset))"
   done
   LR_IP_HARVESTER="$(config::get LR_IP_HARVESTER "127.0.0.1")"
   export LR_IP_HARVESTER
@@ -96,12 +99,15 @@ ports::offset_conflicts() {
 # halfway through `docker compose up`, after other containers were already
 # recreated, so `up` checks first.
 
-# Services compose starts as dependencies (mirrors depends_on in docker-compose.yml).
+# Services compose starts as dependencies (mirrors depends_on in docker-compose.yml;
+# an external Solr removes the solr dependency: docker-compose.external-solr.yml).
 _compose::dependencies() {
+  local solr=solr
+  [ -n "$(solr::external_url)" ] && solr=""
   case "$1" in
-    vufind-web)                          echo "vufind-db solr" ;;
-    harvester|entity-rest|shell|db-init) echo "postgres solr" ;;
-    oai-pmh)                             echo "solr" ;;
+    vufind-web)                          echo "vufind-db ${solr}" ;;
+    harvester|entity-rest|shell|db-init) echo "postgres ${solr}" ;;
+    oai-pmh)                             echo "${solr}" ;;
   esac
   return 0
 }
@@ -216,8 +222,15 @@ compose::export_service_prefix() {
     export COMPOSE_PROJECT_NAME
   fi
 
-  config::set "SERVICE_PREFIX" "${SERVICE_PREFIX}"
-  config::set "COMPOSE_PROJECT_NAME" "${COMPOSE_PROJECT_NAME}"
+  compose::persist "SERVICE_PREFIX" "${SERVICE_PREFIX}"
+  compose::persist "COMPOSE_PROJECT_NAME" "${COMPOSE_PROJECT_NAME}"
+}
+
+# Derived values are also written to .env so a plain `docker compose` run by
+# hand sees the same configuration. Query commands never write (H31).
+compose::persist() {
+  config::read_only && return 0
+  config::set "$1" "$2"
 }
 
 # Image tag of the CURRENT checkout = <build profile>-<checkout hash>[-<git short commit>]
@@ -237,7 +250,7 @@ compose::image_tag() {
 compose::export_image_tag() {
   LR_IMAGE_TAG="$(compose::image_tag)"
   export LR_IMAGE_TAG
-  config::set "LR_IMAGE_TAG" "${LR_IMAGE_TAG}"
+  compose::persist "LR_IMAGE_TAG" "${LR_IMAGE_TAG}"
 }
 
 # Writes COMPOSE_PROFILES from the enabled modules.
@@ -251,7 +264,7 @@ compose::sync_profiles() {
   local joined
   joined="$(list::join , ${profiles[@]+"${profiles[@]}"})"
   export COMPOSE_PROFILES="${joined}"
-  config::set "COMPOSE_PROFILES" "${joined}"
+  compose::persist "COMPOSE_PROFILES" "${joined}"
 }
 
 # --- docker compose wrapper ---------------------------------------------------
@@ -264,22 +277,34 @@ compose::binary() {
   fi
 }
 
+solr::external_url() {
+  config::get SOLR_EXTERNAL_URL ""
+}
+
 dc() {
-  config::ensure_file
+  config::read_only || config::ensure_file
   ports::export
   compose::export_service_prefix
   compose::export_image_tag
   compose::sync_profiles
 
-  local external_solr
-  external_solr="$(config::get SOLR_EXTERNAL_URL "")"
-  [ -n "${external_solr}" ] && export SOLR_HOST="${external_solr}"
+  # External Solr: every application points to it (LR_SOLR_URL, read by the
+  # compose file and the 99-docker.properties overrides) and the solr
+  # dependency is removed, so the local container is never started.
+  local file_args=(-f "${COMPOSE_FILE}") external_solr
+  external_solr="$(solr::external_url)"
+  if [ -n "${external_solr}" ]; then
+    export LR_SOLR_URL="${external_solr%/}"
+    file_args+=(-f "${COMPOSE_EXTERNAL_SOLR_FILE}")
+  else
+    unset LR_SOLR_URL
+  fi
 
   local env_args=()
   [ -f "${ENV_FILE}" ] && env_args+=(--env-file "${ENV_FILE}")
 
   # shellcheck disable=SC2046 # "docker compose" must split into two words
-  $(compose::binary) -f "${COMPOSE_FILE}" ${env_args[@]+"${env_args[@]}"} "$@"
+  $(compose::binary) "${file_args[@]}" ${env_args[@]+"${env_args[@]}"} "$@"
 }
 
 # --- Queries --------------------------------------------------------------------

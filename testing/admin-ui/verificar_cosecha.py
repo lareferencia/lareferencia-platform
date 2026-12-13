@@ -1,4 +1,4 @@
-"""Ejecutar únicamente sobre la copia desechable descrita en ADMIN_UI_OPERACIONES.md."""
+"""Ejecutar únicamente sobre la copia desechable descrita en docs/archive/verification/ADMIN_UI_OPERACIONES.md."""
 import argparse
 import getpass
 import gzip

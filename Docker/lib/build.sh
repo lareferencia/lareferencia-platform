@@ -76,7 +76,7 @@ build::java() {
   # Maven ran as root: give target/ back to the host user.
   if [ "$(id -u)" != "0" ]; then
     docker run --rm -v "${ROOT_DIR}:/workspace" -w /workspace alpine \
-      sh -c "chown -R $(id -u):$(id -g) */target 2>/dev/null; chmod -R ugo+rwX */target 2>/dev/null || true"
+      sh -c "chown -R $(id -u):$(id -g) */target 2>/dev/null || true"
   fi
 
   build::write_manifests
@@ -88,11 +88,28 @@ _build::find_jar() {
     ! -name '*-javadoc.jar' ! -name '*-sources.jar' -type f -print -quit
 }
 
-# Writes target/docker-build-info.properties (commit + jar hash) for each app,
-# and checks that the harvester embeds the freshly built dark-lib.
+# _build::revision <dir>   "<commit>" or "<commit>-dirty" ("unknown" outside git)
+_build::revision() {
+  local dir="$1" commit
+  commit="$(git -C "${dir}" rev-parse --verify HEAD 2>/dev/null || true)"
+  [ -n "${commit}" ] || { printf 'unknown'; return 0; }
+  if [ -n "$(git -C "${dir}" status --porcelain --untracked-files=no 2>/dev/null)" ]; then
+    commit="${commit}-dirty"
+  fi
+  printf '%s' "${commit}"
+}
+
+# Writes target/docker-build-info.properties for each app: build profile, image
+# tag, JAR hash and the revision of the platform AND of every Java module of
+# the reactor (a "-dirty" suffix marks uncommitted changes), so a build can be
+# traced back to the exact sources. Also checks that the harvester embeds the
+# freshly built dark-lib.
 build::write_manifests() {
-  local git_commit module app_jar
-  git_commit="$(git -C "${ROOT_DIR}" rev-parse --verify HEAD 2>/dev/null || printf 'unknown')"
+  local git_commit module app_jar m modules_info=""
+  git_commit="$(_build::revision "${ROOT_DIR}")"
+  for m in "${JAVA_PARENT_MODULES[@]}"; do
+    modules_info="${modules_info}module.${m}.commit=$(_build::revision "${ROOT_DIR}/${m}")"$'\n'
+  done
 
   for module in "${JAVA_APP_MODULES[@]}"; do
     app_jar="$(_build::find_jar "${module}")"
@@ -102,11 +119,32 @@ build::write_manifests() {
     fi
     {
       printf 'git.commit=%s\n' "${git_commit}"
+      printf 'build.profile=%s\n' "$(config::get LR_BUILD_PROFILE "lareferencia")"
+      printf 'image.tag=%s\n' "$(compose::image_tag)"
       printf 'application.sha256=%s\n' "$(hash::sha256_file "${app_jar}")"
+      printf '%s' "${modules_info}"
     } > "${ROOT_DIR}/${module}/target/docker-build-info.properties"
   done
 
   _build::verify_dark_lib
+}
+
+# _build::zip_entries <jar>   entry names (unzip, or python3 when unzip is missing)
+_build::zip_entries() {
+  if cmd::exists unzip; then
+    unzip -Z1 "$1" 2>/dev/null || unzip -l "$1" 2>/dev/null | awk '{print $4}'
+  else
+    python3 -c 'import sys, zipfile; print("\n".join(zipfile.ZipFile(sys.argv[1]).namelist()))' "$1"
+  fi
+}
+
+# _build::zip_read <jar> <entry>   entry content on stdout
+_build::zip_read() {
+  if cmd::exists unzip; then
+    unzip -p "$1" "$2"
+  else
+    python3 -c 'import sys, zipfile; sys.stdout.buffer.write(zipfile.ZipFile(sys.argv[1]).read(sys.argv[2]))' "$1" "$2"
+  fi
 }
 
 _build::verify_dark_lib() {
@@ -114,22 +152,22 @@ _build::verify_dark_lib() {
   harvester_jar="$(_build::find_jar lareferencia-lrharvester-app)"
   dark_jar="$(_build::find_jar lareferencia-dark-lib)"
 
-  if ! cmd::exists unzip; then
-    echo "Warning: unzip command not found. Skipping lareferencia-dark-lib artifact verification." >&2
-    return 0
+  # The check is mandatory: a build that cannot prove the harvester carries the
+  # dark-lib just compiled must not be packaged into an image.
+  if ! cmd::exists unzip && ! cmd::exists python3; then
+    echo "Error: neither unzip nor python3 is available to verify lareferencia-dark-lib in the harvester JAR." >&2
+    return 1
   fi
 
   local pattern='^BOOT-INF/lib/lareferencia-dark-lib-.*\.jar$'
-  dark_entry="$(unzip -Z1 "${harvester_jar}" 2>/dev/null | grep -E "${pattern}" || true)"
-  # Fallback for unzip builds without -Z1 (e.g. busybox).
-  [ -z "${dark_entry}" ] && dark_entry="$(unzip -l "${harvester_jar}" 2>/dev/null | awk '{print $4}' | grep -E "${pattern}" || true)"
+  dark_entry="$(_build::zip_entries "${harvester_jar}" | grep -E "${pattern}" | head -n 1 || true)"
 
   if [ -z "${dark_jar}" ] || [ -z "${dark_entry}" ]; then
-    echo "Error: unable to verify lareferencia-dark-lib packaged in harvester (or not found)" >&2
-    return 0
+    echo "Error: unable to verify lareferencia-dark-lib packaged in harvester (dark-lib JAR or harvester entry not found)" >&2
+    return 1
   fi
 
-  packaged_hash="$(unzip -p "${harvester_jar}" "${dark_entry}" | hash::sha256_stdin)"
+  packaged_hash="$(_build::zip_read "${harvester_jar}" "${dark_entry}" | hash::sha256_stdin)"
   if [ "${packaged_hash}" != "$(hash::sha256_file "${dark_jar}")" ]; then
     echo "Error: harvester contains a stale lareferencia-dark-lib artifact" >&2
     return 1

@@ -4,10 +4,11 @@ LA Referencia is a platform for harvesting, processing, and indexing scholarly m
 
 ## 🚀 Current Status
 
-**Version documented here: 5.0.0-rc5.** The workspace lock records the exact
-revisions of its 16 modules. See the
-[RC5 changelog](CHANGELOG.md#500-rc5) for changes and
-[upgrade instructions from RC4](CHANGELOG.md#upgrading-from-500-rc4).
+**This checkout builds `5.0.0-rc6`.**
+The [parent POM](pom.xml) and [VERSION](VERSION) identify the build version.
+Record the platform commit and [workspace.lock](workspace.lock) to identify an
+exact build of the 16 modules. See the [RC6 changelog](CHANGELOG.md#500-rc6) and the
+[upgrade checklist for RC5 installations](CHANGELOG.md#upgrading-from-500-rc5).
 
 - Full OAI-PMH harvesting and a modernized standalone OAI-PMH data provider
 - Entity-based metadata processing with filesystem + SQLite storage
@@ -139,7 +140,7 @@ Full manual: [ISSUE_INCREMENTAL_RECORD_PROCESSING.md](docs/ISSUE_INCREMENTAL_REC
 - Application-level actions and worker parameters are managed via the v5 API and the Admin UI
 - Workflow engines: `workflow.engine=legacy` (TaskManager, default) or `flowable` (BPMN processes in `config/processes/`)
 
-Reference: [WORKFLOW_ACTIONS.md](docs/WORKFLOW_ACTIONS.md) (new) · analysis: [WORKERS_TASKS_ACTIONS_ANALYSIS.md](docs/WORKERS_TASKS_ACTIONS_ANALYSIS.md)
+[Workflow actions and scheduling](docs/WORKFLOW_ACTIONS.md)
 
 ### Harvester Management API v5 & Admin Web
 
@@ -149,7 +150,7 @@ Reference: [WORKFLOW_ACTIONS.md](docs/WORKFLOW_ACTIONS.md) (new) · analysis: [W
 - Admin Web: React + Vite, built into the Harvester `admin-static/` and served at `/admin/`. The read-only React Dashboard is built into `dashboard-static/` and served at `/dashboard/`. `/legacy`, `/rest`, `/public` and `/private` are not exposed as legacy application APIs.
 - Full setup, cookie/CSRF behavior, token lifecycle and authorization matrix: [Authentication and authorization](docs/AUTHENTICATION.md).
 
-Reference: [HARVESTER_MANAGEMENT_API_V5.md](docs/HARVESTER_MANAGEMENT_API_V5.md) · auth: [AUTHENTICATION.md](docs/AUTHENTICATION.md) (new) · backlog: [HARVESTER_ADMIN_WEB_V5_BACKLOG.md](docs/HARVESTER_ADMIN_WEB_V5_BACKLOG.md) (new)
+[Harvester Management API v5](docs/HARVESTER_MANAGEMENT_API_V5.md)
 
 ### DARK / ARK Persistent Identifiers
 
@@ -184,10 +185,12 @@ Note: dependent projects migrate `org.lareferencia.backend.*` → `org.lareferen
 
 ### Building the Platform
 
-Use the tag once it is listed on [GitHub Releases](https://github.com/lareferencia/lareferencia-platform/releases). To test the candidate before the tag exists, follow the [candidate checkout instructions](docs/ONBOARDING.md#test-the-rc5-candidate).
+For an existing installation, start with the [upgrade checklist](CHANGELOG.md#upgrading-from-500-rc5).
+
+Use the RC6 tag once it appears on [GitHub Releases](https://github.com/lareferencia/lareferencia-platform/releases). To test before the tag is available, follow the [RC6 candidate instructions](docs/ONBOARDING.md#build-the-rc6-candidate).
 
 ```bash
-git clone --branch 5.0.0-rc5 https://github.com/lareferencia/lareferencia-platform.git
+git clone --branch 5.0.0-rc6 https://github.com/lareferencia/lareferencia-platform.git
 cd lareferencia-platform
 
 # Prepare the exact module commits frozen in workspace.lock
@@ -219,7 +222,7 @@ OAI-PMH provider through Maven, run `mvn -pl lareferencia-oai-pmh package`.
 ### Running with Docker
 
 ```bash
-# Interactive wizard (deploy, backup/restore, maintenance, developer environment)
+# Interactive wizard for deployment, backups and maintenance
 ./Docker/docker.sh wizard
 
 # Production-like stack
@@ -229,7 +232,8 @@ OAI-PMH provider through Maven, run `mvn -pl lareferencia-oai-pmh package`.
 ./Docker/docker-dev.sh wizard
 ```
 
-See [DOCKER_DEV.md](docs/DOCKER_DEV.md) for the developer workflow and [BACKUP_RESTORE.md](docs/BACKUP_RESTORE.md) (new) for backup/restore.
+Before upgrading an existing installation, review [port bindings, database credentials and volume ownership](Docker/README.md#docker-upgrade-and-backup-guide).
+See [Backups and recovery](docs/BACKUP_RESTORE.md) for database dumps and full snapshots, or [Docker Dev](docs/DOCKER_DEV.md) for the isolated development workflow.
 
 ## 📦 Multi-Repo Workspace
 
@@ -259,10 +263,11 @@ For coordinated development and releases:
 ./githelper pr
 ```
 
-Active modules inherit the parent version; internal dependency versions are
-centralized and npm metadata follows the same version. The Python distribution
-uses `5.0.0rc5` for platform version `5.0.0-rc5`. Preparation commits these
-versions before publication. Legacy contributions retain their independent versions.
+The 12 Maven modules inherit the parent version, which also governs internal
+dependencies and npm metadata. Metadata Tools uses the Python equivalent
+`5.0.0rc6`. Run `./githelper version sync --check` to check the build
+version. Release preparation updates the packages and `VERSION` together.
+Legacy contributions retain their independent versions.
 Apply exactly one matching `release:*` label once all module PRs are merged and the
 coordinator lock is refreshed. Its merge publishes the prepared version after CI.
 See [githelper.md](githelper.md) for the complete workflow and recovery.
@@ -281,29 +286,6 @@ The skill covers module discovery, branches from main, implementation, tests,
 commits and coordinated PRs with an updated lock. Release preparation and
 publication apply when requested. Its supporting references and UI metadata
 are included in the same directory; no personal filesystem paths are required.
-
-### Download a Published Version
-
-Once the `5.0.0-rc5` tag is published:
-
-```bash
-git clone --branch 5.0.0-rc5 https://github.com/lareferencia/lareferencia-platform.git
-cd lareferencia-platform
-./githelper init
-./build.sh lareferencia
-# Or compile directly with Maven; no version-stamping command is needed:
-# mvn clean install -Plareferencia
-```
-
-To align an existing clean workspace with another release:
-
-```bash
-./githelper switch 5.0.0-rc5
-```
-
-Historical versions without workspace.lock retain their original installation
-instructions. GitHub's automatic source ZIP contains only the parent repository;
-use a Git clone or the complete platform ZIP attached to the release.
 
 ## 🔧 Configuration
 
@@ -334,7 +316,7 @@ java -jar lareferencia-shell.jar                                   # default: ./
 java -Dapp.config.dir=/etc/lrharvester/config -jar harvester.jar   # custom path
 ```
 
-Reference: [CONFIG_DIRECTORY.md](docs/CONFIG_DIRECTORY.md) · per-file, per-property reference for the harvester and shell, including which class reads each property and legacy keys no longer read: [CONFIGURATION_PROPERTIES.md](docs/CONFIGURATION_PROPERTIES.md) · pending config-cleanup proposal: [CONFIG_CLEANUP_PROPOSAL.md](docs/CONFIG_CLEANUP_PROPOSAL.md)
+Reference: [CONFIG_DIRECTORY.md](docs/CONFIG_DIRECTORY.md) · per-file, per-property reference for the harvester and shell, including which class reads each property and legacy keys no longer read: [CONFIGURATION_PROPERTIES.md](docs/CONFIGURATION_PROPERTIES.md)
 
 ## 🧪 Testing
 
@@ -361,7 +343,17 @@ python3 -m unittest discover -p 'test_*.py' # workspace/release tooling
 See the [full documentation index](docs/DOCUMENTATION_INDEX.md) for specialized
 guides, component manuals and historical records.
 
-## 📝 Upgrading to 5.0.0-rc5
+## 📝 Upgrading the platform
+
+### From RC5 to RC6
+
+Read the [RC6 upgrade checklist](CHANGELOG.md#upgrading-from-500-rc5) before switching versions.
+Use the updated Shell to check Flyway and confirm migration `5.0.0.18` succeeded
+before starting Harvester. Review existing enrichment rules, cleanup scripts,
+Docker network bindings and custom Solr actions. The [candidate checkout](docs/ONBOARDING.md#build-the-rc6-candidate)
+uses the pinned modules for testing while RC6 is in preparation.
+
+### From RC4 to RC5
 
 From RC4, check pending Flyway migrations with `database_info` and plan for one
 full validation per network. Review any scripts that call the former Python
@@ -402,7 +394,7 @@ Licensed under the **GNU Affero General Public License v3.0** — see [LICENSE.t
 
 **Email**: [soporte@lareferencia.redclara.net](mailto:soporte@lareferencia.redclara.net)
 
-When requesting support, include the platform version (e.g. `5.0.0-rc5`), affected module, relevant log excerpts, configuration snippets (without sensitive data) and steps to reproduce.
+When requesting support, include the platform version (e.g. `5.0.0-rc6`), affected module, relevant log excerpts, configuration snippets (without sensitive data) and steps to reproduce.
 
 - **Website**: [lareferencia.info](https://www.lareferencia.info)
 - **Issues**: [GitHub Issues](https://github.com/lareferencia/lareferencia-platform/issues)

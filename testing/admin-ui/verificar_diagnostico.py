@@ -1,4 +1,4 @@
-"""Recorrido de lectura sobre la copia de desarrollo descrita en docs/ADMIN_UI_VERIFICACION.md."""
+"""Recorrido de lectura sobre la copia de desarrollo descrita en docs/archive/verification/ADMIN_UI_VERIFICACION.md."""
 import argparse
 import getpass
 import os

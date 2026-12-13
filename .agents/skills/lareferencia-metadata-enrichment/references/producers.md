@@ -18,8 +18,8 @@ from pathlib import Path
 from enrichment_package import upsert_batch
 
 run = {
-    "network": "PY",
-    "snapshot": "4195",
+    "network": "EXAMPLE",
+    "snapshot": "1",
     "variant": "original",
     "exportId": "exp-example",
     "producer": "ods",
@@ -35,7 +35,7 @@ item = {
     "identifier": "oai:example:1",
     "metadataHash": "ABC123",
     "generatedAt": "2026-11-22T12:00:00Z",
-    "sourceRef": "PY/part-000001.jsonl.gz:1",
+    "sourceRef": "EXAMPLE/part-000001.jsonl.gz:1",
     "fields": {
         "dc.subject.ods": [
             {"value": "ODS-03"},
@@ -53,7 +53,7 @@ Input items may be streamed. Every call is atomic; the iterator must reach its e
 Use the existing v2 return envelope. The run descriptor above can be saved as `run.json`. A matching line is:
 
 ```json
-{"exportId":"exp-example","network":"PY","catalogId":"item-001","identifier":"oai:example:1","metadataHash":"ABC123","enrichment":{"id":"ods","type":"classification","schemaVersion":"1","runId":"ods-example-001","generatedAt":"2026-11-22T12:00:00Z","values":{"fields":{"dc.subject.ods":[{"value":"ODS-03"},{"value":"ODS-10"}]}}}}
+{"exportId":"exp-example","network":"EXAMPLE","catalogId":"item-001","identifier":"oai:example:1","metadataHash":"ABC123","enrichment":{"id":"ods","type":"classification","schemaVersion":"1","runId":"ods-example-001","generatedAt":"2026-11-22T12:00:00Z","values":{"fields":{"dc.subject.ods":[{"value":"ODS-03"},{"value":"ODS-10"}]}}}}
 ```
 
 ```sh

@@ -31,7 +31,7 @@ with the details ([DOCUMENTATION_INDEX.md](DOCUMENTATION_INDEX.md) for everythin
 | **Solr core** | A Solr index with its schema; solr-cores holds a configuration inventory. Current Compose stages oai from the provider and biblio from external VuFind for its Solr 9.11 runtime. |
 | **Snapshot** | Directory of a validation run's persisted state (catalog + validation DBs), used for reuse/rollback. |
 | **TaskManager / Worker** | The legacy engine's executor (`TaskManager`) and the unit that performs an action (`HarvestingWorker`, `SemanticIndexerWorker`, …). |
-| **Validation rules** | JSON-defined rules (dynamic schemas + i18n) executed per record. → [DYNAMIC_SCHEMA_REFACTORING.md](DYNAMIC_SCHEMA_REFACTORING.md) |
+| **Validation rules** | JSON-defined rules (dynamic schemas + i18n) executed per record. → [DYNAMIC_SCHEMA_REFACTORING.md](archive/DYNAMIC_SCHEMA_REFACTORING.md) |
 | **Workspace lock** | `workspace.lock`: exact commits of every manifest repository; identifies the module sources built together. → [githelper](../githelper.md) |
 | **Coordinator PR** | Platform PR that freezes the module commits and prepared common version; its labeled merge publishes the release after validation. → [githelper](../githelper.md) |
 | **Metadata export** | Read-only LGK extraction with mapping profiles, record provenance and a SQLite package index. → [METADATA_EXPORT.md](METADATA_EXPORT.md) |

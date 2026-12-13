@@ -41,7 +41,9 @@ Los módulos ajenos a la feature permanecen en su base congelada. El cambio de `
 
 - Escribir código y pruebas pertinentes en cada repositorio afectado. Respetar convenciones locales y evitar cambios ajenos al pedido.
 - Para cada fix o feature relevante, añadir una entrada breve en `CHANGELOG.md` de la raíz de plataforma, bajo `Unreleased`, agrupada en `Correcciones`, `Funcionalidades` o `Cambios` según corresponda. Explicar el efecto para quien instala o usa la plataforma e identificar el módulo cuando ayude. Enlazar el PR real cuando esté disponible, sin inventar números; completar el enlace después de abrirlo. Registrar una vez el cambio coordinado, aunque afecte varios módulos, y conservar las entradas pendientes de otros cambios.
-- Mantener herencia de versión del padre, dependencias internas centralizadas y versiones npm consistentes. No incrementar versiones para cada commit de feature; la preparación de release se encarga de ello.
+- Mantener la versión de compilación del POM padre y la sincronización de Maven, npm y Metadata Tools. En una rama de integración se conserva un solo SNAPSHOT durante todo el ciclo, por ejemplo `5.0.0-rc6-SNAPSHOT` y `5.0.0rc6.dev0` en Python. `VERSION` identifica la última release preparada o publicada. Es normal que difiera del POM hasta preparar la siguiente.
+- Identificar la compilación con el SHA de plataforma y los SHA de `workspace.lock`. En una copia limpia, `./githelper lock checkout` reproduce el lock incluso en una rama coordinada y deja los módulos en detached HEAD. Para desarrollar en las ramas registradas usar `./githelper init`. Comprobar la rama antes de editar o commitear.
+- Para iniciar un ciclo SNAPSHOT o cerrar una release, consultar [Ciclo de versiones](references/finish-and-release.md). Conservar la versión durante los cambios ordinarios de la rama.
 - Ejecutar pruebas focalizadas durante el desarrollo. Para cambios de integración o cuando se solicita la suite completa, ejecutar desde plataforma:
 
 ```bash
@@ -70,7 +72,7 @@ Para compilar, usar los scripts oficiales según el alcance:
 
 `build.sh` y `build-java.sh` omiten las pruebas. La compilación completa sin Docker no implica que las pruebas de integración con Testcontainers puedan ejecutarse sin Docker. No instalar Node global ni sustituir estos scripts por comandos ad hoc cuando el usuario solicita el build oficial.
 
-El preparador Python y sus pruebas viven en `lareferencia-metadata-tools`. El perfil de extracción Java vive en `lareferencia-shell/config/exports/`. Instalar el módulo con el extra `bibliographic` y ejecutar `python -m unittest discover -s tests` desde su raíz. Usar `lareferencia-metadata-export` para verificar el recorrido con un export real.
+La anotación, el preparador de clasificación, el calculador y sus pruebas viven en `lareferencia-metadata-tools`. Los perfiles de extracción Java viven en `lareferencia-shell/config/exports/`. Instalar el módulo con el extra `bibliographic` y ejecutar `python -m unittest discover -s tests` desde su raíz. Para una prueba de inferencia con el modelo real, instalar también `inference` en el entorno de cálculo y seguir `lareferencia-metadata-export`. Si el cambio afecta las etiquetas de clasificación, verificar su conservación en la escritura directa y en la conversión de JSONL a SQLite.
 
 ## Commits y PR
 
