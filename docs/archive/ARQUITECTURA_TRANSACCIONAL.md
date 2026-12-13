@@ -1,3 +1,5 @@
+> Historical record. For current instructions, see the platform documentation. [Current guides](../DOCUMENTATION_INDEX.md)
+
 # Arquitectura Transaccional - Sistema de Carga de Entidades
 **Status:** historical (decision record / analysis; see notes) · **Last verified:** 2026-09-23
 

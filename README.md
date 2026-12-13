@@ -9,7 +9,7 @@ The [parent POM](pom.xml) sets the build version. [VERSION](VERSION) stays at
 `5.0.0-rc5` until the next release is prepared. Record the platform commit and
 [workspace.lock](workspace.lock) to identify an exact build of the 16 modules.
 See [unreleased changes](CHANGELOG.md#unreleased) and the
-[published RC5 upgrade instructions](CHANGELOG.md#upgrading-from-500-rc4).
+[upgrade checklist for RC5 installations](CHANGELOG.md#upgrading-from-500-rc5).
 
 - Full OAI-PMH harvesting and a modernized standalone OAI-PMH data provider
 - Entity-based metadata processing with filesystem + SQLite storage
@@ -141,7 +141,7 @@ Full manual: [ISSUE_INCREMENTAL_RECORD_PROCESSING.md](docs/ISSUE_INCREMENTAL_REC
 - Application-level actions and worker parameters are managed via the v5 API and the Admin UI
 - Workflow engines: `workflow.engine=legacy` (TaskManager, default) or `flowable` (BPMN processes in `config/processes/`)
 
-Reference: [WORKFLOW_ACTIONS.md](docs/WORKFLOW_ACTIONS.md) (new) · analysis: [WORKERS_TASKS_ACTIONS_ANALYSIS.md](docs/WORKERS_TASKS_ACTIONS_ANALYSIS.md)
+[Workflow actions and scheduling](docs/WORKFLOW_ACTIONS.md)
 
 ### Harvester Management API v5 & Admin Web
 
@@ -151,7 +151,7 @@ Reference: [WORKFLOW_ACTIONS.md](docs/WORKFLOW_ACTIONS.md) (new) · analysis: [W
 - Admin Web: React + Vite, built into the Harvester `admin-static/` and served at `/admin/`. The read-only React Dashboard is built into `dashboard-static/` and served at `/dashboard/`. `/legacy`, `/rest`, `/public` and `/private` are not exposed as legacy application APIs.
 - Full setup, cookie/CSRF behavior, token lifecycle and authorization matrix: [Authentication and authorization](docs/AUTHENTICATION.md).
 
-Reference: [HARVESTER_MANAGEMENT_API_V5.md](docs/HARVESTER_MANAGEMENT_API_V5.md) · auth: [AUTHENTICATION.md](docs/AUTHENTICATION.md) (new) · backlog: [HARVESTER_ADMIN_WEB_V5_BACKLOG.md](docs/HARVESTER_ADMIN_WEB_V5_BACKLOG.md) (new)
+[Harvester Management API v5](docs/HARVESTER_MANAGEMENT_API_V5.md)
 
 ### DARK / ARK Persistent Identifiers
 
@@ -185,6 +185,8 @@ Note: dependent projects migrate `org.lareferencia.backend.*` → `org.lareferen
 > Step-by-step developer setup (prerequisites, profiles, run modes, testing): [ONBOARDING.md](docs/ONBOARDING.md)
 
 ### Building the Platform
+
+For an existing installation, start with the [upgrade checklist](CHANGELOG.md#upgrading-from-500-rc5).
 
 For the [published RC5](https://github.com/lareferencia/lareferencia-platform/releases/tag/5.0.0-rc5), use the commands below. To build the exact development snapshot, follow the [RC6 checkout instructions](docs/ONBOARDING.md#build-the-rc6-snapshot).
 
@@ -286,29 +288,6 @@ commits and coordinated PRs with an updated lock. Release preparation and
 publication apply when requested. Its supporting references and UI metadata
 are included in the same directory; no personal filesystem paths are required.
 
-### Download a Published Version
-
-To install the published `5.0.0-rc5` tag:
-
-```bash
-git clone --branch 5.0.0-rc5 https://github.com/lareferencia/lareferencia-platform.git
-cd lareferencia-platform
-./githelper init
-./build.sh lareferencia
-# Or compile directly with Maven; no version-stamping command is needed:
-# mvn clean install -Plareferencia
-```
-
-To align an existing clean workspace with another release:
-
-```bash
-./githelper switch 5.0.0-rc5
-```
-
-Historical versions without workspace.lock retain their original installation
-instructions. GitHub's automatic source ZIP contains only the parent repository;
-use a Git clone or the complete platform ZIP attached to the release.
-
 ## 🔧 Configuration
 
 Each Java application module has a `config/` directory following this model (not all modules use every entry; `application.properties.d/` is used by the harvester and shell):
@@ -338,7 +317,7 @@ java -jar lareferencia-shell.jar                                   # default: ./
 java -Dapp.config.dir=/etc/lrharvester/config -jar harvester.jar   # custom path
 ```
 
-Reference: [CONFIG_DIRECTORY.md](docs/CONFIG_DIRECTORY.md) · per-file, per-property reference for the harvester and shell, including which class reads each property and legacy keys no longer read: [CONFIGURATION_PROPERTIES.md](docs/CONFIGURATION_PROPERTIES.md) · pending config-cleanup proposal: [CONFIG_CLEANUP_PROPOSAL.md](docs/CONFIG_CLEANUP_PROPOSAL.md)
+Reference: [CONFIG_DIRECTORY.md](docs/CONFIG_DIRECTORY.md) · per-file, per-property reference for the harvester and shell, including which class reads each property and legacy keys no longer read: [CONFIGURATION_PROPERTIES.md](docs/CONFIGURATION_PROPERTIES.md)
 
 ## 🧪 Testing
 
@@ -365,7 +344,17 @@ python3 -m unittest discover -p 'test_*.py' # workspace/release tooling
 See the [full documentation index](docs/DOCUMENTATION_INDEX.md) for specialized
 guides, component manuals and historical records.
 
-## 📝 Upgrading to 5.0.0-rc5
+## 📝 Upgrading the platform
+
+### From RC5 to RC6
+
+Read the [RC6 upgrade checklist](CHANGELOG.md#upgrading-from-500-rc5) before switching versions.
+Use the updated Shell to check Flyway and confirm migration `5.0.0.18` succeeded
+before starting Harvester. Review existing enrichment rules, cleanup scripts,
+Docker network bindings and custom Solr actions. The [development checkout](docs/ONBOARDING.md#build-the-rc6-snapshot)
+uses the pinned modules for testing while RC6 is in preparation.
+
+### From RC4 to RC5
 
 From RC4, check pending Flyway migrations with `database_info` and plan for one
 full validation per network. Review any scripts that call the former Python

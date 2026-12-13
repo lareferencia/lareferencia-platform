@@ -1,8 +1,10 @@
+> Historical record. For current instructions, see the platform documentation. [Current guides](../DOCUMENTATION_INDEX.md)
+
 # Sistema de Autenticación Basado en Archivos
 
 **Status:** historical · **Last verified:** 2026-09-29
 
-> **Histórico, no usar como runbook actual.** El mecanismo descrito aquí fue retirado de Harvester v5: ya no se usan `users.properties`, Basic Auth, `add-user.py`, AngularJS `/legacy` ni estos roles. No seguir estos pasos para instalaciones actuales. La referencia vigente, con el alta del primer administrador, sesiones, CSRF, tokens y permisos por red, es [`AUTHENTICATION.md`](AUTHENTICATION.md).
+> **Histórico, no usar como runbook actual.** El mecanismo descrito aquí fue retirado de Harvester v5: ya no se usan `users.properties`, Basic Auth, `add-user.py`, AngularJS `/legacy` ni estos roles. No seguir estos pasos para instalaciones actuales. La referencia vigente, con el alta del primer administrador, sesiones, CSRF, tokens y permisos por red, es [`AUTHENTICATION.md`](../AUTHENTICATION.md).
 ## Descripción General
 
 Se implementó un nuevo sistema de autenticación para reemplazar el sistema básico de autenticación HTTP (basic-auth). El nuevo sistema es más flexible y seguro, permitiendo:

@@ -1,10 +1,12 @@
+> Historical record. For current instructions, see the platform documentation. [Current guides](../DOCUMENTATION_INDEX.md)
+
 # Harvester Admin Web v5 — Backlog
 
 **Status:** current · **Last verified:** 2026-09-23
 
 The v5 administration UI (React 19 + Vite + Material UI) and the `/api/v5` management API are
 **implemented and merged to `main`**. This document tracks the pending work extracted from the archived
-technical plan ([`archive/HARVESTER_ADMIN_WEB_V5_TECHNICAL_PLAN.md`](archive/HARVESTER_ADMIN_WEB_V5_TECHNICAL_PLAN.md),
+technical plan ([`archive/HARVESTER_ADMIN_WEB_V5_TECHNICAL_PLAN.md`](HARVESTER_ADMIN_WEB_V5_TECHNICAL_PLAN.md),
 sections 5.2, 5.3 and 9.1) and confirmed still missing as of 2026-09-23.
 
 ## P1 — Needed for production hardening

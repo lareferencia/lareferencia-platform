@@ -3,8 +3,8 @@
 **Status:** current · **Last verified:** 2026-09-23
 
 Operational reference for how network actions are defined, configured, scheduled and executed.
-Decision records: [`WORKERS_TASKS_ACTIONS_ANALYSIS.md`](WORKERS_TASKS_ACTIONS_ANALYSIS.md) and
-[`IMPLEMENTACION_CONFIGURACION_ACCIONES_2026-08-27.md`](IMPLEMENTACION_CONFIGURACION_ACCIONES_2026-08-27.md).
+Decision records: [`WORKERS_TASKS_ACTIONS_ANALYSIS.md`](archive/WORKERS_TASKS_ACTIONS_ANALYSIS.md) and
+[`IMPLEMENTACION_CONFIGURACION_ACCIONES_2026-08-27.md`](archive/IMPLEMENTACION_CONFIGURACION_ACCIONES_2026-08-27.md).
 
 ## Snapshot and XML cleanup
 

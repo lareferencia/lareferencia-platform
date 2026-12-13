@@ -399,7 +399,7 @@ Las reglas del resumen corresponden al snapshot consultado. El campo nullable
 `occurrenceCaptureEnabled` indica la política efectiva de captura por regla en
 las nuevas validaciones. Un valor nulo identifica evidencia histórica insuficiente.
 Los antiguos snapshots sin definición archivada pueden devolver una etiqueta
-numérica y metadatos de regla nulos. [Semántica y pruebas históricas](DASHBOARD_ETAPA_2_EVIDENCIAS.md).
+numérica y metadatos de regla nulos. [Semántica y pruebas históricas](archive/verification/DASHBOARD_ETAPA_2_EVIDENCIAS.md).
 
 El diagnóstico de cada registro incluye las reglas con resultado **No aplica** en `notApplicableRuleIds` (API de administración) o `notApplicableRulesID` (API del dashboard). Una regla omitida deja intacta la validez del registro. Se excluye de los recuentos de cumplimiento e incumplimiento por regla, de los filtros `RULE_VALID` y `RULE_INVALID` para esa regla y de las ocurrencias.
 
@@ -439,7 +439,7 @@ Los tipos disponibles son:
 - `CANCEL_ALL`: detiene y limpia la cola de la red.
 - `RESCHEDULE`: vuelve a programar la red según su cron.
 
-Los comandos devuelven `202 Accepted` y un recibo con `requestId`, red, hora, resultado, mensaje y ruta de runtime. Los lotes devuelven un recibo padre y un resultado hijo por red en el orden solicitado. Si una red tiene la acción deshabilitada, su hijo indica `REJECTED` y explica el motivo. Se conservan los resultados del resto de redes. En el motor legacy, el `requestId` de cada hijo admitido para `RUN_ACTION` identifica el grupo de workers en `GET /api/v5/runtime/executions`. [Verificación desde el admin](ADMIN_UI_OPERACIONES.md)
+Los comandos devuelven `202 Accepted` y un recibo con `requestId`, red, hora, resultado, mensaje y ruta de runtime. Los lotes devuelven un recibo padre y un resultado hijo por red en el orden solicitado. Si una red tiene la acción deshabilitada, su hijo indica `REJECTED` y explica el motivo. Se conservan los resultados del resto de redes. En el motor legacy, el `requestId` de cada hijo admitido para `RUN_ACTION` identifica el grupo de workers en `GET /api/v5/runtime/executions`. [Verificación desde el admin](archive/verification/ADMIN_UI_OPERACIONES.md)
 
 El runtime declara `engineType` y `cancellationScope`. En legacy el alcance de cancelación es la red; en Flowable puede ser un proceso.
 

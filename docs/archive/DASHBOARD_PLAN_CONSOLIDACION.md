@@ -1,8 +1,10 @@
+> Historical record. For current instructions, see the platform documentation. [Current guides](../DOCUMENTATION_INDEX.md)
+
 # Plan de consolidación del admin-ui y las APIs del harvester
 
 **Estado:** registro histórico del relevo. El estado de RC5 está en el
-[changelog](../CHANGELOG.md#500-rc5) y los contratos vigentes en la
-[referencia de la API v5](HARVESTER_MANAGEMENT_API_V5.md).
+[changelog](../../CHANGELOG.md#500-rc5) y los contratos vigentes en la
+[referencia de la API v5](../HARVESTER_MANAGEMENT_API_V5.md).
 
 Relevo del 19 de noviembre de 2026 · Rama coordinada `codex/rc5-pre`. Las etapas 1 y 2 están implementadas y probadas en el workspace. La etapa 2 actualiza también el tipo del resumen en admin-web. La etapa 1 abarca tres repositorios Git independientes: plataforma (plan, documentación y changelog), core-lib (consultas SQLite) y lrharvester-app (adaptador, operadores y regresiones). El lock de plataforma fija las versiones previas. Al preparar la integración, incluir los cambios de ambos módulos y actualizar el lock mediante el flujo coordinado.
 
@@ -26,7 +28,7 @@ mvn -Plareferencia -pl lareferencia-lrharvester-app -am -Dno-frontends \
   -Dsurefire.failIfNoSpecifiedTests=false test
 ```
 
-Resultado local: **31 casos aprobados** en esas cinco clases, incluidos 13 de la [nueva regresión MockMvc + SQLite](../lareferencia-lrharvester-app/src/test/java/org/lareferencia/backend/api/v5/ApiV5DiagnosticsSQLiteTest.java). La prueba ejerce binding HTTP, controladores, servicios, SQL y serialización JSON, con resolución de snapshots y autorización simuladas. La validación a través del gateway y con sesiones reales corresponde a la etapa 3.
+Resultado local: **31 casos aprobados** en esas cinco clases, incluidos 13 de la [nueva regresión MockMvc + SQLite](../../lareferencia-lrharvester-app/src/test/java/org/lareferencia/backend/api/v5/ApiV5DiagnosticsSQLiteTest.java). La prueba ejerce binding HTTP, controladores, servicios, SQL y serialización JSON, con resolución de snapshots y autorización simuladas. La validación a través del gateway y con sesiones reales corresponde a la etapa 3.
 
 También se comprobó una copia temporal de la base y su WAL de `AREANDINA/snapshots/snapshot_6/validation`, en el volumen de desarrollo de Docker. SQLite informó integridad correcta. Había **4.000 registros activos**. Aplicando el filtro «aprueba la regla 5», tanto la página compatible como el resumen y la página nativos devolvieron **1.871** como total. Para la regla 10, la suma de las frecuencias en esa selección fue **7.623** de **9.971** ocurrencias globales. La búsqueda EQ de un identificador recuperado de esa página devolvió un registro. Los valores dependen de esa copia local. La suite automatizada usa una base temporal independiente.
 
@@ -41,7 +43,7 @@ WHERE v.deleted = 0 AND v.rule_5 = 1 AND o.rule_id = 10;
 
 ## Etapa 2 · Integridad histórica y significado del detalle · Verificada localmente
 
-La [reproducción y los resultados de F4, F6 y F10](DASHBOARD_ETAPA_2_EVIDENCIAS.md) incluyen el antes/después por HTTP, la copia de Docker utilizada y los casos de históricos incompletos. Los criterios siguientes definen el alcance verificado.
+La [reproducción y los resultados de F4, F6 y F10](verification/DASHBOARD_ETAPA_2_EVIDENCIAS.md) incluyen el antes/después por HTTP, la copia de Docker utilizada y los casos de históricos incompletos. Los criterios siguientes definen el alcance verificado.
 
 - **F4.** Finalizar S1 con una regla, editar el validador desde la API y recargar el snapshot desde JPA. Repetir con regla añadida, renombrada, retirada y con sustitución del validador. Determinar cómo leer los IDs, nombres, cuantificadores y obligatoriedad vigentes al finalizar S1. Verificar contra el esquema SQLite y el resumen persistido antes de elegir un formato adicional.
 - **F6.** Definir los estados que se pueden distinguir al consultar ocurrencias para una regla: detalle guardado, captura desactivada y disponibilidad desconocida en datos históricos. Incluir campo ausente y regla sin almacenamiento de valores.
@@ -56,7 +58,7 @@ Para F5, la propuesta es mantener el adaptador bajo `/api/v5/dashboard` y compar
 
 ## Etapa 4 · Recorridos del admin-ui · Verificación local
 
-Se adelantó esta etapa por prioridad del admin. El [informe de verificación funcional](ADMIN_UI_VERIFICACION.md) registra las correcciones de F6–F9 en la interfaz, dos fallos de sesión y permisos, las pruebas en Chrome contra una copia de Docker y las operaciones pendientes para el cierre transversal. Los criterios del plan se conservan a continuación.
+Se adelantó esta etapa por prioridad del admin. El [informe de verificación funcional](verification/ADMIN_UI_VERIFICACION.md) registra las correcciones de F6–F9 en la interfaz, dos fallos de sesión y permisos, las pruebas en Chrome contra una copia de Docker y las operaciones pendientes para el cierre transversal. Los criterios del plan se conservan a continuación.
 
 - **F7.** Diferenciar fallo parcial, carga y cero coincidencias. Permitir reintento de la tabla conservando filtros y página.
 - **F8.** Seleccionar el último snapshot válido independientemente de la primera página. Paginar todo el historial. Validar pertenencia de los enlaces profundos y coherencia entre cabecera, resumen y registros.
@@ -65,9 +67,9 @@ Se adelantó esta etapa por prioridad del admin. El [informe de verificación fu
 
 ## Etapa 5 · Regresión transversal y rendimiento · En curso
 
-Se comprobó en el admin el estado terminal de las cosechas completas, la cancelación y las acciones por lote sobre datos copiados de Docker. El [registro de operaciones](ADMIN_UI_OPERACIONES.md) conserva la reproducción del rechazo parcial, la corrección y las comprobaciones sobre snapshots, ejecuciones y SQLite.
+Se comprobó en el admin el estado terminal de las cosechas completas, la cancelación y las acciones por lote sobre datos copiados de Docker. El [registro de operaciones](verification/ADMIN_UI_OPERACIONES.md) conserva la reproducción del rechazo parcial, la corrección y las comprobaciones sobre snapshots, ejecuciones y SQLite.
 
-La acción «Indexar en el buscador» quedó verificada desde Chrome. Los 3.444 identificadores del snapshot PA #4 coincidieron con Solr y el índice persistió tras reiniciar el servicio. [Evidencia y reproducción](ADMIN_UI_INDEXACION.md)
+La acción «Indexar en el buscador» quedó verificada desde Chrome. Los 3.444 identificadores del snapshot PA #4 coincidieron con Solr y el índice persistió tras reiniciar el servicio. [Evidencia y reproducción](verification/ADMIN_UI_INDEXACION.md)
 
 Se puede iniciar el inventario y tomar medidas de referencia mientras avanzan las etapas anteriores. Cruzar controladores, consumidores y OpenAPI. Registrar para cada familia los métodos, contratos de error, paginación, roles y ámbito: sesión/usuarios, redes/snapshots, validadores/transformadores/reglas, acciones/comandos/runtime, transferencias y dARK. En una instalación desechable probar éxito, entrada inválida y permiso denegado. En comandos asíncronos verificar también el estado final de ejecución.
 

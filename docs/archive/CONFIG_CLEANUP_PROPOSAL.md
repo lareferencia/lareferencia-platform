@@ -1,8 +1,10 @@
+> Historical record. For current instructions, see the platform documentation. [Current guides](../DOCUMENTATION_INDEX.md)
+
 # Configuration Cleanup Proposal — `application.properties.d`
 
 **Status:** proposed (on hold — configs deliberately untouched by decision on 2026-09-23) · **Last verified:** 2026-09-23
 
-During the 2026-09-23 configuration audit ([`CONFIGURATION_PROPERTIES.md`](CONFIGURATION_PROPERTIES.md)),
+During the 2026-09-23 configuration audit ([`CONFIGURATION_PROPERTIES.md`](../CONFIGURATION_PROPERTIES.md)),
 several keys present in the versioned config fragments and templates were found to be
 **not read by any code** ("dead keys"), plus one in-file comment that contradicts the code.
 This document records the proposed cleanup so it can be reviewed and executed later.
@@ -94,7 +96,7 @@ The template is **more stale than the live local file**. Proposed changes:
 
 - `config.dir.path` block (lines ~22-24) → replaced by a comment pointing to the real
   mechanism: `app.config.dir` via `ConfigPathResolver` (see
-  [`CONFIG_DIRECTORY.md`](CONFIG_DIRECTORY.md)).
+  [`CONFIG_DIRECTORY.md`](../CONFIG_DIRECTORY.md)).
 - `dark.minter.url=http://minter.dark-pid.net/load` (section 6, v4 leftover) → removed;
   replaced by a comment stating that dARK is configured in
   `application.properties.d/07-dark.properties` (`dark.minter.base-url`, `dark.authority-id`, …).
@@ -103,7 +105,7 @@ The template is **more stale than the live local file**. Proposed changes:
   worker bean with `serialLaneId` in `config/beans/*actions.xml` and enforced by the
   `TaskManager` queue map; the live keys are `workflow.max-queued-processes` plus the
   optional `workflow.max-queued-per-lane` (default 10) and `workflow.scheduler-pool-size`
-  (default 5). See [`WORKFLOW_ACTIONS.md`](WORKFLOW_ACTIONS.md).
+  (default 5). See [`WORKFLOW_ACTIONS.md`](../WORKFLOW_ACTIONS.md).
 
 ---
 
@@ -125,17 +127,17 @@ The shell's own `application.properties.model` does not contain any of these key
 
 ## D. Documentation sync (same change)
 
-- [`CONFIGURATION_PROPERTIES.md`](CONFIGURATION_PROPERTIES.md): remove the table rows of
+- [`CONFIGURATION_PROPERTIES.md`](../CONFIGURATION_PROPERTIES.md): remove the table rows of
   the deleted keys and rewrite the *Maintenance notes* section to reflect that the
   cleanup was applied (with date).
-- Check [`WORKFLOW_ACTIONS.md`](WORKFLOW_ACTIONS.md) and [`AUTHENTICATION.md`](AUTHENTICATION.md)
+- Check [`WORKFLOW_ACTIONS.md`](../WORKFLOW_ACTIONS.md) and [`AUTHENTICATION.md`](../AUTHENTICATION.md)
   for references to removed keys.
 
 ---
 
 ## E. `lareferencia-dashboard-rest` (added 2026-09-23 after documenting the module)
 
-Discovered while extending [`CONFIGURATION_PROPERTIES.md`](CONFIGURATION_PROPERTIES.md) to the dashboard:
+Discovered while extending [`CONFIGURATION_PROPERTIES.md`](../CONFIGURATION_PROPERTIES.md) to the dashboard:
 
 - `config/application.properties.model` carries a legacy `solr.host` + `elastic.*` block
   (host, port, username, password, useSSL, authenticate) that the live gitignored base no
@@ -183,6 +185,6 @@ Discovered while extending [`CONFIGURATION_PROPERTIES.md`](CONFIGURATION_PROPERT
 5. Re-run a startup afterwards and confirm the `[PropertiesLoader] Loaded: <filename>`
    lines and no behavioral change (all removed keys were dead).
 
-Related: [`CONFIGURATION_PROPERTIES.md`](CONFIGURATION_PROPERTIES.md) ·
-[`CONFIG_DIRECTORY.md`](CONFIG_DIRECTORY.md) · [`WORKFLOW_ACTIONS.md`](WORKFLOW_ACTIONS.md) ·
-[`AUTHENTICATION.md`](AUTHENTICATION.md)
+Related: [`CONFIGURATION_PROPERTIES.md`](../CONFIGURATION_PROPERTIES.md) ·
+[`CONFIG_DIRECTORY.md`](../CONFIG_DIRECTORY.md) · [`WORKFLOW_ACTIONS.md`](../WORKFLOW_ACTIONS.md) ·
+[`AUTHENTICATION.md`](../AUTHENTICATION.md)

@@ -1,10 +1,12 @@
+> Historical record. For current instructions, see the platform documentation. [Current guides](../DOCUMENTATION_INDEX.md)
+
 # 5.0.0-rc4: alcance de fuentes y estado de integración
 
 **Status:** historical · **Scope:** RC4 integration review, 2026-11-16
 
 The [published RC4 notes](https://github.com/lareferencia/lareferencia-platform/releases/tag/5.0.0-rc4)
 identify the final consolidated RC4 snapshot. For RC5, see the
-[changelog](../CHANGELOG.md#500-rc5).
+[changelog](../../CHANGELOG.md#500-rc5).
 
 ## Contenido consolidado
 
@@ -26,7 +28,7 @@ La primera publicación de rc4 apuntaba a `32b4719`. Su sustitución por esta re
 fue autorizada expresamente y conserva un respaldo verificado de los archivos
 anteriores. El workflow normal sigue conservando publicaciones existentes; la
 reedición de una candidata requiere los parámetros explícitos de sustitución y el
-SHA anterior esperado. Véase [el procedimiento](../githelper.md#reedición-explícita-de-una-candidata).
+SHA anterior esperado. Véase [el procedimiento](../../githelper.md#reedición-explícita-de-una-candidata).
 
 ## Módulos y versiones
 
@@ -47,7 +49,7 @@ checkout publicado. Para desarrollar, `feature start` crea ramas desde main,
 `release prepare` deja la versión escrita antes del merge. Después de integrar
 los PR de módulos, se repite para capturar sus SHA finales. CI valida lock y
 versiones y compila una descarga limpia. El merge del coordinador etiquetado
-publica esa versión. Consulte [githelper](../githelper.md).
+publica esa versión. Consulte [githelper](../../githelper.md).
 
 ## Comportamiento documentado en esta revisión
 
@@ -73,5 +75,5 @@ La compilación no equivale a una validación de navegador del Dashboard. Sus
 pruebas end-to-end, traducciones y despliegue TLS que sigan pendientes se mantienen
 marcados en [la guía de migración](DASHBOARD_V5_MIGRATION.md).
 
-Referencias: [instalación](ONBOARDING.md), [arquitectura](ARCHITECTURE.md),
-[exportación](METADATA_EXPORT.md), [formato de intercambio](METADATA_EXCHANGE_FORMAT.md).
+Referencias: [instalación](../ONBOARDING.md), [arquitectura](../ARCHITECTURE.md),
+[exportación](../METADATA_EXPORT.md), [formato de intercambio](../METADATA_EXCHANGE_FORMAT.md).

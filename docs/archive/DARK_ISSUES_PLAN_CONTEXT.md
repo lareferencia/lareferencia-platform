@@ -1,3 +1,5 @@
+> Historical record. For current instructions, see the platform documentation. [Current guides](../DOCUMENTATION_INDEX.md)
+
 # Plan de implementación para operaciones manuales dARK
 
 ## Propósito y alcance

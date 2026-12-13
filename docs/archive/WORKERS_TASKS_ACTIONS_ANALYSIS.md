@@ -1,3 +1,5 @@
+> Historical record. For current instructions, see the platform documentation. [Current guides](../DOCUMENTATION_INDEX.md)
+
 # Workers, tasks y actions
 
 **Status:** historical (decision record / analysis; see notes) · **Last verified:** 2026-09-23

@@ -1,3 +1,5 @@
+> Historical record. For current instructions, see the platform documentation. [Current guides](../DOCUMENTATION_INDEX.md)
+
 # Docker: backlog de mejoras
 
 Este documento reúne mejoras pendientes para el entorno Docker de LA Referencia Platform. Es una lista de trabajo, no confirma que las mejoras estén implementadas.

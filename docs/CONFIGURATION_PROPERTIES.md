@@ -278,7 +278,7 @@ plus two blocks worth flagging:
 ## Maintenance notes (2026-09-23 review)
 
 Pending: the proposed removal of these keys (plus template and local-file hygiene) is
-documented in [`CONFIG_CLEANUP_PROPOSAL.md`](CONFIG_CLEANUP_PROPOSAL.md) — the config
+documented in [`CONFIG_CLEANUP_PROPOSAL.md`](archive/CONFIG_CLEANUP_PROPOSAL.md) — the config
 files themselves are untouched as of 2026-09-23.
 
 Keys present in config but not read by current code (safe cleanup candidates — confirm per

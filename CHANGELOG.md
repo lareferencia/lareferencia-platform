@@ -151,6 +151,8 @@ This migration adds the JSONB column `network.resource_link_xpaths`. It moves ea
 
 ### Development and documentation
 
+- The [documentation index](docs/DOCUMENTATION_INDEX.md) groups current guides by task. Earlier plans, migration records and verification procedures are preserved in the [archive](docs/archive/README.md).
+
 - During development, `codex/rc6-pre` uses `5.0.0-rc6-SNAPSHOT` for Maven and npm and `5.0.0rc6.dev0` for Metadata Tools. Release preparation updates `VERSION` from RC5. The branch coordinates 13 versioned modules including Entity REST. Solr Cores and both legacy contributions remain pinned. Use the platform commit and all 16 module revisions to reproduce a [development build](docs/ONBOARDING.md#build-the-rc6-snapshot).
 - Dashboard CI type-checks the test suite. Run `npm test -- --coverage` from the Dashboard’s `web/` directory for a V8 coverage report.
 - The FCT/RCAAP demo includes importable [validation](validators/fct-rcaap-demo.json) and [transformation](transformers/fct-rcaap-demo.json) profiles with Portuguese walkthroughs for [validation](validators/fct-rcaap-demo.md) and [transformation](transformers/fct-rcaap-demo.md) on harvested AREANDINA records.

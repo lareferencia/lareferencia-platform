@@ -1,3 +1,5 @@
+> Historical record. For current instructions, see the platform documentation. [Current guides](../DOCUMENTATION_INDEX.md)
+
 # Future Validator and Transformer Parallelization
 
 **Status:** design proposal supported by source inspection; not implemented.

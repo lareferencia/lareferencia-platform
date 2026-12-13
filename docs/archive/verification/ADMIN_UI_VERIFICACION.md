@@ -1,3 +1,5 @@
+> Archived verification procedure. Use disposable test data and check the current configuration before running it. [Current guides](../../DOCUMENTATION_INDEX.md)
+
 # Verificación funcional del admin
 
 ## Cómo repetir las pruebas
@@ -10,7 +12,7 @@ En el módulo admin-web, con las dependencias de su lock instaladas y el Node pr
 ./node/node node_modules/vitest/vitest.mjs run
 ```
 
-Las regresiones específicas se encuentran en [diagnóstico](../lareferencia-lrharvester-admin-web/src/features/diagnostics/DiagnosticsPage.test.tsx), [sesión](../lareferencia-lrharvester-admin-web/src/auth/session-expiration.test.tsx) y [listado de redes](../lareferencia-lrharvester-admin-web/src/features/networks/NetworkListPage.test.tsx).
+Las regresiones específicas se encuentran en [diagnóstico](../../../lareferencia-lrharvester-admin-web/src/features/diagnostics/DiagnosticsPage.test.tsx), [sesión](../../../lareferencia-lrharvester-admin-web/src/auth/session-expiration.test.tsx) y [listado de redes](../../../lareferencia-lrharvester-admin-web/src/features/networks/NetworkListPage.test.tsx).
 
 Desde plataforma, usar un **PostgreSQL de pruebas vacío y desechable** para la suite Java. Las pruebas de tags crean y eliminan esquema. El runner espera la cuenta `postgres` y la contraseña de fixture `indexing-test`. La base de la suite es independiente de la copia de datos del navegador.
 
@@ -27,4 +29,4 @@ La selección comprende consultas sobre SQLite real, controladores MockMvc, auto
 python3 testing/admin-ui/verificar_diagnostico.py "http://127.0.0.1:${PUERTO_ADMIN}" "${USUARIO_ADMIN_PRUEBA}"
 ```
 
-La prueba solicita la contraseña por terminal o lee `ADMIN_TEST_PASSWORD`. Verifica peticiones, respuestas, datos renderizados, recarga y recuperación de un 503 simulado en el navegador. Usa los IDs y cifras de esta copia. [Prueba de navegador](../testing/admin-ui/verificar_diagnostico.py)
+La prueba solicita la contraseña por terminal o lee `ADMIN_TEST_PASSWORD`. Verifica peticiones, respuestas, datos renderizados, recarga y recuperación de un 503 simulado en el navegador. Usa los IDs y cifras de esta copia. [Prueba de navegador](../../../testing/admin-ui/verificar_diagnostico.py)

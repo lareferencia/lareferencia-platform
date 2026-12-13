@@ -1,3 +1,5 @@
+> Historical record. For current instructions, see the platform documentation. [Current guides](../DOCUMENTATION_INDEX.md)
+
 # Propuesta de actualización de documentación — lareferencia-platform
 
 **Status:** historical · **Last verified:** 2026-09-23
@@ -5,7 +7,7 @@
 **Fecha:** 2026-09-23 · **Autor:** análisis asistido (Claude) · **Alcance:** toda la documentación del workspace
 **Método:** verificación de cada documento contra el código actual (solo lectura), + análisis de los commits de los últimos 2 meses (2026-07-23 → 2026-09-23) en el repo externo y en los 15 componentes anidados.
 
-> **EJECUTADO el 2026-09-23:** el plan se aplicó (fases 1-6) y el borrador `README.proposed.md` se fusionó en `README.md` (el fichero ya no existe). Este documento se conserva como registro de decisión; el índice vigente está en [`DOCUMENTATION_INDEX.md`](DOCUMENTATION_INDEX.md).
+> **EJECUTADO el 2026-09-23:** el plan se aplicó (fases 1-6) y el borrador `README.proposed.md` se fusionó en `README.md` (el fichero ya no existe). Este documento se conserva como registro de decisión; el índice vigente está en [`DOCUMENTATION_INDEX.md`](../DOCUMENTATION_INDEX.md).
 
 ---
 

@@ -1,11 +1,13 @@
+> Historical record. For current instructions, see the platform documentation. [Current guides](../DOCUMENTATION_INDEX.md)
+
 # Análisis del TaskManager del Harvester
 
-> Actualización: la implementación posterior y su estado de comprobación están en [TaskManager implementado](../lareferencia-core-lib/docs/TASKMANAGER_IMPLEMENTACION.md). Este documento conserva el análisis previo.
+> Actualización: la implementación posterior y su estado de comprobación están en [TaskManager implementado](../../lareferencia-core-lib/docs/TASKMANAGER_IMPLEMENTACION.md). Este documento conserva el análisis previo.
 
 
 **Propósito:** dejar evidencia del comportamiento actual de encolamiento y ejecución en `lareferencia-core-lib` para que otro agente evalúe cambios. Es un análisis del código existente; no propone ni implementa cambios.
 
-**Revisión ampliada (2026-10-02):** [propuesta y evidencia en core-lib](../lareferencia-core-lib/docs/TASKMANAGER_PROPUESTA_MEJORA.md). Precisa tres aspectos de este inventario: el drenaje no garantiza FIFO porque un worker bloqueado vuelve al final; la cancelación del future no confirma salida del cuerpo del worker; y la exclusión es por ID de contexto, que en comandos manuales dARK no es el ID de red. También documenta la configuración de lanes en BD, las carreras de creación de colas y las diferencias de admisión entre APIs.
+**Revisión ampliada (2026-10-02):** [propuesta y evidencia en core-lib](../../lareferencia-core-lib/docs/TASKMANAGER_PROPUESTA_MEJORA.md). Precisa tres aspectos de este inventario: el drenaje no garantiza FIFO porque un worker bloqueado vuelve al final; la cancelación del future no confirma salida del cuerpo del worker; y la exclusión es por ID de contexto, que en comandos manuales dARK no es el ID de red. También documenta la configuración de lanes en BD, las carreras de creación de colas y las diferencias de admisión entre APIs.
 
 ## Alcance y selección del motor
 

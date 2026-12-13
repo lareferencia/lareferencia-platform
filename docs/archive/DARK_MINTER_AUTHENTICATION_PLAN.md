@@ -1,3 +1,5 @@
+> Historical record. For current instructions, see the platform documentation. [Current guides](../DOCUMENTATION_INDEX.md)
+
 # Plan de autenticación del minter y gestión de claves dARK
 
 Fecha: 11 de octubre de 2026. Estado: primera implementación disponible; integración remota y recuperación durable pendientes. El avance y las limitaciones se detallan en la sección 14.

@@ -1,11 +1,13 @@
+> Historical record. For current instructions, see the platform documentation. [Current guides](../DOCUMENTATION_INDEX.md)
+
 # Migración del Repository Dashboard a la autenticación y API v5
 
 **Status:** historical · **Plan snapshot:** 2026-11-16
 
 RC5 builds and serves the React application from `web/`. This record describes
 the earlier Angular integration and preserves its original checklist.
-For RC5, use the [Dashboard configuration guide](../lareferencia-repository-dashboard/docs/CONFIGURATION.md),
-[Docker Dev](DOCKER_DEV.md#harvester-admin-web) and the [API v5 reference](HARVESTER_MANAGEMENT_API_V5.md).
+For RC5, use the [Dashboard configuration guide](../../lareferencia-repository-dashboard/docs/CONFIGURATION.md),
+[Docker Dev](../DOCKER_DEV.md#harvester-admin-web) and the [API v5 reference](../HARVESTER_MANAGEMENT_API_V5.md).
 
 Este documento es el plan de trabajo para migrar `lareferencia-repository-dashboard`
 (Angular) al esquema local de autenticación y consultas del Harvester v5. Actualizar
@@ -58,7 +60,7 @@ no tiene puerto publicado. Las cookies Secure se desactivan únicamente en ese p
 local HTTP; el valor predeterminado de producción permanece seguro. El gateway local
 no sustituye TLS ni la configuración de dominios de producción. El estado de los
 contratos está documentado en
-[`HARVESTER_MANAGEMENT_API_V5.md`](HARVESTER_MANAGEMENT_API_V5.md).
+[`HARVESTER_MANAGEMENT_API_V5.md`](../HARVESTER_MANAGEMENT_API_V5.md).
 
 ## Fases de implementación
 
@@ -171,7 +173,7 @@ administración React, no a esta UI.
 
 ## Referencias
 
-- [Autenticación y autorización v5](AUTHENTICATION.md)
-- [Contrato de la API v5](HARVESTER_MANAGEMENT_API_V5.md)
-- [Arquitectura y estado de integración](ARCHITECTURE.md)
-- [README del dashboard Angular](../lareferencia-repository-dashboard/angular/README.md)
+- [Autenticación y autorización v5](../AUTHENTICATION.md)
+- [Contrato de la API v5](../HARVESTER_MANAGEMENT_API_V5.md)
+- [Arquitectura y estado de integración](../ARCHITECTURE.md)
+- [README del dashboard Angular](../../lareferencia-repository-dashboard/angular/README.md)

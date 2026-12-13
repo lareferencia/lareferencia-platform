@@ -1,3 +1,5 @@
+> Historical record. For current instructions, see the platform documentation. [Current guides](../DOCUMENTATION_INDEX.md)
+
 # Análisis del Script de Merge de Entidades (merge_dirty_entities_and_relations)
 
 **Status:** historical (decision record / analysis; see notes) · **Last verified:** 2026-09-23
