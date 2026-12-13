@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+### Development and documentation
+
+- Added [`lareferencia-vufind-indexing`](.agents/skills/lareferencia-vufind-indexing/SKILL.md) for verifying XOAI crosswalks, enriched Solr fields and reindexing, and [`lareferencia-vufind`](.agents/skills/lareferencia-vufind/SKILL.md) for maintaining and testing bibliographic records, search results, facets and translations.
+- Updated the existing `lareferencia-metadata-enrichment`, `lareferencia-metadata-export`, `lareferencia-license-export` and `lareferencia-features` skills. They now cover ImportEnrichments configuration and validation, embedding compatibility, license traceability through VuFind, and coordination of VuFind repository changes and the RC7 release cycle.
+
 ## 5.0.0-rc6
 
 RC6 builds on 5.0.0-rc5. Administrators can test rules against harvested XML, apply enrichments from multiple producers and evaluate dARK mappings before reserving identifiers. Repository users can open original resources and download identifier reports. Harvesting, indexing and cleanup now handle incomplete runs more explicitly.
