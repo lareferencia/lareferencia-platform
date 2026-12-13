@@ -7,17 +7,17 @@ versión independiente y no reciben cambios de numeración.
 
 ## Descargar una versión y compilar
 
-Para descargar la [RC5 publicada](https://github.com/lareferencia/lareferencia-platform/releases/tag/5.0.0-rc5):
+Cuando aparezca la RC6 en [GitHub Releases](https://github.com/lareferencia/lareferencia-platform/releases):
 
 ```bash
-git clone --branch 5.0.0-rc5 https://github.com/lareferencia/lareferencia-platform.git
+git clone --branch 5.0.0-rc6 https://github.com/lareferencia/lareferencia-platform.git
 cd lareferencia-platform
 ./githelper init
 ./build.sh lareferencia
 ```
 
-Para probar la rama de desarrollo con los commits exactos de sus módulos,
-sigue la [guía del snapshot de RC6](docs/ONBOARDING.md#build-the-rc6-snapshot).
+Para probar la candidata con los commits exactos de sus módulos,
+sigue la [guía de la candidata RC6](docs/ONBOARDING.md#build-the-rc6-candidate).
 
 `init` descarga exactamente los commits del lock de esa versión. Los POM y los
 archivos npm ya tienen la versión correcta en Git: no hay que ejecutar un stamp,

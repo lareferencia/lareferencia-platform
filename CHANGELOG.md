@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 5.0.0-rc6
+
 RC6 builds on 5.0.0-rc5. Administrators can test rules against harvested XML, apply enrichments from multiple producers and evaluate dARK mappings before reserving identifiers. Repository users can open original resources and download identifier reports. Harvesting, indexing and cleanup now handle incomplete runs more explicitly.
 
 ### Upgrading from 5.0.0-rc5
@@ -153,7 +155,7 @@ This migration adds the JSONB column `network.resource_link_xpaths`. It moves ea
 
 - The [documentation index](docs/DOCUMENTATION_INDEX.md) groups current guides by task. Earlier plans, migration records and verification procedures are preserved in the [archive](docs/archive/README.md).
 
-- During development, `codex/rc6-pre` uses `5.0.0-rc6-SNAPSHOT` for Maven and npm and `5.0.0rc6.dev0` for Metadata Tools. Release preparation updates `VERSION` from RC5. The branch coordinates 13 versioned modules including Entity REST. Solr Cores and both legacy contributions remain pinned. Use the platform commit and all 16 module revisions to reproduce a [development build](docs/ONBOARDING.md#build-the-rc6-snapshot).
+- Maven, npm and Metadata Tools share the RC6 version. The 13 versioned modules include Entity REST. Solr Cores and both legacy contributions remain pinned. Use the platform commit and all 16 module revisions to reproduce a [candidate build](docs/ONBOARDING.md#build-the-rc6-candidate).
 - Dashboard CI type-checks the test suite. Run `npm test -- --coverage` from the Dashboard’s `web/` directory for a V8 coverage report.
 - The FCT/RCAAP demo includes importable [validation](validators/fct-rcaap-demo.json) and [transformation](transformers/fct-rcaap-demo.json) profiles with Portuguese walkthroughs for [validation](validators/fct-rcaap-demo.md) and [transformation](transformers/fct-rcaap-demo.md) on harvested AREANDINA records.
 - The [metadata export guide](docs/METADATA_EXPORT.md) and [exchange format](docs/METADATA_EXCHANGE_FORMAT.md) cover training recipes, vector publication and label verification. Historical campaigns are documented [separately](https://github.com/LA-Referencia-IOI/a_documentation_semantic/tree/6f3f24f/metadata-exports). Repository skills use installation-neutral examples.

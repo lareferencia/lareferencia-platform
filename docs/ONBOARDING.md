@@ -24,10 +24,9 @@ Each component is a nested independent Git repository. `workspace.ini` identifie
 
 The 13-project Maven reactor includes the parent, targets Java 17 and uses
 Spring Boot 3.5.0. The parent governs internal dependencies and npm versions.
-During RC6 development, the build version is `5.0.0-rc6-SNAPSHOT` and the Python
-package version is `5.0.0rc6.dev0`. The [release marker](../VERSION) remains
-`5.0.0-rc5` until release preparation. See the [RC5 changelog](../CHANGELOG.md#500-rc5)
-for the published version and the upgrade from RC4.
+The build and [release marker](../VERSION) use `5.0.0-rc6`. Metadata Tools uses
+the Python version `5.0.0rc6`. See the [RC6 changelog](../CHANGELOG.md#500-rc6)
+for changes and the upgrade from RC5.
 
 ## Prerequisites
 
@@ -43,10 +42,10 @@ for the published version and the upgrade from RC4.
 
 ## Download a published release
 
-To build [RC5](https://github.com/lareferencia/lareferencia-platform/releases/tag/5.0.0-rc5) from source:
+Once RC6 appears on [GitHub Releases](https://github.com/lareferencia/lareferencia-platform/releases), build it from source:
 
 ```bash
-git clone --branch 5.0.0-rc5 https://github.com/lareferencia/lareferencia-platform.git
+git clone --branch 5.0.0-rc6 https://github.com/lareferencia/lareferencia-platform.git
 cd lareferencia-platform
 ./githelper init
 ./githelper lock verify
@@ -58,7 +57,7 @@ stamp is needed. To select another published release in a clean workspace, use
 `./githelper switch VERSION`. GitHub's automatic source ZIP contains only the
 parent; use a Git clone or the complete platform ZIP attached to the release.
 
-## Build the RC6 snapshot
+## Build the RC6 candidate
 
 Use a fresh checkout to reproduce the module revisions recorded by the coordinator:
 

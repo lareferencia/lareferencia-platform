@@ -4,11 +4,10 @@ LA Referencia is a platform for harvesting, processing, and indexing scholarly m
 
 ## 🚀 Current Status
 
-**Development builds on `codex/rc6-pre` use `5.0.0-rc6-SNAPSHOT`.**
-The [parent POM](pom.xml) sets the build version. [VERSION](VERSION) stays at
-`5.0.0-rc5` until the next release is prepared. Record the platform commit and
-[workspace.lock](workspace.lock) to identify an exact build of the 16 modules.
-See [unreleased changes](CHANGELOG.md#unreleased) and the
+**This checkout builds `5.0.0-rc6`.**
+The [parent POM](pom.xml) and [VERSION](VERSION) identify the build version.
+Record the platform commit and [workspace.lock](workspace.lock) to identify an
+exact build of the 16 modules. See the [RC6 changelog](CHANGELOG.md#500-rc6) and the
 [upgrade checklist for RC5 installations](CHANGELOG.md#upgrading-from-500-rc5).
 
 - Full OAI-PMH harvesting and a modernized standalone OAI-PMH data provider
@@ -188,10 +187,10 @@ Note: dependent projects migrate `org.lareferencia.backend.*` → `org.lareferen
 
 For an existing installation, start with the [upgrade checklist](CHANGELOG.md#upgrading-from-500-rc5).
 
-For the [published RC5](https://github.com/lareferencia/lareferencia-platform/releases/tag/5.0.0-rc5), use the commands below. To build the exact development snapshot, follow the [RC6 checkout instructions](docs/ONBOARDING.md#build-the-rc6-snapshot).
+Use the RC6 tag once it appears on [GitHub Releases](https://github.com/lareferencia/lareferencia-platform/releases). To test before the tag is available, follow the [RC6 candidate instructions](docs/ONBOARDING.md#build-the-rc6-candidate).
 
 ```bash
-git clone --branch 5.0.0-rc5 https://github.com/lareferencia/lareferencia-platform.git
+git clone --branch 5.0.0-rc6 https://github.com/lareferencia/lareferencia-platform.git
 cd lareferencia-platform
 
 # Prepare the exact module commits frozen in workspace.lock
@@ -266,7 +265,7 @@ For coordinated development and releases:
 
 The 12 Maven modules inherit the parent version, which also governs internal
 dependencies and npm metadata. Metadata Tools uses the Python equivalent
-`5.0.0rc6.dev0`. Run `./githelper version sync --check` to check the build
+`5.0.0rc6`. Run `./githelper version sync --check` to check the build
 version. Release preparation updates the packages and `VERSION` together.
 Legacy contributions retain their independent versions.
 Apply exactly one matching `release:*` label once all module PRs are merged and the
@@ -351,7 +350,7 @@ guides, component manuals and historical records.
 Read the [RC6 upgrade checklist](CHANGELOG.md#upgrading-from-500-rc5) before switching versions.
 Use the updated Shell to check Flyway and confirm migration `5.0.0.18` succeeded
 before starting Harvester. Review existing enrichment rules, cleanup scripts,
-Docker network bindings and custom Solr actions. The [development checkout](docs/ONBOARDING.md#build-the-rc6-snapshot)
+Docker network bindings and custom Solr actions. The [candidate checkout](docs/ONBOARDING.md#build-the-rc6-candidate)
 uses the pinned modules for testing while RC6 is in preparation.
 
 ### From RC4 to RC5
@@ -395,7 +394,7 @@ Licensed under the **GNU Affero General Public License v3.0** — see [LICENSE.t
 
 **Email**: [soporte@lareferencia.redclara.net](mailto:soporte@lareferencia.redclara.net)
 
-When requesting support, include the platform version (e.g. `5.0.0-rc5`), affected module, relevant log excerpts, configuration snippets (without sensitive data) and steps to reproduce.
+When requesting support, include the platform version (e.g. `5.0.0-rc6`), affected module, relevant log excerpts, configuration snippets (without sensitive data) and steps to reproduce.
 
 - **Website**: [lareferencia.info](https://www.lareferencia.info)
 - **Issues**: [GitHub Issues](https://github.com/lareferencia/lareferencia-platform/issues)

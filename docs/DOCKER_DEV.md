@@ -85,7 +85,7 @@ This restores the frozen platform modules; VuFind is prepared separately by Dock
 Select a different published version with `./githelper switch VERSION`. See
 [githelper](../githelper.md) for coordinated feature branches.
 
-For a reproducible [RC6 snapshot](ONBOARDING.md#build-the-rc6-snapshot), use
+For a reproducible [RC6 candidate](ONBOARDING.md#build-the-rc6-candidate), use
 `./githelper lock checkout` in a fresh clone and check both the lock and build
 version. The image tag identifies the runtime profile. The application version
 comes from the JAR in the mounted workspace.
