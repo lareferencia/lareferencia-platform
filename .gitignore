@@ -90,6 +90,9 @@ pom.xml.versionsBackup
 *.swo
 *~
 
+# Local deliverables and working materials
+/entregas/
+
 ### Local scratch / experiments (not part of the project) ###
 /Dockerfile.test
 /test_askpass.sh
