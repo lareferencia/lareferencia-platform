@@ -24,8 +24,9 @@ Each component is a nested independent Git repository. `workspace.ini` identifie
 
 The 13-project Maven reactor includes the parent, targets Java 17 and uses
 Spring Boot 3.5.0. The parent governs internal dependencies and npm versions.
-The build and [release marker](../VERSION) use `5.0.0-rc6`. Metadata Tools uses
-the Python version `5.0.0rc6`. See the [RC6 changelog](../CHANGELOG.md#500-rc6)
+The RC7 development branch builds `5.0.0-rc7-SNAPSHOT`. Metadata Tools uses
+`5.0.0rc7.dev0`. The [release marker](../VERSION) still records `5.0.0-rc6`.
+See the [RC6 changelog](../CHANGELOG.md#500-rc6)
 for changes and the upgrade from RC5.
 
 ## Prerequisites
@@ -42,7 +43,7 @@ for changes and the upgrade from RC5.
 
 ## Download a published release
 
-Once RC6 appears on [GitHub Releases](https://github.com/lareferencia/lareferencia-platform/releases), build it from source:
+Build the [published RC6](https://github.com/lareferencia/lareferencia-platform/releases/tag/5.0.0-rc6) from source:
 
 ```bash
 git clone --branch 5.0.0-rc6 https://github.com/lareferencia/lareferencia-platform.git
@@ -59,22 +60,28 @@ parent; use a Git clone or the complete platform ZIP attached to the release.
 
 ## Build the RC6 candidate
 
-Use a fresh checkout to reproduce the module revisions recorded by the coordinator:
+RC6 is published. Use the [release checkout above](#download-a-published-release)
+for its final tag and module revisions.
+
+## Work on RC7
+
+Once `codex/rc7-pre` is available on GitHub, clone it and initialize the
+registered module branches before editing:
 
 ```bash
-git clone --branch codex/rc6-pre https://github.com/lareferencia/lareferencia-platform.git lareferencia-platform-rc6
-cd lareferencia-platform-rc6
+git clone --branch codex/rc7-pre https://github.com/lareferencia/lareferencia-platform.git lareferencia-platform-rc7
+cd lareferencia-platform-rc7
+./githelper init
 git rev-parse HEAD
-./githelper lock checkout
 ./githelper lock verify
 ./githelper version sync --check
 ./build.sh lareferencia
 ```
 
-`lock checkout` leaves the platform on its branch and checks out all 16 modules
-at their pinned commits in detached HEAD. To develop on the registered branches,
-run `./githelper init` before editing. The 13 versioned modules, including Entity
-REST, follow `codex/rc6-pre`. Solr cores and both legacy contributions stay pinned.
+The 13 versioned modules, including Entity REST, follow `codex/rc7-pre`.
+Solr cores and both legacy contributions stay pinned. To reproduce the lock
+exactly for testing, use `./githelper lock checkout` in a clean checkout. This
+leaves module HEADs detached.
 Branch tips can advance beyond the lock. Keep the platform SHA with any test
 report and check for local differences with `./githelper status`.
 

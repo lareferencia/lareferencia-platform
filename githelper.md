@@ -7,7 +7,7 @@ versión independiente y no reciben cambios de numeración.
 
 ## Descargar una versión y compilar
 
-Cuando aparezca la RC6 en [GitHub Releases](https://github.com/lareferencia/lareferencia-platform/releases):
+Para compilar la [RC6 publicada](https://github.com/lareferencia/lareferencia-platform/releases/tag/5.0.0-rc6):
 
 ```bash
 git clone --branch 5.0.0-rc6 https://github.com/lareferencia/lareferencia-platform.git
@@ -16,8 +16,7 @@ cd lareferencia-platform
 ./build.sh lareferencia
 ```
 
-Para probar la candidata con los commits exactos de sus módulos,
-sigue la [guía de la candidata RC6](docs/ONBOARDING.md#build-the-rc6-candidate).
+Para trabajar en la próxima candidata, sigue la [guía de desarrollo de RC7](docs/ONBOARDING.md#work-on-rc7).
 
 `init` descarga exactamente los commits del lock de esa versión. Los POM y los
 archivos npm ya tienen la versión correcta en Git: no hay que ejecutar un stamp,
@@ -89,13 +88,13 @@ módulos en detached HEAD. Usa `./githelper init` para volver a las ramas regist
 
 ## Versión de desarrollo
 
-En `codex/rc6-pre` se usa una versión de compilación común durante todo el ciclo.
+En `codex/rc7-pre` se usa una versión de compilación común durante todo el ciclo.
 
-| Referencia | Valor durante el desarrollo de RC6 |
+| Referencia | Valor durante el desarrollo de RC7 |
 |---|---|
-| POM padre, 12 módulos Maven y paquetes npm | `5.0.0-rc6-SNAPSHOT` |
-| Metadata Tools (Python) | `5.0.0rc6.dev0` |
-| `VERSION` | `5.0.0-rc5` hasta preparar la siguiente release |
+| POM padre, 12 módulos Maven y paquetes npm | `5.0.0-rc7-SNAPSHOT` |
+| Metadata Tools (Python) | `5.0.0rc7.dev0` |
+| `VERSION` | `5.0.0-rc6` hasta preparar la siguiente release |
 | Commit de plataforma y `workspace.lock` | Identifican la combinación exacta de código |
 
 Para comprobar una instalación, ejecuta `git rev-parse HEAD`,
@@ -109,7 +108,7 @@ falte, usa `./githelper feature add NOMBRE` después de comprobar su main remoto
 Entity REST ya está registrado en este ciclo. El ajuste se realiza una sola vez:
 
 ```bash
-./githelper version set 5.0.0-rc6-SNAPSHOT
+./githelper version set 5.0.0-rc7-SNAPSHOT
 ./githelper version sync --check
 ```
 
@@ -150,8 +149,8 @@ Desde la rama coordinadora, con los repositorios limpios:
 ```
 
 `prepare` consulta los tags remotos sin sobrescribir tags locales. Si el último
-es `5.0.0-rc5`, el incremento `rc` prepara `5.0.0-rc6` aunque el padre ya use
-`5.0.0-rc6-SNAPSHOT`. Actualiza `VERSION`, el padre, los POM de los módulos y
+es `5.0.0-rc6`, el incremento `rc` prepara `5.0.0-rc7` aunque el padre ya use
+`5.0.0-rc7-SNAPSHOT`. Actualiza `VERSION`, el padre, los POM de los módulos y
 los metadatos npm y Python. Crea ramas para los módulos que
 necesiten esos cambios y no estén en la feature. Commitea solo los archivos de
 versión generados y el lock/manifest del coordinador. Requiere gh para consultar
@@ -218,8 +217,8 @@ URLs, rutas, SHA completos y limpieza. Los comandos de bajo nivel siguen disponi
 ./githelper lock capture             # capturar los HEAD limpios actuales
 ./githelper lock capture --from-main # actualizar desde main sin cambiar checkouts
 ./githelper lock checkout            # ignorar branch-set y restaurar el lock exacto
-./githelper version set 5.0.0-rc6-SNAPSHOT  # editar la versión de build
-./change-version.sh 5.0.0-rc6-SNAPSHOT      # equivalente compatible
+./githelper version set 5.0.0-rc7-SNAPSHOT  # editar la versión de build
+./change-version.sh 5.0.0-rc7-SNAPSHOT      # equivalente compatible
 ./githelper url rewrite --to https
 ```
 

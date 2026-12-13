@@ -4,8 +4,9 @@ LA Referencia is a platform for harvesting, processing, and indexing scholarly m
 
 ## 🚀 Current Status
 
-**This checkout builds `5.0.0-rc6`.**
-The [parent POM](pom.xml) and [VERSION](VERSION) identify the build version.
+**The `codex/rc7-pre` branch builds `5.0.0-rc7-SNAPSHOT`.**
+The [parent POM](pom.xml) sets the build version. [VERSION](VERSION) records the
+latest prepared release, currently `5.0.0-rc6`.
 Record the platform commit and [workspace.lock](workspace.lock) to identify an
 exact build of the 16 modules. See the [RC6 changelog](CHANGELOG.md#500-rc6) and the
 [upgrade checklist for RC5 installations](CHANGELOG.md#upgrading-from-500-rc5).
@@ -187,7 +188,7 @@ Note: dependent projects migrate `org.lareferencia.backend.*` → `org.lareferen
 
 For an existing installation, start with the [upgrade checklist](CHANGELOG.md#upgrading-from-500-rc5).
 
-Use the RC6 tag once it appears on [GitHub Releases](https://github.com/lareferencia/lareferencia-platform/releases). To test before the tag is available, follow the [RC6 candidate instructions](docs/ONBOARDING.md#build-the-rc6-candidate).
+Use the [published RC6 tag](https://github.com/lareferencia/lareferencia-platform/releases/tag/5.0.0-rc6) for the released build. To work on the next candidate, follow the [RC7 development instructions](docs/ONBOARDING.md#work-on-rc7).
 
 ```bash
 git clone --branch 5.0.0-rc6 https://github.com/lareferencia/lareferencia-platform.git
@@ -265,7 +266,7 @@ For coordinated development and releases:
 
 The 12 Maven modules inherit the parent version, which also governs internal
 dependencies and npm metadata. Metadata Tools uses the Python equivalent
-`5.0.0rc6`. Run `./githelper version sync --check` to check the build
+`5.0.0rc7.dev0`. Run `./githelper version sync --check` to check the build
 version. Release preparation updates the packages and `VERSION` together.
 Legacy contributions retain their independent versions.
 Apply exactly one matching `release:*` label once all module PRs are merged and the
@@ -350,8 +351,7 @@ guides, component manuals and historical records.
 Read the [RC6 upgrade checklist](CHANGELOG.md#upgrading-from-500-rc5) before switching versions.
 Use the updated Shell to check Flyway and confirm migration `5.0.0.18` succeeded
 before starting Harvester. Review existing enrichment rules, cleanup scripts,
-Docker network bindings and custom Solr actions. The [candidate checkout](docs/ONBOARDING.md#build-the-rc6-candidate)
-uses the pinned modules for testing while RC6 is in preparation.
+Docker network bindings and custom Solr actions. Build from the [published RC6 tag](https://github.com/lareferencia/lareferencia-platform/releases/tag/5.0.0-rc6) to use the released module revisions.
 
 ### From RC4 to RC5
 
