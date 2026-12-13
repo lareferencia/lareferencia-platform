@@ -1,0 +1,4 @@
+interface:
+  display_name: "LA Referencia · VuFind"
+  short_description: "Ficha, facetas, idiomas y entrega del tema VuFind"
+  default_prompt: "Usá $lareferencia-vufind para comprobar la ficha y las facetas en tres idiomas."

@@ -1,6 +1,6 @@
 ---
 name: lareferencia-metadata-enrichment
-description: Explain and operate LA Referencia metadata enrichment pipelines and implement producers that feed the shared SQLite package. Use for per-item fields, incremental ingestion, publication, provenance and lookup.
+description: Explain and operate LA Referencia metadata enrichment pipelines and implement producers that feed the shared SQLite package. Use for per-item fields, incremental ingestion, publication, provenance and lookup. Use for ImportEnrichments, catalog_id, RC6 fields, Admin previews and XOAI validation.
 ---
 
 # LA Referencia metadata enrichment
@@ -54,3 +54,7 @@ For a new producer, verify duplicate input, correction, empty result, interrupte
 Install the published original-variant edition in the network's `enrichments/` directory. Keep `files[].path` in the manifest aligned with the installed SQLite filename. Verify the input scope and checksum before installation.
 
 To apply the edition to XOAI, configure `ImportEnrichments` in the validation profile with the installed filename, producer and field mappings. For FORD, select producer `ford` and property `value` for the code. See the platform guide `docs/VALIDACION_COMPATIBILIDAD.md#enriquecimientos-sqlite` for field mappings and incremental validation.
+
+## Consume a published edition
+
+For Admin configuration, catalog identity, RC5 migration and single-occurrence filters, follow [ImportEnrichments](references/import-enrichments.md). For FORD and rights, use the eleven working mappings in the platform's `docs/VUFIND5LR.md`. Use `lareferencia-vufind-indexing` to follow a missing value beyond published XOAI and `lareferencia-vufind` for display.

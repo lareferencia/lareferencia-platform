@@ -1,6 +1,6 @@
 ---
 name: lareferencia-features
-description: "Desarrollar features en LA Referencia con githelper y repositorios coordinados: identificar módulos, crear ramas desde main, implementar y probar, preparar commits y PR con el lock actualizado. Usar para nuevas funcionalidades o cambios que involucren la plataforma y sus módulos; también para cerrar una feature con una release cuando el usuario lo solicite."
+description: "Desarrollar features en LA Referencia con githelper y repositorios coordinados: identificar módulos, crear ramas desde main, implementar y probar, preparar commits y PR con el lock actualizado. Usar para nuevas funcionalidades o cambios que involucren la plataforma y sus módulos; también para cerrar una feature con una release cuando el usuario lo solicite. Coordinar también entregas externas de VuFind y tema."
 ---
 
 # Features de LA Referencia
@@ -90,3 +90,11 @@ Este comando exige módulos limpios; en plataforma permite los metadatos pendien
 Si el encargo incluye preparar versión, mergear o publicar, leer [Cierre y releases](references/finish-and-release.md). No convertir automáticamente toda feature en una release.
 
 Al terminar, comunicar comportamiento implementado, módulos afectados, pruebas realizadas y estado de commits/PR. Distinguir lo terminado de cualquier acción pendiente.
+
+## Entregas coordinadas con VuFind
+
+Para el frontend seguir `lareferencia-vufind` y para el XSLT `lareferencia-vufind-indexing`. Distinguir tres entregas:
+
+- Harvester y plataforma. Revisar la rama efectiva, el changelog central bajo `Unreleased` y la revisión exacta del módulo en `workspace.lock`. Si se pidió publicar ambos, verificar que el commit del módulo esté disponible antes de subir el lock. Conservar cambios de otros módulos.
+- Código `vufind` y tema `vufind-themes`. Mantenerlos fuera del lock y del PR coordinador de githelper. Revisar cada base y rama de trabajo. Cuando se solicite, preparar PR complementarios en inglés con enlaces cruzados, revisiones compatibles, dependencias de Solr y del XSLT, pruebas, limitaciones y reversión. Actualizar los PR existentes conservando aportes del equipo. Verificar el HEAD remoto y los enlaces tras cada actualización.
+- Paquete de integración cuando se solicite. Identificar las bases exactas y archivos externos al tema, generar parches por repositorio y comprobar que aplican sobre esas bases. Adjuntar pasos de instalación, pruebas reproducibles, capturas verificadas y sumas de comprobación. Separar lo probado en Docker de lo desplegado en producción.
