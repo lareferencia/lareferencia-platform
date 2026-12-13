@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+### Harvester and Solr indexing
+
+- The VuFind 5, LR and IBICT crosswalks now join distinct, nonempty `dc.description` values in a single Solr `description` field, longest first, with a blank line between values. The crosswalks exclude provenance and recognized repository notes from both `description` and `allfields`. Search text in `allfields` retains source order.
+- Reindex existing records from XOAI to recover previously omitted descriptions. No Solr schema change is required.
+
 ## 5.0.0-rc6
 
 RC6 builds on 5.0.0-rc5. Administrators can test rules against harvested XML, apply enrichments from multiple producers and evaluate dARK mappings before reserving identifiers. Repository users can open original resources and download identifier reports. Harvesting, indexing and cleanup now handle incomplete runs more explicitly.
