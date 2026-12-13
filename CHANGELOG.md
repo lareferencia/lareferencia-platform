@@ -2,11 +2,6 @@
 
 ## Unreleased
 
-### Harvester and Solr indexing
-
-- The VuFind 5, LR and IBICT crosswalks now join distinct, nonempty `dc.description` values in a single Solr `description` field, longest first, with a blank line between values. The crosswalks exclude provenance and recognized repository notes from both `description` and `allfields`. Search text in `allfields` retains source order.
-- Reindex existing records from XOAI to recover previously omitted descriptions. No Solr schema change is required.
-
 ## 5.0.0-rc6
 
 RC6 builds on 5.0.0-rc5. Administrators can test rules against harvested XML, apply enrichments from multiple producers and evaluate dARK mappings before reserving identifiers. Repository users can open original resources and download identifier reports. Harvesting, indexing and cleanup now handle incomplete runs more explicitly.
@@ -33,6 +28,7 @@ This migration adds the JSONB column `network.resource_link_xpaths`. It moves ea
 - **Docker networking.** Solr, VuFind’s MariaDB and Elasticsearch now bind to `127.0.0.1` by default. Review `LR_IP_INFRA` before upgrading if clients connect from another host.
 - **Custom Solr actions.** Check the target core before deleting documents. Semantic API deletion uses `semantic.solr.url` when set and otherwise uses Frontend. Custom XML without `indexerUrls` still loads with a warning. Configure the [publisher map](docs/INDEXING_RESULTS.md#desindexar-una-red) or run a full index after unindexing before resuming incremental updates.
 - **Existing indexes.** Force a full rebuild of each affected target after an external restore, an interrupted run with no recorded result, external writes, or changes to the core, filters or XSLT. Do the same if the previous index is unreliable. Avoid concurrent indexing and deletion for the same network and core.
+- **VuFind 5 indexes.** Reindex existing records from XOAI to apply the updated description mapping. The Solr schema stays the same.
 - **Launch scripts.** Replace hardcoded RC5 paths under `target/` with the stable launchers in the corresponding module directories, `harvester.jar`, `lareferencia-shell.jar`, `entity-rest.jar` and `oai-pmh.jar`.
 
 ### Harvesting, storage and cleanup
@@ -110,9 +106,10 @@ This migration adds the JSONB column `network.resource_link_xpaths`. It moves ea
 - The provider now advertises **transient deletions**. Standard incremental XOAI indexing replaces previously public records that become withdrawn, invalid or filtered out with dated deletion headers. Full rebuilds and explicit unindexing remove those headers. No Solr schema or configuration changes are required for this behavior.
 - **Reactivation limitation.** Active records retain their source dates. A client that harvested a deletion yesterday may miss a record restored today with an older source date. Reconcile against a full listing when complete coverage is required. [Deletion behavior](docs/INDEXING_RESULTS.md#bajas-temporales-de-oai-pmh)
 
-#### Optional VuFind 5 LR profile
+#### VuFind 5 indexing
 
-- The default `vufind5` output is unchanged. For XOAI sources, `vufind5lr` maps predicted and enriched qualifiers to dedicated fields outside `topic` and `allfields`. Numeric range filters support FORD area and field probabilities and the margin over the next prediction.
+- The VuFind 5, LR and IBICT crosswalks combine distinct, nonempty `dc.description` values into a single Solr `description` field. Descriptions appear longest first, with a blank line between values. Provenance and recognized repository notes are excluded from both `description` and `allfields`. Search text in `allfields` retains source order. [Harvester PR #55](https://github.com/lareferencia/lareferencia-lrharvester-app/pull/55)
+- For XOAI sources, `vufind5lr` maps predicted and enriched qualifiers to dedicated fields outside `topic` and `allfields`. Numeric range filters support FORD area and field probabilities and the margin over the next prediction.
 - Configure `pfloat` and `*_f` on the target core before enabling the profile. Reindex affected networks and verify the fields. To revert, select `vufind5` and reindex again. [Setup and verification](docs/VUFIND5LR.md)
 
 ### Entity indexing in LA Referencia and IBICT
