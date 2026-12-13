@@ -29,6 +29,8 @@
 
 ### Features
 
+- The optional [VuFind 5 LR indexing profile](docs/VUFIND5LR.md) maps predicted and enriched XOAI qualifiers to dedicated Solr fields and keeps them out of topic and allfields. FORD area and field probability and advantage support numeric range filters. Configure `pfloat` and `*_f` on the target core before enabling vufind5lr. The default vufind5 profile retains its existing output.
+
 - `export-metadata --since-export` compares the current LGK with a compatible previous export. It writes new and updated records and keeps the current population and removals in `inventory.sqlite` for the next run. [Incremental export guide](docs/METADATA_EXPORT.md#exportar-cambios-desde-un-paquete-anterior)
 
 - XOAI export mappings accept lists of value selectors in document order. The publications, bibliographic, classification and licenses profiles now include direct and nested values. The Python readers accept the previous and current profile versions.
