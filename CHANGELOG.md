@@ -6,6 +6,14 @@
 
 - The `vufind5lr` crosswalk separates licenses, RightsStatements.org declarations and copyright notices. Records without an identified L1 license receive `NO_LICENSE`, including records awaiting evaluation. Reindex existing records and update VuFind translations and facets. [Configuration](docs/VUFIND5LR.md)
 
+### dARK and metadata
+
+- Preview, evaluation and deposit use the same L1 rules. The harvester selects a profile by stored format, then the general profile, then the bundled XOAI or XOAI-OpenAIRE template. Import a template only to customize it. Existing profiles must emit final `dark.*` fields.
+- L1 requires only a title among its eight bibliographic fields. The templates normalize document types to COAR URIs. The new field selection rule supports priority, uniqueness, capture groups and URL filtering.
+- Collection evaluation reports coverage and destination URL selection without reserving ARKs. If a custom profile omits a valid `dark.target`, the bundled template searches the original identifiers, preferring repository pages. [Evaluation API](docs/HARVESTER_MANAGEMENT_API_V5.md#evaluación-de-colecciones-dark)
+- **Upgrade** — L2 always sends the original XML with the network's storage schema. The former `dark.metadata.schema` setting is ignored. Check format support and preview existing profiles before resuming deposits. Changes to the payload can trigger updates. [Configuration](docs/CONFIGURATION_PROPERTIES.md)
+- DIM conversion now follows DSpace XOAI nesting for qualifiers and languages. The OpenAIRE and VuFind 5 crosswalks read that structure. Reharvest affected DIM records to regenerate stored XML and reindex to refresh search results.
+
 ### Development and documentation
 
 - Added [`lareferencia-vufind-indexing`](.agents/skills/lareferencia-vufind-indexing/SKILL.md) for verifying XOAI crosswalks, enriched Solr fields and reindexing, and [`lareferencia-vufind`](.agents/skills/lareferencia-vufind/SKILL.md) for maintaining and testing bibliographic records, search results, facets and translations.

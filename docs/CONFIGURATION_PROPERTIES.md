@@ -135,7 +135,6 @@ Bound by `DarkProperties` (`@ConfigurationProperties(prefix = "dark")`,
 | `dark.minter.base-url` | `http://dark-core-01.dark-pid.net:8001` | `http://localhost:8001` |
 | `dark.authority-id` | `<uuid>` | unset (**required** — the stage worker fails without it) |
 | `dark.auth-header-name` | `X-Authority-Id` | `X-Authority-Id` |
-| `dark.metadata.schema` | `xoai` | `dublin_core`; if it differs from `network.metadataStoreSchema`, metadata is transformed with configured crosswalks |
 | `dark.metadata.media-type` | `application/xml` | `application/xml` |
 | `dark.stage.page-size` | `100` | `100` |
 | `dark.reserve.batch-size` | `100` | `100` |
@@ -144,6 +143,18 @@ Bound by `DarkProperties` (`@ConfigurationProperties(prefix = "dark")`,
 Additional keys accepted by the same binder (not present in the file):
 `dark.minter.retry.max-retries` (default 5), `dark.minter.retry.backoff-seconds`
 (default `5,30,60,180,300`), `dark.stage.max-pages-per-run` (default `0` = unlimited).
+
+L2 always contains the original stored XML. The network's `metadataStoreSchema`
+supplies `metadata_schema`. The old `dark.metadata.schema` property and persisted
+`stage.metadataSchema` no longer select a conversion.
+
+In dARK configuration, `stage.l1TransformersBySchema` maps `xoai` and
+`xoai_openaire` to saved transformer IDs. Missing assignments fall back to
+`stage.l1TransformerId` and then the bundled template for the stored format.
+Other formats require a compatible general profile. Existing custom profiles
+must produce `dark.title` and any optional L1 fields directly. Check the URL,
+field coverage and preview before depositing. Evaluating a different profile
+does not change these settings.
 
 Notes: the ARK NAAN is configured **per network** via `network.attributes.ark_naan`;
 `dark.minter.url=…/load` in the base `application.properties` is a v4 leftover and is **not

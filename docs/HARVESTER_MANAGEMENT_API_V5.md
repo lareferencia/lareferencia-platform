@@ -496,11 +496,11 @@ Los administradores pueden evaluar los registros activos de la última cosecha f
 
 | Método | Ruta | Resultado |
 | --- | --- | --- |
-| GET | `/api/v5/dark/networks/{networkId}/evaluation-source` | Devuelve la red, el ID de la cosecha y la cantidad de registros activos. |
-| POST | `/api/v5/dark/networks/{networkId}/evaluations` | Acepta `{"snapshotId":17,"transformerId":null}` y devuelve HTTP 202 con el ID de la evaluación. El valor `null` selecciona el mapeo integrado. Un ID aplica ese transformador solo a esta ejecución. |
+| GET | `/api/v5/dark/networks/{networkId}/evaluation-source` | Devuelve la red, el esquema almacenado (`sourceSchema`), el ID de la cosecha y la cantidad de registros activos. |
+| POST | `/api/v5/dark/networks/{networkId}/evaluations` | Acepta `{"snapshotId":17,"transformerId":null}` y devuelve HTTP 202 con el ID de la evaluación. El valor `null` selecciona la plantilla incluida para el esquema de origen, incluso si hay un perfil guardado. Un ID aplica ese transformador solo a esta ejecución. |
 | GET | `/api/v5/dark/evaluations/{id}` | Devuelve el estado (`RUNNING`, `COMPLETED` o `FAILED`), el avance, la cantidad de registros aptos, la cobertura de campos y los fallos agrupados por motivo. |
 
-Cada registro fallido se cuenta una vez, por el primer motivo que impidió prepararlo. El informe muestra hasta cinco identificadores OAI de ejemplo por motivo. La cobertura de cada campo se calcula sobre los registros aptos. Si la ejecución se interrumpe, se conserva el avance de la última página procesada.
+Cada registro fallido se cuenta una vez, por el primer motivo que impidió prepararlo. El informe muestra hasta cinco identificadores OAI de ejemplo por motivo. La cobertura de título, autores, año, tipo, idioma, editorial, derechos e identificadores alternativos se calcula sobre los registros aptos. El mapa `targetSources` agrupa sus destinos por origen de la URL. Solo el título es obligatorio entre los campos bibliográficos. También se necesita una URL HTTP o HTTPS válida y el XML original. Si la ejecución se interrumpe, se conserva el avance de la última página procesada.
 
 Cada instancia del cosechador admite una evaluación simultánea. Iniciar otra durante su ejecución o pedir una cosecha que ya fue reemplazada devuelve HTTP 409. Los diez informes más recientes se guardan en memoria hasta que se reinicia la instancia o se reemplazan por informes nuevos. La evaluación lee el catálogo y los metadatos en modo de consulta y es independiente del seguimiento y de la reserva de ARKs.
 
