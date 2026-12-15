@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### VuFind indexing
+
+- The `vufind5lr` crosswalk separates licenses, RightsStatements.org declarations and copyright notices. Records without an identified L1 license receive `NO_LICENSE`, including records awaiting evaluation. Reindex existing records and update VuFind translations and facets. [Configuration](docs/VUFIND5LR.md)
+
 ### Development and documentation
 
 - Added [`lareferencia-vufind-indexing`](.agents/skills/lareferencia-vufind-indexing/SKILL.md) for verifying XOAI crosswalks, enriched Solr fields and reindexing, and [`lareferencia-vufind`](.agents/skills/lareferencia-vufind/SKILL.md) for maintaining and testing bibliographic records, search results, facets and translations.
