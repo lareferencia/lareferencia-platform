@@ -8,6 +8,7 @@
 
 ### dARK and metadata
 
+- The dARK admin preview now shows the original L2 XML alongside the L1 JSON. Expand either section independently to inspect the metadata before sending it to the minter.
 - Preview, evaluation and deposit use the same L1 rules. The harvester selects a profile by stored format, then the general profile, then the bundled XOAI or XOAI-OpenAIRE template. Import a template only to customize it. Existing profiles must emit final `dark.*` fields.
 - L1 requires only a title among its eight bibliographic fields. The templates normalize document types to COAR URIs. The new field selection rule supports priority, uniqueness, capture groups and URL filtering.
 - Collection evaluation reports coverage and destination URL selection without reserving ARKs. If a custom profile omits a valid `dark.target`, the bundled template searches the original identifiers, preferring repository pages. [Evaluation API](docs/HARVESTER_MANAGEMENT_API_V5.md#evaluación-de-colecciones-dark)
