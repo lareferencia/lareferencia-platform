@@ -25,6 +25,42 @@ resources, including `fulltext.actions.xml`. The development bundle also referen
 `rcaap.index.actions.xml` and `netindex.actions.xml`. These files are absent from
 the standard distribution. UI labels are localized separately.
 
+### Frontend indexing and removal
+
+With the standard legacy engine, set `solrUrl` once in the Admin worker settings for
+`frontendIndexer`. The initial value comes from `frontend.solr.url`. Both actions use
+the current settings when submitted. A queued job keeps its own copy.
+
+| Action | Operation | Effect |
+|---|---|---|
+| `FRONTEND_INDEXING_ACTION` | `INDEX` | Publishes the network using the existing full or incremental policy. |
+| `FRONTEND_DELETE_ACTION` | `UNINDEX` | Removes this network from Solr, commits and verifies that no matching documents remain. |
+
+Both use fresh instances of `frontendIndexerWorker`. Removal invalidates the incremental
+baseline for the frontend and any configured semantic publishers sharing its collection.
+The next publication can then rebuild the network. The harvested records stay in storage.
+
+#### Upgrading an installation
+
+Deploy the updated `config/beans/index.frontend.actions.xml` with the core library and
+restart the harvester. No database migration is needed. The catalogue retains both action
+keys, permissions, order and scheduling settings.
+
+If the active `frontendDeleteWorker` configuration has a different `solrUrl`,
+`solrNetworkIDField` or `serialLaneId`, the harvester logs the differing property names
+and keeps using that worker for removal. Check the intended destination before changing
+either configuration. To consolidate, align those settings and refresh the action catalogue.
+The old row becomes unavailable. Later changes to `frontendIndexer` apply to both actions.
+
+#### Custom actions
+
+Existing `workers` lists and their `workerConfigurations` continue to work. A new action
+can instead declare an ordered `steps` list. Each `WorkerStep` references a shared
+`WorkerConfigurationDescriptor` and an operation implemented by an `OperationAwareWorker`.
+The descriptor's `operationProperties` lists legacy switches controlled by the step.
+For the frontend these are `executeDeletion` and `executeIndexing`. They remain available
+in name-only XML. The separate deletion bean is still available for custom XML and Flowable.
+
 ## Action catalog and per-network configuration (v5)
 
 Defined in `lareferencia-core-lib` and persisted by migration
