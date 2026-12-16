@@ -322,8 +322,11 @@ adjuntan hasta el próximo inicio. En ese modo, los campos internos deben usar
 selectores directos `:field`, también cuando se indican en una lista. Cuando el inicio es
 `value`, los campos `authority` y `confidence` que aparecen antes del primer
 valor se asocian a ese valor. Si el elemento solo contiene esos campos, no se
-emite ninguna ocurrencia. Otros campos antes del primer inicio siguen siendo
-ambiguos y producen un error de registro.
+emite ninguna ocurrencia. Si el grupo empieza con `value` y todos los selectores
+internos leen únicamente `:value`, se ignoran los campos `language` anteriores
+al primer valor. Si el perfil también solicita el idioma u otro campo, ese
+orden sigue produciendo un error para evitar asociaciones ambiguas.
+Los demás campos inesperados antes del inicio también producen un error.
 
 `includeContext` puede añadir al objeto `schema`, `qualifier` y/o `path`:
 
