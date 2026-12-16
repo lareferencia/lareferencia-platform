@@ -335,6 +335,19 @@ Los demás campos inesperados antes del inicio también producen un error.
   para el calificador `none` o si no hay calificador.
 - `path`: ruta completa, por ejemplo `dc.title.alternative`.
 
+En los grupos `forEach` de `dc`, el selector `:language` también lee el idioma
+del nivel final de DSpace. Por ejemplo, `dc.description.abstract.spa` conserva
+esa ruta y devuelve `abstract` como calificador y `spa` como idioma. El cuarto
+nivel representa el idioma. En el tercero solo se reconocen códigos ISO de
+dos letras y sus equivalentes de tres letras disponibles en Java, opcionalmente
+con país ISO de dos letras (`es_CO`, `pt-BR`). Se conserva la grafía original.
+Los nombres simples `id`, `iso`, `uri` y `doi` se conservan como calificadores.
+Los marcadores de ruta `none` y `*` no aportan idioma.
+
+Si existe un campo hermano `language`, se mantiene la lectura anterior del
+grupo completo. Los perfiles que solo solicitan valores no reciben un campo
+de idioma adicional. Los demás esquemas conservan sus rutas y calificadores.
+
 Los metadatos de contexto se agregan al objeto de la ocurrencia y no se infieren
 desde los values. Evitar nombrar un campo interno igual que una propiedad de
 contexto configurada.

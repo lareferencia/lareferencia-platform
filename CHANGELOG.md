@@ -11,6 +11,7 @@
 
 ### dARK and metadata
 
+- Grouped XOAI exports now read languages from DSpace Dublin Core paths. For example, `dc.description.abstract.spa` yields qualifier `abstract` and language `spa` while preserving the original path. Explicit `language` fields take precedence. [Grouped occurrences](docs/METADATA_EXCHANGE_FORMAT.md#53-ocurrencias-agrupadas)
 - Connection, L1, L2 and advanced settings now have separate edit controls. Assign dARK Enrichment to a source to add published ARKs during transformation.
 - L2 can now convert stored XOAI-OpenAIRE to DSpace XOAI. Flattening nested groups can lose relationships between values. OAI-DC export keeps the first occurrence of each term, language and value combination without changing stored XML.
 
