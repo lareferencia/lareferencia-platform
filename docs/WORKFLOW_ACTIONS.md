@@ -98,6 +98,53 @@ that source once. The historical `index.thesis.actions.xml` remains available fo
 installations. Load only one thesis definition. Before switching from the historical file,
 transfer any custom settings to the new profile and check the existing enablement policy.
 
+### Custom indexing profiles
+
+In **Admin → Application actions → Indexing profiles**, select **Create profile** to
+start from the frontend schema defaults or **Duplicate** to prefill a profile's
+settings and XOAI filter. Frontend and Thesis remain system profiles defined in XML.
+Their parameters remain editable. This feature uses the legacy engine.
+
+1. Provision a separate Solr collection compatible with the selected crosswalk.
+   Use a distinct physical collection. URL comparisons cannot detect Solr aliases
+   or different proxy addresses that reach the same collection.
+2. Enter a display name, an identifier such as `articles` and the collection URL.
+   Identifiers start with a lowercase ASCII letter and contain up to 40 lowercase
+   letters, digits or underscores. The identifier stays fixed when you rename a profile.
+3. Review the filter. For example, `dc.type.driver=='info:eu-repo/semantics/article'`
+   selects articles. A blank filter includes every valid, active record.
+4. Save and enable `ARTICLES_INDEXING_ACTION` in the catalogue. Run it manually
+   for a source or opt that source into scheduled indexing. Enable
+   `ARTICLES_DELETE_ACTION` only when needed. It removes that source's documents
+   from the profile's collection and can only run manually.
+
+Both actions start disabled and share one configuration. Duplicating a profile
+clears the destination and leaves the original settings, network assignments,
+schedules and indexing history in place. The copy gets its own history under
+`articlesIndexerWorker`. Disable its actions to retire it.
+
+The Admin API accepts `GET` and `POST` on `/api/v5/indexing-profiles` and
+`PUT` on `/api/v5/indexing-profiles/articlesIndexer` for custom profiles.
+Creation and duplication use the same request shape. Submit the full configuration
+when editing. The existing worker endpoint still edits system parameters.
+
+```json
+{
+  "identifier": "articles",
+  "name": "Research articles",
+  "configuration": {
+    "solrUrl": "http://solr:8983/solr/articles",
+    "filterExpression": "dc.type.driver=='info:eu-repo/semantics/article'"
+  }
+}
+```
+
+Profile metadata lives in `application_worker_configuration.definition.profile`.
+The two actions use the existing catalogue and network policies. Startup and
+catalogue refresh reconstruct their steps from the installed frontend prototype.
+Deploy the core, harvester and Admin together. No SQL migration or additional
+XML declaration is required.
+
 ## Action catalog and per-network configuration (v5)
 
 Defined in `lareferencia-core-lib` and persisted by migration

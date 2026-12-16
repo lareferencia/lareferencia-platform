@@ -450,6 +450,7 @@ Verificados en `ApiV5ManagementController`, `ApiV5ApplicationActionController`, 
 | Método | Ruta | Descripción |
 |---|---|---|
 | GET/POST/PUT/DELETE | `/api/v5/application-actions` (más `/{actionKey}`, `/{actionKey}/usage`, `/{actionKey}/move`, `/refresh`) | Catálogo global de acciones y su uso. |
+| GET/POST/PUT | `/api/v5/indexing-profiles` y `/{workerKey}` | Perfiles de indexación del motor legacy. Los administradores pueden crear, duplicar y editar perfiles personalizados. [Configuración y ejemplo](WORKFLOW_ACTIONS.md#custom-indexing-profiles). |
 | GET/PUT | `/api/v5/worker-configurations` (más `/{workerKey}`, `/configuration`) | Configuración de workers por instalación. |
 | POST | `/api/v5/dark/naans/{arkNaan}/preview`, `.../stage`, `.../reconcile` | Operaciones dARK por NAAN (las rutas reales son por NAAN, no `networks/{networkId}`). |
 | GET/POST | `/api/v5/network-transfers` | Transferencias entre redes. |
