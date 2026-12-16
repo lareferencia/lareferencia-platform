@@ -144,17 +144,38 @@ Additional keys accepted by the same binder (not present in the file):
 `dark.minter.retry.max-retries` (default 5), `dark.minter.retry.backoff-seconds`
 (default `5,30,60,180,300`), `dark.stage.max-pages-per-run` (default `0` = unlimited).
 
-L2 always contains the original stored XML. The network's `metadataStoreSchema`
-supplies `metadata_schema`. The old `dark.metadata.schema` property and persisted
-`stage.metadataSchema` no longer select a conversion.
+The stage settings below live in the existing dARK configuration JSON.
+The first available L1 assignment wins in this order.
 
-In dARK configuration, `stage.l1TransformersBySchema` maps `xoai` and
-`xoai_openaire` to saved transformer IDs. Missing assignments fall back to
-`stage.l1TransformerId` and then the bundled template for the stored format.
-Other formats require a compatible general profile. Existing custom profiles
-must produce `dark.title` and any optional L1 fields directly. Check the URL,
-field coverage and preview before depositing. Evaluating a different profile
-does not change these settings.
+1. `l1TransformersByNetwork` maps network IDs to saved transformer IDs.
+2. `l1TransformersBySchema` maps `xoai` and `xoai_openaire` to saved transformer IDs.
+3. `l1TransformerId` provides the general fallback under Advanced settings.
+4. The bundled template for the network's storage schema runs by default.
+
+Other source formats require a compatible saved L1 profile. Custom profiles
+must produce `dark.title` and any optional L1 fields directly. Evaluating a
+different profile does not change these settings.
+
+L2 defaults to the stored XML and its schema. `l2FormatsBySchema` maps a
+source schema to an installed bibliographic crosswalk target. Removing an
+entry restores the original. Preview and evaluation use the same conversion
+as deposit. The resulting schema is sent as `metadata_schema`. Review the
+converted XML before sending, as crosswalks can omit fields. The old
+`dark.metadata.schema` and persisted `stage.metadataSchema` are ignored.
+
+For XOAI-OpenAIRE to DSpace XOAI, set `l2FormatsBySchema` to
+`{"xoai_openaire":"xoai"}` if this is the only conversion you need.
+For installations with external configuration, update `config/beans/mdformats.xml`
+and keep `xoai_openaire2xoai.xsl` alongside its import `dim2xoai.xsl` in
+`config/mdfcrosswalks/`. Compare both XML documents in the preview.
+Flattening groups can separate related values. Local fields in XOAI
+are outside the scope of the general OAI-DC export.
+
+To add published ARKs to harvested records, open the dARK Enrichment
+template below L2, save a copy and assign it to the relevant sources
+as a primary or secondary transformer. It runs during source transformation
+and writes to `dc.identifier.dark` by default. Run full validation and
+transformation again to enrich unchanged records after publication.
 
 Notes: the ARK NAAN is configured **per network** via `network.attributes.ark_naan`;
 `dark.minter.url=…/load` in the base `application.properties` is a v4 leftover and is **not

@@ -8,11 +8,14 @@
 
 ### dARK and metadata
 
-- The dARK admin preview now shows the original L2 XML alongside the L1 JSON. Expand either section independently to inspect the metadata before sending it to the minter.
-- Preview, evaluation and deposit use the same L1 rules. The harvester selects a profile by stored format, then the general profile, then the bundled XOAI or XOAI-OpenAIRE template. Import a template only to customize it. Existing profiles must emit final `dark.*` fields.
+- Connection, L1, L2 and advanced settings now have separate edit controls. Assign dARK Enrichment to a source to add published ARKs during transformation.
+- L2 can now convert stored XOAI-OpenAIRE to DSpace XOAI. Flattening nested groups can lose relationships between values. OAI-DC export keeps the first occurrence of each term, language and value combination without changing stored XML.
+
+- The dARK admin preview shows the L1 JSON, the outgoing L2 XML and the stored XML when a conversion is selected. Expand either section independently to inspect the metadata before sending it to the minter.
+- Preview, evaluation and deposit use the same L1 rules. Network overrides take priority over format assignments, the general profile and the bundled template. Open bundled templates in the transformer editor as unsaved drafts. Save creates a new profile with all its rules. Existing profiles must emit final `dark.*` fields.
 - L1 requires only a title among its eight bibliographic fields. The templates normalize document types to COAR URIs. The new field selection rule supports priority, uniqueness, capture groups and URL filtering.
 - Collection evaluation reports coverage and destination URL selection without reserving ARKs. If a custom profile omits a valid `dark.target`, the bundled template searches the original identifiers, preferring repository pages. [Evaluation API](docs/HARVESTER_MANAGEMENT_API_V5.md#evaluación-de-colecciones-dark)
-- **Upgrade** — L2 always sends the original XML with the network's storage schema. The former `dark.metadata.schema` setting is ignored. Check format support and preview existing profiles before resuming deposits. Changes to the payload can trigger updates. [Configuration](docs/CONFIGURATION_PROPERTIES.md)
+- **Upgrade** — L2 defaults to the original XML and storage schema. Administrators can select an installed bibliographic crosswalk per source format. The former `dark.metadata.schema` setting is ignored. Check format support and preview existing profiles before resuming deposits. Changes to the payload can trigger updates. [Configuration](docs/CONFIGURATION_PROPERTIES.md)
 - DIM conversion now follows DSpace XOAI nesting for qualifiers and languages. The OpenAIRE and VuFind 5 crosswalks read that structure. Reharvest affected DIM records to regenerate stored XML and reindex to refresh search results.
 
 ### Development and documentation

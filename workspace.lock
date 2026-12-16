@@ -59,13 +59,13 @@
       "name": "lareferencia-lrharvester-app",
       "path": "lareferencia-lrharvester-app",
       "url": "https://github.com/lareferencia/lareferencia-lrharvester-app",
-      "commit": "d843d20e25499966d0ff1ac3d01ef9ffe4f77c76"
+      "commit": "7abcbb4a95404ba1d37825c4864a0e3558b0a723"
     },
     {
       "name": "lareferencia-lrharvester-admin-web",
       "path": "lareferencia-lrharvester-admin-web",
       "url": "https://github.com/lareferencia/lareferencia-lrharvester-admin-web",
-      "commit": "1f2ed3855eef54beb32605f52e51ffa944867e8f"
+      "commit": "44c45305540c6bfb437d6c2097076f64a54ef4fb"
     },
     {
       "name": "lareferencia-entity-rest",
@@ -83,13 +83,13 @@
       "name": "lareferencia-oai-pmh",
       "path": "lareferencia-oai-pmh",
       "url": "https://github.com/lareferencia/lareferencia-oai-pmh",
-      "commit": "2876c4b930679910f1276590d53077be23e695b8"
+      "commit": "9fe59a21c3d075249177b9541b3e263996384800"
     },
     {
       "name": "lareferencia-dark-lib",
       "path": "lareferencia-dark-lib",
       "url": "https://github.com/lareferencia/lareferencia-dark-lib",
-      "commit": "a4a866f38b5c4bae68765f862888b6ba47cef819"
+      "commit": "1a3cff068ac379f31c110b1a257510abf89b0b84"
     },
     {
       "name": "lareferencia-metadata-tools",

@@ -490,6 +490,12 @@ Los fallos de negocio y validación usan `application/problem+json` y RFC 9457:
 
 Los errores de validación incluyen además `violations` con los campos afectados.
 
+## Plantillas y formatos dARK
+
+`GET /api/v5/dark/metadata-options` devuelve las plantillas importables en `templates` y los destinos bibliográficos instalados por origen en `crosswalks`. La configuración de `stage` admite `l1TransformersByNetwork`, `l1TransformersBySchema` y `l2FormatsBySchema`. Para quitar una asignación envía el mapa actualizado, incluso si queda vacío.
+
+En la vista previa, `originalMetadata` conserva el significado del campo del minter y contiene el XML que se enviará. `metadataSchema` identifica la salida y `sourceSchema` el origen. Si se aplica una conversión, `sourceXml` contiene además el XML almacenado.
+
 ## Evaluación de colecciones dARK
 
 Los administradores pueden evaluar los registros activos de la última cosecha finalizada de una red. La evaluación utiliza la misma preparación de metadatos que el envío. La autorización y la aceptación por el minter se comprueban al enviar.
