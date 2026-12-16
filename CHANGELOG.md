@@ -4,6 +4,7 @@
 
 ### VuFind indexing
 
+- The optional thesis portal reuses the frontend indexer with its own Solr collection and XOAI filter. Both thesis actions start disabled. Set a separate collection before enabling them. A changed filter or a missing configuration hash triggers a full rebuild on the next incremental run of that profile. [Setup and upgrade](docs/WORKFLOW_ACTIONS.md#thesis-portal)
 - The standard legacy frontend actions now share one Solr destination in `frontendIndexer`. Existing XML worker lists remain supported. **Upgrade** — deploy the updated `index.frontend.actions.xml`. If the old deletion settings differ, the separate worker stays active until you align them and refresh the catalogue. [Worker configuration](docs/WORKFLOW_ACTIONS.md#frontend-indexing-and-removal)
 - The `vufind5lr` crosswalk separates licenses, RightsStatements.org declarations and copyright notices. Records without an identified L1 license receive `NO_LICENSE`, including records awaiting evaluation. Reindex existing records and update VuFind translations and facets. [Configuration](docs/VUFIND5LR.md)
 

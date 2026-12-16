@@ -1,6 +1,6 @@
 # Workflow: Actions, Scheduling and Engines
 
-**Status:** current · **Last verified:** 2026-09-23
+**Status:** current · **Last verified:** 2026-12-16
 
 Operational reference for how network actions are defined, configured, scheduled and executed.
 Decision records: [`WORKERS_TASKS_ACTIONS_ANALYSIS.md`](archive/WORKERS_TASKS_ACTIONS_ANALYSIS.md) and
@@ -14,7 +14,7 @@ Run `NETWORK_CLEAN_ACTION` before `METADATA_ORPHAN_CLEANUP_ACTION`. Both protect
 
 Actions are declared as `NetworkAction` beans in XML under `config/beans/`, grouped by concern and
 profile: `harvesting.actions.xml`, `validation.actions.xml`, `xoai.actions.xml`,
-`index.elastic.actions.xml`, `index.frontend.actions.xml`, `index.thesis.actions.xml`,
+`index.elastic.actions.xml`, `index.frontend.actions.xml`, `index.frontend.thesis.xml`,
 `index.rcaap.actions.xml`, `cleaning.actions.xml`, `dark.actions.xml`, `entity.actions.xml`,
 `network.actions.xml`, `project.actions.xml`, `historic.actions.xml`. Each action binds a **prototype** worker bean (e.g. `validationWorker`,
 `darkStageWorker`, `entityExtractionWorker`).
@@ -60,6 +60,43 @@ can instead declare an ordered `steps` list. Each `WorkerStep` references a shar
 The descriptor's `operationProperties` lists legacy switches controlled by the step.
 For the frontend these are `executeDeletion` and `executeIndexing`. They remain available
 in name-only XML. The separate deletion bean is still available for custom XML and Flowable.
+
+### Thesis portal
+
+The standard legacy catalogue declares `THESIS_INDEXING_ACTION` and `THESIS_DELETE_ACTION`
+in `index.frontend.thesis.xml`. Both start disabled on first discovery. They share the
+`frontendIndexerWorker` prototype and use the `thesisIndexer` configuration. The snapshot
+history key remains `thesisIndexerWorker`, independent of `frontendIndexerWorker`.
+
+1. Provision a separate Solr collection with the schema used by the selected VuFind crosswalk.
+   The model and Docker settings use `/solr/thesis` for `thesis.solr.url`. This setting
+   seeds the initial URL. It does not create the collection.
+2. In Admin, open the application actions and edit the thesis indexing worker parameters.
+   Verify the URL, crosswalk and filter. Use distinct physical collections even when proxies
+   or aliases provide different URLs. The URL check cannot resolve aliases.
+3. Enable thesis indexing, then select the sources to include in the scheduled workflow.
+   Run a full publication for the first snapshot. Enable the manual removal action only
+   if required. It removes all documents of the selected source from the thesis collection.
+
+The default filter evaluates the **published XOAI** of each valid, active record before
+the Solr crosswalk. Each comparison requires at least one matching occurrence.
+
+```text
+dc.type.driver=='info:eu-repo/semantics/doctoralThesis' OR dc.type.driver=='info:eu-repo/semantics/masterThesis'
+```
+
+Use `==` for exact values, `=%` for a regular expression matching the whole value,
+and `AND`, `OR`, `NOT` or parentheses to combine conditions. A blank expression accepts
+all valid records. If legacy XML also defines `contentFiltersByFieldName`, both filters apply.
+An incremental run removes records that no longer match. Changing the expression, collection
+or output settings forces a full publication of that profile on the next run. Switching
+destinations leaves the old collection untouched.
+
+**Upgrade** — deploy the updated action files together. No SQL migration is required.
+The first incremental run for a profile without a saved configuration hash rebuilds
+that source once. The historical `index.thesis.actions.xml` remains available for custom
+installations. Load only one thesis definition. Before switching from the historical file,
+transfer any custom settings to the new profile and check the existing enablement policy.
 
 ## Action catalog and per-network configuration (v5)
 
