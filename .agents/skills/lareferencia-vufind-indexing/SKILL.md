@@ -5,6 +5,8 @@ description: Transformar XOAI a Solr en LA Referencia con XSLT vufind5, vufind5l
 
 # Indexación bibliográfica de VuFind
 
+Al cambiar filtros, destinos o parámetros de salida de un perfil, informar qué fuentes pueden requerir una reindexación completa. El administrador decide cuándo ejecutarla. Consultar antes de incorporar una reconstrucción automática o guardar una huella de configuración.
+
 1. Identificar red, formato de almacenamiento, worker, `targetSchemaName`, `solrUrl` y core efectivos. Los parámetros guardados en Admin prevalecen sobre Spring. Comprobar qué otras redes usan el worker.
 2. Obtener el XOAI publicado de un registro válido y activo. Si falta un valor, rastrear la edición y la validación con `lareferencia-metadata-enrichment`.
 3. Consultar [perfiles y contrato de campos](references/crosswalks.md) antes de modificar el XSLT o el esquema. La tabla de once mapeos y la configuración de Solr se mantienen en `docs/VUFIND5LR.md` de la plataforma.

@@ -9,6 +9,8 @@ Implementar la funcionalidad hasta el alcance solicitado, siguiendo el githelper
 
 ## Descubrir el estado y el alcance
 
+Elegir la solución más simple que cumpla lo acordado. Antes de ampliar el alcance con funciones, automatismos o datos persistentes adicionales, explicar el beneficio y el coste y esperar la decisión del usuario.
+
 1. Ubicar la raíz de `lareferencia-platform`. Leer instrucciones locales aplicables, `githelper.md`, `workspace.ini`, `workspace.lock` y los POM relevantes. Consultar la ayuda o implementación de githelper antes de usar opciones que no estén documentadas. No asumir versiones, número de módulos o identificadores de PR de sesiones anteriores.
 2. Inspeccionar rama, upstream, commits locales y cambios pendientes tanto en plataforma como en los módulos involucrados. Usar el registro del workspace y el reactor Maven para descubrir módulos, no una lista fija.
 3. Identificar qué repositorios necesitan cambios y sus dependencias. VuFind es externo a la plataforma; no incluirlo en manifest, lock o releases. Mantener los legacy fuera de la sincronización de versiones del reactor activo.
