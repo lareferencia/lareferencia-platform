@@ -103,25 +103,24 @@ Instalar el archivo SQLite de una edición publicada de variante original en
 `{store.basepath}/{RED}/enrichments/enrichments.sqlite`. Copiar primero con un nombre
 temporal en el mismo directorio y renombrar al destino una vez completa la copia.
 En el perfil del transformador, agregar `ImportEnrichments` e indicar
-`enrichments.sqlite`. Cada fila de `fields` identifica un productor, un campo de origen, la propiedad que se copia y un destino opcional.
+`enrichments.sqlite`. Cada fila de `fields` indica el productor, el campo de origen, un destino XOAI opcional y una condición numérica opcional. Se busca únicamente por `catalog_id`. El destino vacío reutiliza el origen y requiere la forma `esquema.elemento.calificador`.
 
-| Productor | Campo publicado | Propiedad | Destino |
+| Productor | Campo publicado | Destino | Propiedades de ejemplo |
 |---|---|---|---|
-| rights | dc.rights.license_l2 | value | dc.rights.license_l2 |
-| rights | dc.rights.license_l2 | jurisdiction | dc.rights.jurisdiction |
-| ods | dc.subject.ods | value | dc.subject.ods |
+| rights | dc.rights.license_l2 | dc.rights.enr_license_l2 | value, jurisdiction, family, version |
+| ford | dc.subject.ford_field | dc.subject.prd_ford_field | value, probability, advantage |
+| ods | dc.subject.ods | dc.subject.prd_ods | value, probability |
 
-El destino vacío reutiliza el origen. Usar esquema.elemento.calificador y
-`none` como calificador del campo simple. La regla agrega valores distintos
-por destino cuando coincide el ID de catálogo, incluso si cambió el contenido cosechado.
+Cada ocurrencia aceptada crea un elemento independiente con un `field` por propiedad de primer nivel de tipo texto, número o booleano. Se exige un `value` escalar no vacío. Los nulos, arreglos y objetos anidados se omiten. Todas las propiedades escalares del productor serán públicas en XOAI, incluidas las que añada en el futuro. Las propiedades detectadas en la red de referencia son informativas.
+
+La regla evita duplicar grupos completos en el mismo destino. Dos códigos con la misma probabilidad o dos ocurrencias del mismo código con métricas diferentes se conservan. Para leer o borrar una ocurrencia completa, seleccionar su elemento por XPath. Una regla que borre solo `value` puede dejar métricas huérfanas. Conviene importar al final de las transformaciones y verificar que los perfiles de salida manejen los calificadores reservados.
+
 Un archivo ausente se registra y la corrida continúa. Un archivo inválido
 falla al inicializar. Instalar, cambiar o retirar la edición invalida la
 reutilización incremental en la siguiente corrida.
 
 En el Admin se puede elegir una **red de referencia** y un
-archivo SQLite instalado en su carpeta de enriquecimientos. El formulario sugiere
-productores, campos y propiedades de esa edición. También admite escribirlos
-manualmente. La regla guarda el nombre del archivo y cada red usa su propia copia.
+archivo SQLite instalado en su carpeta de enriquecimientos. El formulario sugiere productores, campos y propiedades para las condiciones. También admite escribirlos manualmente. La regla guarda el nombre del archivo y cada red usa su propia copia.
 Para probar los mapeos, abrir **Probar esta regla**, elegir el repositorio y la
 cosecha, y cargar un registro por su identificador OAI-PMH.
 
@@ -133,17 +132,18 @@ o contiene texto, la condición falla. La vista previa muestra el valor observad
 {
   "filename": "enrichments.sqlite",
   "fields": [
-    {"producer": "ford", "source": "dc.subject.ford_parent_area"},
-    {"producer": "ford", "source": "dc.subject.ford_predicted_area",
-     "condition": {"property": "probability", "operator": "gte", "threshold": 0.70}}
+    {"producer": "ford", "source": "dc.subject.ford_field", "destination": "dc.subject.prd_ford_field"},
+    {"producer": "rights", "source": "dc.rights.license_l2", "destination": "dc.rights.enr_license_l2"},
+    {"producer": "ods", "source": "dc.subject.ods", "destination": "dc.subject.prd_ods",
+     "condition": {"property": "probability", "operator": "gte", "threshold": 0.40}}
   ]
 }
 ```
 
-**Actualización desde RC5 o desde una versión de desarrollo.** Revisar los perfiles de transformación primarios y secundarios que usen `ImportEnrichments`. La regla acepta únicamente `fields`, con un productor explícito por fila. El productor se compara por nombre exacto. Para copiar el mismo campo de dos productores, crear una fila para cada uno.
+**Cambio incompatible en ImportEnrichments.** Revisar los perfiles de transformación primarios y secundarios que usen `ImportEnrichments`. La regla acepta únicamente `fields`, con un productor explícito por fila. El productor se compara por nombre exacto. Para copiar el mismo campo de dos productores, crear una fila para cada uno.
 
-1. En un perfil de RC5, sustituir `mappings` por `fields`. Conservar el productor, origen, propiedad y destino de cada correspondencia. Si el productor estaba vacío, elegir los productores cuyos datos deban copiarse.
+1. Sustituir `mappings` por `fields` y eliminar `fields[].property`. Conservar `condition.property`. Agrupar las filas de un mismo productor y origen en un mapeo por destino estructurado. Eliminar los destinos separados de probabilidad, ventaja y jurisdicción. Si el productor estaba vacío, elegir los productores cuyos datos deban copiarse.
 2. Si el perfil de desarrollo contiene `groups`, revisar las condiciones y salidas del grupo. Una condición en `fields` sólo puede leer la misma ocurrencia. Si dos salidas debían publicarse juntas o una dependía de otro campo, definir el comportamiento deseado antes de reemplazar el grupo.
 3. Eliminar las claves antiguas, también si están vacías. En el Admin se puede exportar el perfil, editar el JSON e importarlo con un nombre distinto. La importación crea otro perfil. Probar la regla con un registro conocido y, tras verificar el resultado, asignar el perfil corregido a las redes que usaban el anterior. Si se edita el perfil existente mediante la API, conservar los ID y el orden de las reglas.
 
-Si quedan `mappings` o `groups`, incluso junto a `fields`, la importación, el guardado de la regla y su vista previa devuelven el error `ENRICHMENT_LEGACY_FORMAT`. Si el perfil ya estaba instalado, la validación termina con error antes de leer el primer registro. El mensaje identifica el perfil, la regla y las claves que hay que sustituir. La actualización conserva la configuración almacenada hasta que el operador la edite.
+Si quedan `fields[].property`, `mappings` o `groups`, incluso junto a `fields`, la importación, el guardado de la regla y su vista previa devuelven el error `ENRICHMENT_LEGACY_FORMAT`. Si el perfil ya estaba instalado, la validación termina con error antes de leer el primer registro. El mensaje identifica el perfil, la regla y las claves que hay que sustituir. La actualización conserva la configuración almacenada hasta que el operador la edite.

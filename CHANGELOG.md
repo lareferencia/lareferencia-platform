@@ -6,7 +6,13 @@
 
 - Administrators can remove an unavailable worker's saved settings after confirmation in Admin. Active workers and indexing profiles are protected. No migration is required. [Worker configuration](docs/WORKFLOW_ACTIONS.md#frontend-indexing-and-removal)
 
+### SQLite enrichments
+
+- **Breaking change in ImportEnrichments.** Each accepted occurrence now publishes its value and all top-level scalar properties together in XOAI. Review the producer's public data before enabling the rule. Admin shows detected properties and tests numeric conditions per occurrence. Migrate existing mappings before validation. Remove `fields[].property`, keep `condition.property` and consolidate separate score and jurisdiction mappings. [Migration guide](docs/VALIDACION_COMPATIBILIDAD.md#enriquecimientos-sqlite)
+
 ### VuFind indexing
+
+- The `vufind5lr` crosswalk reads both flat and structured XOAI, preserving FORD scores, licenses and jurisdictions. It indexes inferred Sustainable Development Goals as distinct facet codes and stores each code with its own model score for the record view. Existing `*_str_mv` and `*_f` fields suffice. Validate and reindex affected sources to populate missing scores. [Indexing guide](docs/VUFIND5LR.md#predicciones-multietiqueta) · [VuFind driver](https://github.com/LA-Referencia-IOI/vufind/pull/4) · [VuFind theme](https://github.com/LA-Referencia-IOI/vufind-themes/pull/3)
 
 - Admin can create and duplicate legacy indexing profiles without editing XML. Frontend and Thesis remain system profiles. The original Frontend keeps its RC6 settings without an XOAI filter. Thesis and custom profiles, including copies of Frontend, support filters. Each new profile requires a separate Solr collection and creates two disabled actions. Indexing can be scheduled per source and removal is manual. No SQL migration is required. [Configure a profile](docs/WORKFLOW_ACTIONS.md#custom-indexing-profiles)
 - The optional thesis portal reuses the frontend indexer with its own Solr collection and XOAI filter. Both thesis actions start disabled. Set a separate collection before enabling them. Indexing results retain the RC6 JSON format. After changing a filter, destination or output settings, administrators must run a full publication for each affected source. [Setup and upgrade](docs/WORKFLOW_ACTIONS.md#thesis-portal)

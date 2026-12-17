@@ -8,29 +8,46 @@ El perfil predeterminado `vufind5` conserva la salida bibliográfica de la distr
 
 Instalar la edición de cada red en `<store>/<red>/enrichments/enrichments.sqlite`. En el transformador del perfil de validación configurar ImportEnrichments. La regla busca las ocurrencias por `catalog_id` y escribe los destinos en el XOAI publicado. El indexador lee esa versión para cada registro válido y activo. La identidad Solr sigue siendo la huella de la red y del registro. [Guía de validación](VALIDACION_COMPATIBILIDAD.md#enriquecimientos-sqlite)
 
-Ejemplo de once mapeos sin umbral para poder filtrar en la búsqueda.
+ImportEnrichments conserva las propiedades escalares de cada ocurrencia junto a `value`. Configurar cada destino una sola vez. La columna de propiedad indica qué dato lee el XSLT de esa ocurrencia. El perfil también admite el XOAI anterior con calificadores planos para las métricas FORD (`prd_ford_area_prob`, `prd_ford_area_adv`, `prd_ford_field_prob`, `prd_ford_field_adv`) y la jurisdicción (`enr_jurisdiction`). Cuando coexisten ambas formas, tiene prioridad la propiedad estructurada de cada métrica o jurisdicción.
 
 | Productor | Origen | Propiedad JSON | Destino XOAI | Campo Solr |
 |---|---|---|---|---|
 | ford | dc.subject.ford_predicted_area | value | dc.subject.prd_ford_area | prd_ford_area_str_mv |
-| ford | dc.subject.ford_predicted_area | probability | dc.subject.prd_ford_area_prob | prd_ford_area_prob_f |
-| ford | dc.subject.ford_predicted_area | advantage | dc.subject.prd_ford_area_adv | prd_ford_area_adv_f |
+| ford | dc.subject.ford_predicted_area | probability | dc.subject.prd_ford_area | prd_ford_area_prob_f |
+| ford | dc.subject.ford_predicted_area | advantage | dc.subject.prd_ford_area | prd_ford_area_adv_f |
 | ford | dc.subject.ford_field | value | dc.subject.prd_ford_field | prd_ford_field_str_mv |
-| ford | dc.subject.ford_field | probability | dc.subject.prd_ford_field_prob | prd_ford_field_prob_f |
-| ford | dc.subject.ford_field | advantage | dc.subject.prd_ford_field_adv | prd_ford_field_adv_f |
+| ford | dc.subject.ford_field | probability | dc.subject.prd_ford_field | prd_ford_field_prob_f |
+| ford | dc.subject.ford_field | advantage | dc.subject.prd_ford_field | prd_ford_field_adv_f |
 | ford | dc.subject.ford_parent_area | value | dc.subject.enr_ford_area | enr_ford_area_str_mv |
+| ods | dc.subject.ods | value | dc.subject.prd_ods | prd_ods_str_mv |
+| ods | dc.subject.ods | value y probability | dc.subject.prd_ods | prd_ods_prob_str_mv |
 | rights | dc.rights.license_l1 | value | dc.rights.enr_license_l1 | enr_license_l1_str_mv |
 | rights | dc.rights.license_l2 | value | dc.rights.enr_license_l2 | enr_license_l2_str_mv |
-| rights | dc.rights.license_l2 | jurisdiction | dc.rights.enr_jurisdiction | enr_jurisdiction_str_mv |
+| rights | dc.rights.license_l2 | jurisdiction | dc.rights.enr_license_l2 | enr_jurisdiction_str_mv |
 | rights | dc.rights.copyright | value | dc.rights.enr_copyright | enr_copyright_str_mv |
 
 Los códigos `RE_` de RightsStatements.org se separan de las licencias al indexar L1 y L2 en `enr_rights_statement_str_mv` y `enr_rights_statement_l2_str_mv`, respectivamente. Cada documento con un aviso en `enr_copyright_str_mv` recibe además `enr_has_copyright_str_mv=copyright_present`. Cuando falta una licencia L1 tras separar los códigos de RightsStatements, el perfil emite `NO_LICENSE` en `enr_license_l1_str_mv`, incluso para registros pendientes de evaluación. Para contar licencias identificadas, excluir ese valor. La faceta Copyright se puede combinar con cualquiera de las otras dos. Reindexar los documentos existentes para aplicar la separación.
 
 Usar `prd_` para predicciones y `enr_` para valores derivados o normalizados. El área predicha y el área derivada de la disciplina pueden diferir. El XSLT reconoce el tercer nivel de `dc.elemento.calificador` y agrupa por calificador en todo el registro. Elegir nombres únicos entre elementos para evitar mezclar conceptos. Las ramas reservadas se excluyen de la extracción de materias y del texto general. Las materias originales se conservan incluso si coinciden con algún código.
 
-Los códigos se guardan como cadenas multivaluadas distintas, sin blancos vacíos. Los cuatro calificadores FORD terminados en `_prob` y `_adv` de la tabla son numéricos y admiten un valor por nivel y métrica. Se descartan valores fuera de [0, 1] y entradas inválidas. Con dos puntuaciones válidas distintas para el mismo campo se omite la puntuación ambigua. Una puntuación ausente queda sin campo. El modelo supone una predicción por nivel. Para predicciones múltiples, listas paralelas de códigos y puntuaciones perderían la asociación.
+Los códigos se guardan como cadenas multivaluadas distintas, sin blancos vacíos. Los cuatro campos Solr de FORD terminados en `_prob_f` y `_adv_f` son numéricos y admiten un valor por nivel y métrica. Se descartan valores fuera de [0, 1] y entradas inválidas. Con dos puntuaciones válidas distintas para el mismo campo se omite la puntuación ambigua. Una puntuación ausente queda sin campo. El modelo supone una predicción por nivel. Para predicciones múltiples, listas paralelas de códigos y puntuaciones perderían la asociación.
 
 `probability` es el puntaje de la clase elegida, sin calibración como probabilidad de acierto. `advantage` mide la diferencia con la segunda clase. Los umbrales de ImportEnrichments afectan al XOAI publicado y a sus demás consumidores. Los filtros de consulta solo afectan a los resultados de esa consulta.
+
+## Predicciones multietiqueta
+
+Para los calificadores `prd_*` distintos de los dos niveles FORD, el perfil guarda códigos en `<calificador>_str_mv` y pares de la misma ocurrencia en `<calificador>_prob_str_mv`. El carácter `|` se reserva como separador. Una ocurrencia necesita un solo código sin ese carácter y un puntaje válido sin ambigüedad entre 0 y 1 para emitir el par. Los códigos se conservan aunque falte el puntaje.
+
+Ejemplo de Colombia 4201 con corte 0,30 en ImportEnrichments
+
+```json
+{
+  "prd_ods_str_mv": ["ODS-04", "ODS-16"],
+  "prd_ods_prob_str_mv": ["ODS-04|0.8114897922369497", "ODS-16|0.38051600533909163"]
+}
+```
+
+Con corte 0,40 queda únicamente ODS-04 y su par. La faceta usa `prd_ods_str_mv` y cuenta documentos por objetivo. Un documento puede contribuir a varios recuentos. La ficha busca los pares por código sin depender del orden. Si faltan pares o hay puntajes contradictorios para el mismo código, muestra el nombre sin porcentaje. El campo de pares sirve para presentación y carece de filtros de rango numérico. Para recuperar puntajes de snapshots antiguos hace falta volver a validar desde un SQLite que los contenga y reindexar.
 
 ## Esquema y activación
 
