@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Worker configurations
+
+- Administrators can remove an unavailable worker's saved settings after confirmation in Admin. Active workers and indexing profiles are protected. No migration is required. [Worker configuration](docs/WORKFLOW_ACTIONS.md#frontend-indexing-and-removal)
+
 ### VuFind indexing
 
 - Admin can create and duplicate legacy indexing profiles without editing XML. Frontend and Thesis remain system profiles. The original Frontend keeps its RC6 settings without an XOAI filter. Thesis and custom profiles, including copies of Frontend, support filters. Each new profile requires a separate Solr collection and creates two disabled actions. Indexing can be scheduled per source and removal is manual. No SQL migration is required. [Configure a profile](docs/WORKFLOW_ACTIONS.md#custom-indexing-profiles)

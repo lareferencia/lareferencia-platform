@@ -56,6 +56,13 @@ and keeps using that worker for removal. Check the intended destination before c
 either configuration. To consolidate, align those settings and refresh the action catalogue.
 The old row becomes unavailable. Later changes to `frontendIndexer` apply to both actions.
 
+In Admin, open **Actions → Worker configurations** and use the trash icon on an
+unavailable worker to remove its saved settings. Confirm only if you no longer need
+those values, including for a rollback. A rediscovered worker uses any legacy settings
+provided by the action or falls back to its defaults.
+This operation leaves actions, indexing profiles, harvested records and Solr documents
+intact. Active workers and indexing profiles never offer this option.
+
 #### Custom actions
 
 Existing `workers` lists and their `workerConfigurations` continue to work. A new action

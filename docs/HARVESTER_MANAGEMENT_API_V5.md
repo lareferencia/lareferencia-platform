@@ -451,7 +451,9 @@ Verificados en `ApiV5ManagementController`, `ApiV5ApplicationActionController`, 
 |---|---|---|
 | GET/POST/PUT/DELETE | `/api/v5/application-actions` (más `/{actionKey}`, `/{actionKey}/usage`, `/{actionKey}/move`, `/refresh`) | Catálogo global de acciones y su uso. |
 | GET/POST/PUT | `/api/v5/indexing-profiles` y `/{workerKey}` | Perfiles de indexación del motor legacy. Los administradores pueden crear, duplicar y editar perfiles personalizados. [Configuración y ejemplo](WORKFLOW_ACTIONS.md#custom-indexing-profiles). |
-| GET/PUT | `/api/v5/worker-configurations` (más `/{workerKey}`, `/configuration`) | Configuración de workers por instalación. |
+| GET | `/api/v5/worker-configurations` | Configuraciones de workers por instalación. |
+| GET/PUT | `/api/v5/worker-configurations/{workerKey}` | Consulta o reemplaza los parámetros de un worker. |
+| DELETE | `/api/v5/worker-configurations/{workerKey}` | Solo ADMIN. Elimina la configuración de un worker no disponible (204). Devuelve 404 si no existe y 409 si está disponible o es un perfil de indexación. |
 | POST | `/api/v5/dark/naans/{arkNaan}/preview`, `.../stage`, `.../reconcile` | Operaciones dARK por NAAN (las rutas reales son por NAAN, no `networks/{networkId}`). |
 | GET/POST | `/api/v5/network-transfers` | Transferencias entre redes. |
 | GET/POST/PUT/DELETE | `/api/v5/users` y `/api/v5/users/{username}` | Administración de usuarios locales (ADMIN). |
