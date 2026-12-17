@@ -31,6 +31,10 @@ With the standard legacy engine, set `solrUrl` once in the Admin worker settings
 `frontendIndexer`. The initial value comes from `frontend.solr.url`. Both actions use
 the current settings when submitted. A queued job keeps its own copy.
 
+The original Frontend uses the RC6 settings and does not accept an XOAI filter.
+To publish a subset, duplicate Frontend in Admin, choose a separate collection
+and enter a filter on the copy. The original keeps its existing settings.
+
 | Action | Operation | Effect |
 |---|---|---|
 | `FRONTEND_INDEXING_ACTION` | `INDEX` | Publishes the network using the existing full or incremental policy. |
@@ -88,13 +92,14 @@ dc.type.driver=='info:eu-repo/semantics/doctoralThesis' OR dc.type.driver=='info
 Use `==` for exact values, `=%` for a regular expression matching the whole value,
 and `AND`, `OR`, `NOT` or parentheses to combine conditions. A blank expression accepts
 all valid records. If legacy XML also defines `contentFiltersByFieldName`, both filters apply.
-An incremental run removes records that no longer match. Changing the expression, collection
-or output settings forces a full publication of that profile on the next run. Switching
-destinations leaves the old collection untouched.
+An incremental run evaluates changed records and removes those that no longer match.
+After editing a filter, changing collections or adjusting output settings, the administrator
+must run a full publication for each affected source to include unchanged records.
+For example, adding master's theses to a doctoral thesis filter requires a full run to
+publish existing master's theses. Switching destinations leaves the old collection untouched.
 
 **Upgrade** — deploy the updated action files together. No SQL migration is required.
-The first incremental run for a profile without a saved configuration hash rebuilds
-that source once. The historical `index.thesis.actions.xml` remains available for custom
+The historical `index.thesis.actions.xml` remains available for custom
 installations. Load only one thesis definition. Before switching from the historical file,
 transfer any custom settings to the new profile and check the existing enablement policy.
 
@@ -102,7 +107,8 @@ transfer any custom settings to the new profile and check the existing enablemen
 
 In **Admin → Application actions → Indexing profiles**, select **Create profile** to
 start from the frontend schema defaults or **Duplicate** to prefill a profile's
-settings and XOAI filter. Frontend and Thesis remain system profiles defined in XML.
+settings. Copies of Frontend start with a blank filter. Copies of Thesis or a
+custom profile inherit the source filter. Frontend and Thesis remain system profiles defined in XML.
 Their parameters remain editable. This feature uses the legacy engine.
 
 1. Provision a separate Solr collection compatible with the selected crosswalk.
@@ -123,10 +129,27 @@ clears the destination and leaves the original settings, network assignments,
 schedules and indexing history in place. The copy gets its own history under
 `articlesIndexerWorker`. Disable its actions to retire it.
 
+Run a full publication when creating a profile or changing its selection or output.
+The administrator decides when to run it. A profile edit alone does not trigger a rebuild.
+
+**Returning to RC6** — Restore the RC6 application and its matching XML files together,
+including the configuration directory persisted by Docker. RC6 keeps the saved
+Frontend settings and marks the additional profiles unavailable.
+
+**Earlier RC7 development builds** — Before switching versions, check whether
+`application_worker_configuration.configuration` for `frontendIndexer` contains
+`filterExpression`. Both RC6 and the current Frontend schema reject that property,
+even when empty. Preserve any active expression for use on a separate profile
+and resolve the old setting before restarting. Earlier snapshots may already contain
+`configurationHash` in their indexing results. RC6 cannot read those results.
+This release does not rewrite existing snapshots. Keep a backup before upgrading.
+
 The Admin API accepts `GET` and `POST` on `/api/v5/indexing-profiles` and
 `PUT` on `/api/v5/indexing-profiles/articlesIndexer` for custom profiles.
 Creation and duplication use the same request shape. Submit the full configuration
 when editing. The existing worker endpoint still edits system parameters.
+For a new profile based on Frontend, combine the source schema properties with
+`definition.copyProperties`. Those extra fields apply only to the new profile.
 
 ```json
 {
