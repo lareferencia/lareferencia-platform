@@ -17,6 +17,7 @@ Reservar el tercer nivel de `dc.elemento.calificador` para `prd_` (predicción) 
 - Guardar códigos distintos como `*_str_mv`. Mantener separados `prd_ford_area_str_mv` (área predicha), `prd_ford_field_str_mv` (disciplina) y `enr_ford_area_str_mv` (área derivada de la disciplina, sin puntaje).
 - Las cuatro combinaciones `prd_ford_{area,field}_{prob,adv}_f` usan `*_f` de tipo `pfloat`, un valor por campo. Solo estos cuatro calificadores tienen ese tratamiento. Verificar los tipos efectivos antes de activar LR. Mantener el perfil estándar disponible para instalaciones sin estos tipos.
 - `probability` mide el puntaje de la clase elegida y `advantage` su margen sobre la segunda. Admitir cero y uno. Omitir entradas inválidas y puntuaciones ambiguas con varios valores válidos distintos. Las listas paralelas pierden la asociación en modelos con múltiples predicciones.
+- Para ODS, conservar cada código y su puntaje en la misma ocurrencia XOAI. Solr recibe códigos en `prd_ods_str_mv` y pares `código|puntaje` en `prd_ods_prob_str_mv`. La faceta usa los códigos. La ficha recupera el puntaje por código.
 - Para `rights` comprobar `enr_license_l1_str_mv`, `enr_license_l2_str_mv`, `enr_jurisdiction_str_mv` y `enr_copyright_str_mv` cuando existan datos.
 
 ## Descripciones comunes

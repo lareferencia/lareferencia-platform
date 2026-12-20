@@ -14,7 +14,20 @@ java -cp "$SAXON_JAR" net.sf.saxon.Transform "-s:$XOAI" -xsl:xoai2vufind5lr.xsl 
 curl -fsSG "$CORE/select" --data-urlencode "q=*:*" --data-urlencode 'fq={!term f=id}'"$SOLR_ID" --data-urlencode 'fl=id,topic,description,prd_*,enr_*' --data-urlencode 'rows=1' --data-urlencode 'wt=json'
 ```
 
-5. Comparar los cuatro puntajes con la edición admitiendo redondeo FLOAT32. Por cada campo presente agregar un segundo `fq` de rango que incluya el valor y luego uno que lo excluya. Comprobar valores faltantes sin convertirlos en cero. Verificar facetas y códigos en el frontend por separado.
+5. Comparar los cuatro puntajes FORD con la edición admitiendo redondeo FLOAT32. Por cada campo presente agregar un segundo `fq` de rango que incluya el valor y luego uno que lo excluya. Comprobar valores faltantes sin convertirlos en cero. Verificar facetas y códigos en el frontend por separado.
+
+6. Para ODS, comparar por código los pares almacenados, con un registro que tenga dos objetivos. Usar el caso Colombia 4201 de `docs/VUFIND5LR.md` para probar qué ocurre al pasar de 0,30 a 0,40. Verificar los códigos de la faceta y los porcentajes de la ficha. Comprobar que los ODS inferidos quedan fuera de las materias.
+
+## Destinos
+
+| Core | Función |
+|---|---|
+| `biblio_build` del Harvester | Preparación del índice bibliográfico |
+| `biblio` del Solr dedicado del Buscador | Consulta pública de VuFind |
+| `biblio512` de Semantic | Búsqueda vectorial EmbeddingGemma de 512 dimensiones |
+| `biblio` de Semantic Services | Índice BGE-M3 de 1024 dimensiones |
+
+Confirmar URL efectiva, schema y, en Semantic, modelo de consulta. Para publicar un commit completo seguir la referencia `references/vufind-publication.md` de `lareferencia-aws-infra`. El perfil offline por red se trató como diseño. Solo usarlo si la instalación ya expone esa capacidad y se verifica su destino.
 
 ## Alcance
 

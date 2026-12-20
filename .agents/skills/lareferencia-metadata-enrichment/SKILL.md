@@ -1,6 +1,6 @@
 ---
 name: lareferencia-metadata-enrichment
-description: Explain and operate LA Referencia metadata enrichment pipelines and implement producers that feed the shared SQLite package. Use for per-item fields, incremental ingestion, publication, provenance and lookup. Use for ImportEnrichments, catalog_id, RC6 fields, Admin previews and XOAI validation.
+description: Explain and operate LA Referencia metadata enrichment pipelines and implement producers that feed the shared SQLite package. Use for per-item fields, incremental ingestion, publication, provenance and lookup. Use for ImportEnrichments, catalog_id, RC7 structured occurrences, Admin previews and XOAI validation.
 ---
 
 # LA Referencia metadata enrichment
@@ -35,9 +35,9 @@ For rights, L1 is a deduplicated overview, L2 adds known instrument details, and
 
 Read [the producer integration guide](references/producers.md). Reuse the generic writer through Python or v2 JSONL ingestion. Keep domain decisions in the producer. Define target fields, occurrence semantics and a stable producer ID; the ID owns the complete set of fields contributed to an item. Preserve item identity and the actual input metadata hash.
 
-The rights and FORD producers use this interface. The embedding calculator publishes its vector edition as `embeddings.sqlite`, with reference labels where available. Use `lareferencia-metadata-export` for preparation, `enrichments pack-vectors` for JSONL conversion and `enrichments lookup-vector` for per-item inspection.
+The rights, FORD and ODS producers use this interface. The embedding calculator publishes its vector edition as `embeddings.sqlite`, with reference labels where available. Use `lareferencia-metadata-export` for preparation, `enrichments pack-vectors` for JSONL conversion and `enrichments lookup-vector` for per-item inspection.
 
-The `ford` producer is maintained in [lareferencia-metadata-classification](https://github.com/LA-Referencia-IOI/lareferencia-metadata-classification). Follow its `lareferencia-ford-classify` skill for direct inference and conversion of saved predictions. It verifies the original export manifest and index by SHA-256 and uses the original OAI identifier and metadata hash from `records.sqlite`. The output contains `dc.subject.ford_field`, `dc.subject.ford_parent_area` and `dc.subject.ford_predicted_area`. Field and predicted-area occurrences carry scalar `probability` and `advantage` attributes. The parent area is derived from the field code.
+The `ford` producer is maintained in [lareferencia-metadata-classification](https://github.com/LA-Referencia-IOI/lareferencia-metadata-classification). Follow its `lareferencia-ford-classify` skill for direct inference and conversion of saved predictions. It verifies the original export manifest and index by SHA-256 and uses the original OAI identifier and metadata hash from `records.sqlite`. The output contains `dc.subject.ford_field`, `dc.subject.ford_parent_area` and `dc.subject.ford_predicted_area`. Field and predicted-area occurrences carry scalar `probability` and `advantage` attributes. The parent area is derived from the field code. Use the same repository’s `lareferencia-ods-classify` skill for multilabel ODS inference. Each `dc.subject.ods` occurrence carries its code and score.
 
 ## Query and verify results
 
@@ -53,8 +53,8 @@ For a new producer, verify duplicate input, correction, empty result, interrupte
 
 Install the published original-variant edition in the network's `enrichments/` directory. Keep `files[].path` in the manifest aligned with the installed SQLite filename. Verify the input scope and checksum before installation.
 
-To apply the edition to XOAI, configure `ImportEnrichments` in the validation profile with the installed filename, producer and field mappings. For FORD, select producer `ford` and property `value` for the code. See the platform guide `docs/VALIDACION_COMPATIBILIDAD.md#enriquecimientos-sqlite` for field mappings and incremental validation.
+To apply the edition to XOAI, configure `ImportEnrichments` in the validation profile with the installed filename, producer and field mappings. Use one mapping per producer, source and destination. Each accepted occurrence carries all its scalar properties into XOAI. See the platform guide `docs/VALIDACION_COMPATIBILIDAD.md#enriquecimientos-sqlite` for field mappings and incremental validation.
 
 ## Consume a published edition
 
-For Admin configuration, catalog identity, RC5 migration and single-occurrence filters, follow [ImportEnrichments](references/import-enrichments.md). For FORD and rights, use the eleven working mappings in the platform's `docs/VUFIND5LR.md`. Use `lareferencia-vufind-indexing` to follow a missing value beyond published XOAI and `lareferencia-vufind` for display.
+For Admin configuration, combined editions, catalog identity and single-occurrence filters, follow [ImportEnrichments](references/import-enrichments.md). Use the destination contract in the platform’s `docs/VUFIND5LR.md` for FORD, ODS and rights. Use `lareferencia-vufind-indexing` to follow a missing value beyond published XOAI and `lareferencia-vufind` for display.
