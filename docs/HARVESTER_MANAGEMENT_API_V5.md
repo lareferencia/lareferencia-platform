@@ -459,7 +459,7 @@ Verificados en `ApiV5ManagementController`, `ApiV5ApplicationActionController`, 
 | GET/POST/PUT/DELETE | `/api/v5/application-actions` (más `/{actionKey}`, `/{actionKey}/usage`, `/{actionKey}/move`, `/refresh`) | Catálogo global de acciones y su uso. |
 | GET/POST/PUT | `/api/v5/indexing-profiles` y `/{workerKey}` | Perfiles de indexación del motor legacy. Los administradores pueden crear, duplicar y editar perfiles personalizados. [Configuración y ejemplo](WORKFLOW_ACTIONS.md#custom-indexing-profiles). |
 | GET | `/api/v5/worker-configurations` | Configuraciones de workers por instalación. |
-| GET/PUT | `/api/v5/worker-configurations/{workerKey}` | Consulta o reemplaza los parámetros de un worker. |
+| GET/PUT | `/api/v5/worker-configurations/{workerKey}` | Consulta o actualiza los parámetros. En perfiles de indexación Solr conserva los valores omitidos. En los demás workers reemplaza la configuración. |
 | DELETE | `/api/v5/worker-configurations/{workerKey}` | Solo ADMIN. Elimina la configuración de un worker no disponible (204). Devuelve 404 si no existe y 409 si está disponible o es un perfil de indexación. |
 | POST | `/api/v5/dark/naans/{arkNaan}/preview`, `.../stage`, `.../reconcile` | Operaciones dARK por NAAN (las rutas reales son por NAAN, no `networks/{networkId}`). |
 | GET/POST | `/api/v5/network-transfers` | Transferencias entre redes. |
@@ -468,6 +468,14 @@ Verificados en `ApiV5ManagementController`, `ApiV5ApplicationActionController`, 
 | GET/POST/DELETE | `/api/v5/service-accounts/{id}/tokens` y `.../tokens/{tokenId}` | Listado, emisión y revocación de tokens (ADMIN). |
 | POST | `/api/v5/networks/{id}/metadata-cleanup/preview` | Vista previa de limpieza de metadata. |
 | GET/POST | `/api/v5/validators` y `/api/v5/transformers` (con `/{id}`, `/{id}/rules`, `/{id}/rules/{ruleId}`, `/{id}/clone`, `/{id}/export`, `/{id}/usage`) | CRUD, clonado, uso y exportación de reglas y transformaciones. |
+
+### Filtros de perfiles de indexación
+
+Al crear un perfil, indicá una colección propia en `configuration.solrUrl`. El resto de los parámetros toma los valores predeterminados del descriptor. El filtro inicial de un perfil personalizado es vacío. Al editarlo por `PUT /api/v5/indexing-profiles/{workerKey}`, enviá también el `identifier` original y el `name`.
+
+En ambas rutas de actualización, omitir un campo de `configuration` conserva su valor guardado. Por ejemplo, enviar `{"configuration":{"pageSize":75}}` a `PUT /api/v5/worker-configurations/thesisIndexer` mantiene el filtro, la URL y el carril de ejecución. En tesis y perfiles personalizados, `"filterExpression": ""` acepta todos los registros válidos activos. Una expresión inválida o `null` produce HTTP 422 y deja intacta la configuración. Frontend original sigue rechazando ese campo.
+
+Si falta `filterExpression` en la configuración guardada de tesis, la indexación devuelve HTTP 409 con `THESIS_FILTER_REQUIRED`. El bloqueo alcanza a todo plan programado o de **Ejecutar todo** que incluya esa indexación, antes de encolar tareas. La retirada manual sigue disponible. Revisá y guardá el filtro en Admin antes de volver a ejecutar el plan. [Guía de operación](WORKFLOW_ACTIONS.md#thesis-portal)
 
 ## Seguridad
 

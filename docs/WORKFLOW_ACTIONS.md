@@ -125,6 +125,19 @@ the Solr crosswalk. Each comparison requires at least one matching occurrence.
 dc.type.driver=='info:eu-repo/semantics/doctoralThesis' OR dc.type.driver=='info:eu-repo/semantics/masterThesis'
 ```
 
+**Check existing installations before enabling schedules.** If the saved `thesisIndexer`
+configuration lacks `filterExpression`, Admin flags the profile. A manual indexing request
+fails with `THESIS_FILTER_REQUIRED`. Scheduled runs and **Run all actions** reject the
+entire plan before queuing any work if it includes Thesis indexing. This also prevents
+harvesting and validation in that plan. Plans without Thesis indexing and the separate
+manual **Remove from thesis index** action remain available.
+
+Open **Admin → Application actions → Indexing profiles → Thesis → Parameters**.
+Review the suggested filter, edit it if needed and save. To include every valid, active
+record, explicitly clear the field and save (`"filterExpression": ""`). Restarting,
+refreshing the catalogue or updating only the URL via the API leaves a missing filter
+unresolved. Saving the profile does not rerun a rejected plan or republish records.
+
 From RC7, `dc.type.driver` matches both direct values and nested values such as
 `dc.type.driver.none` and `dc.type.driver.es`. Use `dc.type.driver:value` to keep
 the previous direct-only selection. Existing `dc.type.driver.*` filters still match
@@ -187,8 +200,8 @@ This release does not rewrite existing snapshots. Keep a backup before upgrading
 
 The Admin API accepts `GET` and `POST` on `/api/v5/indexing-profiles` and
 `PUT` on `/api/v5/indexing-profiles/articlesIndexer` for custom profiles.
-Creation and duplication use the same request shape. Submit the full configuration
-when editing. The existing worker endpoint still edits system parameters.
+Creation and duplication use the same request shape. Supply a distinct `solrUrl`.
+Omitted settings on creation use the descriptor defaults, including an empty filter.
 For a new profile based on Frontend, combine the source schema properties with
 `definition.copyProperties`. Those extra fields apply only to the new profile.
 
@@ -202,6 +215,16 @@ For a new profile based on Frontend, combine the source schema properties with
   }
 }
 ```
+
+On update, both `PUT /api/v5/indexing-profiles/{workerKey}` and
+`PUT /api/v5/worker-configurations/{workerKey}` preserve omitted settings for Solr
+indexing profiles. The first route still requires the custom profile's `identifier`
+and `name`. The worker route also edits system profiles. For example, sending
+`{"configuration":{"pageSize":75}}` to `/api/v5/worker-configurations/thesisIndexer`
+keeps the saved filter, destination and serial lane. An invalid expression or a JSON
+`null` rejects the update without changing the saved settings. The original Frontend
+still rejects `filterExpression`, even when empty. Workers outside these profiles
+still require a complete replacement configuration.
 
 Profile metadata lives in `application_worker_configuration.definition.profile`.
 The two actions use the existing catalogue and network policies. Startup and
