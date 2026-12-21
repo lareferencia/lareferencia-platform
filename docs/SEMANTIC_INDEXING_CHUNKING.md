@@ -65,7 +65,7 @@ The worker calls `OAIRecordMetadata.getFieldOcurrences(metadataField)`. That fun
 - discards blank values;
 - concatenates multiple occurrences with a space.
 
-The expressions follow the format used by the XOAI metadata store. For example, `dc.title.*` is processed by `XOAIXPATHHelper` and uses `*` as an element wildcard inside the hierarchy.
+The default `dc.title.*` selects descendants only, as before. From RC7, a custom selector such as `dc.title` includes both direct and nested values, including alternative titles. Use `dc.title:value` to keep direct values only. Check custom title and abstract selectors before regenerating embeddings, since the text sent to the model may change.
 
 ## Normalization
 

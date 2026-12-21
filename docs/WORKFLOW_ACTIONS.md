@@ -25,6 +25,34 @@ resources, including `fulltext.actions.xml`. The development bundle also referen
 `rcaap.index.actions.xml` and `netindex.actions.xml`. These files are absent from
 the standard distribution. UI labels are localized separately.
 
+### Manual removal
+
+To withdraw a source from an index, enable the removal action and run it explicitly
+for that source. The scheduled workflow and **Run all actions** skip it. This applies
+to Frontend, Thesis, both semantic indexes, XOAI, RCAAP, network profile removal
+and custom indexing profiles. Full rebuilds and incremental publications still
+remove documents as part of normal indexing.
+
+Deleting the source itself also requires an explicit request. This applies to
+`NETWORK_DELETE_ACTION` and the Flowable process `networkDelete`. Deleting a source
+removes its data, while withdrawing it from an index keeps the harvested records.
+Routine snapshot cleanup remains schedulable. If a legacy cleanup worker has
+`deleteEntireNetwork=true` after applying saved settings, the scheduler skips
+that whole action and logs the source and action name. Other actions continue.
+Review the worker settings before running the skipped action manually.
+
+On upgrade, the scheduler ignores old removal schedules. Admin and XLSX exports
+show scheduling as disabled. No SQL migration rewrites the stored flags.
+The API rejects `scheduleEnabled=true` for a manual action with `ACTION_MANUAL_ONLY`.
+When importing an older XLSX, validation identifies the row, source acronym and
+action that requests a prohibited schedule. Set `scheduleEnabled` to `false` for
+that action in `actionsJson` and validate again. No sources are saved while any
+row is invalid.
+
+For custom XML, any explicit `UNINDEX` step makes the whole action manual.
+If a custom action uses nonstandard names for both the action and its workers, set
+`manualOnly` to `true` on its `NetworkAction` bean.
+
 ### Frontend indexing and removal
 
 With the standard legacy engine, set `solrUrl` once in the Admin worker settings for
@@ -48,7 +76,7 @@ The next publication can then rebuild the network. The harvested records stay in
 
 Deploy the updated `config/beans/index.frontend.actions.xml` with the core library and
 restart the harvester. No database migration is needed. The catalogue retains both action
-keys, permissions, order and scheduling settings.
+keys, permissions and order. Only indexing can run on a schedule for this pair.
 
 If the active `frontendDeleteWorker` configuration has a different `solrUrl`,
 `solrNetworkIDField` or `serialLaneId`, the harvester logs the differing property names
@@ -85,7 +113,8 @@ history key remains `thesisIndexerWorker`, independent of `frontendIndexerWorker
 2. In Admin, open the application actions and edit the thesis indexing worker parameters.
    Verify the URL, crosswalk and filter. Use distinct physical collections even when proxies
    or aliases provide different URLs. The URL check cannot resolve aliases.
-3. Enable thesis indexing, then select the sources to include in the scheduled workflow.
+3. [Review existing source schedules](#initial-source-schedules) before enabling thesis indexing.
+   Enable the action and select the sources to include in the scheduled workflow.
    Run a full publication for the first snapshot. Enable the manual removal action only
    if required. It removes all documents of the selected source from the thesis collection.
 
@@ -95,6 +124,11 @@ the Solr crosswalk. Each comparison requires at least one matching occurrence.
 ```text
 dc.type.driver=='info:eu-repo/semantics/doctoralThesis' OR dc.type.driver=='info:eu-repo/semantics/masterThesis'
 ```
+
+From RC7, `dc.type.driver` matches both direct values and nested values such as
+`dc.type.driver.none` and `dc.type.driver.es`. Use `dc.type.driver:value` to keep
+the previous direct-only selection. Existing `dc.type.driver.*` filters still match
+descendants only. Run a full publication if this changes which records qualify.
 
 Use `==` for exact values, `=%` for a regular expression matching the whole value,
 and `AND`, `OR`, `NOT` or parentheses to combine conditions. A blank expression accepts
@@ -202,6 +236,30 @@ unavailable in their original positions and recover their policy when rediscover
   (`FORCE_FULL_HARVESTING`) and `ValidationWorker` (`DETAILED_DIAGNOSE`).
 - Scheduled execution is guarded by `WorkflowService.setScheduledProcessGuard(BiConsumer<...>)` so the
   network-level schedule state is honored by both engines.
+
+### Initial source schedules
+
+When a source has no saved policy for a legacy action, the first property in the
+action XML controls initial participation in scheduled runs. Later properties
+configure the worker. For example, enabling `INDEX_FULLTEXT` alone leaves all
+three of these indexing actions unscheduled.
+
+| Portal | Source property that selects the portal | Independent option |
+|---|---|---|
+| Frontend | `INDEX_FRONTEND` | `INDEX_FULLTEXT` |
+| Thesis | `INDEX_THESIS` | `INDEX_FULLTEXT` |
+| RCAAP | `INDEX_RCAAP` | `INDEX_FULLTEXT` |
+
+This rule applies to conditional actions with `runOnSchedule=true`. An absent
+selector defaults to off. Manual-only actions and actions configured to run
+on every schedule keep their existing behavior. For custom XML, check the
+property order if several flags previously acted as alternative selectors.
+
+**Upgrade** — Saved per-source choices take precedence, including schedules
+previously enabled by full-text indexing. In Admin, review the scheduled actions
+for each affected source and clear unintended selections before enabling a portal
+globally. No SQL migration or reindexing is required. Changing a schedule leaves
+published documents in place.
 
 ## Engines
 

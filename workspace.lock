@@ -17,7 +17,7 @@
       "name": "lareferencia-core-lib",
       "path": "lareferencia-core-lib",
       "url": "https://github.com/lareferencia/lareferencia-core-lib",
-      "commit": "5e3a572396da3e162d4580a94495bdf585cb3156"
+      "commit": "1caf98cf19d9aea27a2b46d653c282272b0ab6b7"
     },
     {
       "name": "lareferencia-entity-lib",
@@ -53,19 +53,19 @@
       "name": "lareferencia-shell",
       "path": "lareferencia-shell",
       "url": "https://github.com/lareferencia/lareferencia-shell",
-      "commit": "ab2b7ef027a308e325ea8a5283988d8fa68c1739"
+      "commit": "f03c65653cfe8802c0bfce2e15c09e5e9e270d50"
     },
     {
       "name": "lareferencia-lrharvester-app",
       "path": "lareferencia-lrharvester-app",
       "url": "https://github.com/lareferencia/lareferencia-lrharvester-app",
-      "commit": "3a871c71ab81b8bc486498cb002138ab83a1ca6e"
+      "commit": "5f5332496e30ba21a96738656270f3b9a47ae4d4"
     },
     {
       "name": "lareferencia-lrharvester-admin-web",
       "path": "lareferencia-lrharvester-admin-web",
       "url": "https://github.com/lareferencia/lareferencia-lrharvester-admin-web",
-      "commit": "a9e367f8bbea9af0ba39950dc428dea2d1147bfe"
+      "commit": "532370d63c5efe094965df76c17b0a9450467628"
     },
     {
       "name": "lareferencia-entity-rest",
@@ -89,7 +89,7 @@
       "name": "lareferencia-dark-lib",
       "path": "lareferencia-dark-lib",
       "url": "https://github.com/lareferencia/lareferencia-dark-lib",
-      "commit": "1a3cff068ac379f31c110b1a257510abf89b0b84"
+      "commit": "7b57bfc93c5c6400a1320c71bfe9a25dc305bd84"
     },
     {
       "name": "lareferencia-metadata-tools",

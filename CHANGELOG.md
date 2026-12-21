@@ -2,8 +2,17 @@
 
 ## Unreleased
 
+### XOAI field selection
+
+- **Compatibility change.** Simple field paths in rules, indexing filters and Admin's XPath generator now select direct and nested values in document order. For example, `dc.type.driver` also finds `dc.type.driver.none`. Use `:value` for direct values only. Wildcards, explicit XPath expressions and write destinations retain their previous behavior.
+- The bundled dARK L1 XOAI template uses `dc.title:value`, `dc.date:value` and `dc.type:value` to prioritize the main title and exclude accession dates and version labels from publication years and resource types. Only direct values in final output fields supply the payload and target URL. Saved copies are unchanged. Review rules 10, 50 and 70 and preview L1 before resuming deposits.
+- The Thesis filter now recognizes DRIVER types nested under a language or `none`. For example, a doctoral thesis stored under `dc.type.driver.none` matches the standard `dc.type.driver` filter. Shell export selectors keep their [existing syntax](docs/METADATA_EXCHANGE_FORMAT.md#52-selectores-y-comodines).
+- **Upgrade** — review removal, replacement and cardinality rules before validating. The first validation per source recomputes the active catalog. Run a full publication for indexes affected by changes to published metadata or filter matches. No SQL migration is required. [Examples and upgrade steps](docs/VALIDACION_COMPATIBILIDAD.md#selección-de-valores-xoai)
+
 ### Worker configurations
 
+- Full-text indexing alone no longer schedules a source for Frontend, Thesis or RCAAP. For new source policies, only the first property of a conditional legacy action selects it. **Upgrade** — existing schedules are preserved. Review sources previously selected through `INDEX_FULLTEXT` and check property order in custom XML. [Initial source schedules](docs/WORKFLOW_ACTIONS.md#initial-source-schedules)
+- Withdrawing a source from an index or deleting the source itself now requires an explicit action. Scheduled workflows and **Run all actions** skip these operations even if an older installation saved a schedule. A scheduled cleanup with `deleteEntireNetwork=true` is skipped with a warning and the remaining actions continue. The API and XLSX exports show the effective schedule. XLSX validation identifies prohibited schedules by row, source and action before importing any sources. Regular indexing, full rebuilds and snapshot cleanup can still run on schedule. [Manual removal](docs/WORKFLOW_ACTIONS.md#manual-removal)
 - Administrators can remove an unavailable worker's saved settings after confirmation in Admin. Active workers and indexing profiles are protected. No migration is required. [Worker configuration](docs/WORKFLOW_ACTIONS.md#frontend-indexing-and-removal)
 
 ### SQLite enrichments

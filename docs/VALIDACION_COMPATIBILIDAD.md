@@ -2,6 +2,28 @@
 
 El motor abre las filas de reglas con los nombres actuales y los de los paquetes históricos `org.lareferencia.backend.validation.validator` y `org.lareferencia.backend.validation.transformer`. Resuelve el tipo al cargar la regla, también para el validador embebido de normalización. Los textos de diccionarios, expresiones y descripciones conservan su valor. La actualización de binarios no requiere una migración de perfiles.
 
+## Selección de valores XOAI
+
+Desde RC7, una ruta simple selecciona los campos `value` del elemento indicado y de todos sus descendientes en orden documental. Se conservan las repeticiones. La misma selección se aplica al validar, evaluar filtros de indexación, transformar, sustituir y eliminar valores.
+
+Por ejemplo, un registro tiene un título directo en `dc.title`, otro en `dc.title.es` y una variante en `dc.title.alternative.en`.
+
+| Selector | Valores que alcanza en ese registro |
+|---|---|
+| `dc.title` | Los tres títulos, incluida la variante |
+| `dc.title:value` | Solo el título directo, como hacía antes `dc.title` |
+| `dc.title.*` | El título en español y la variante, sin el título directo |
+| `dc.title.alternative` | La variante en inglés |
+| `dc.title:language` | Solo los campos llamados `language` directamente en `dc.title`, si existen |
+
+El comodín `*` conserva su alcance anterior en cualquier posición. El marcador `.$` sigue seleccionando el contenedor. Los XPath escritos o guardados se evalúan tal como están. Los [perfiles de exportación de Shell](METADATA_EXCHANGE_FORMAT.md#52-selectores-y-comodines) tienen su propia sintaxis de selección.
+
+**Antes de actualizar**, revisá las reglas que quitan o mueven valores, conservan el primero o cuentan ocurrencias. Para mantener la selección directa de una ruta simple, añadí `:value` al origen. Probá las reglas con un registro que combine valores directos, idiomas y calificadores. Un selector amplio como `dc.subject` también alcanza los valores de enriquecimientos que ya estén presentes al ejecutar la regla.
+
+Los destinos de escritura siguen siendo exactos. Por ejemplo, al mover `dc.contributor.author` a `dc.creator.none`, la regla también mueve el texto de `dc.contributor.author.es` y elimina el valor original. El destino no hereda el idioma ni comprueba por sí mismo si ya existe un creador idéntico. Cada regla conserva sus límites y su propia política de duplicados.
+
+**Después de actualizar**, la primera validación por red recalcula el catálogo activo porque cambió la huella del motor. Prevé el tiempo de una validación completa. Si la selección afecta al XML publicado o a los filtros, ejecutá una [publicación completa de los índices afectados](WORKFLOW_ACTIONS.md#thesis-portal) para incluir los registros sin cambios. El cambio de selección por sí solo no requiere recosechar ni migrar la base de datos.
+
 ## Efectos al actualizar
 
 | Configuración existente | Efecto en la siguiente validación |

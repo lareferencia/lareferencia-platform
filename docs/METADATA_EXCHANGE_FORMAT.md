@@ -288,7 +288,12 @@ Los selectores utilizan segmentos separados por puntos: por ejemplo,
 `dc.identifier.dark:value`. Los nombres deben seguir el patrón admitido por el
 schema; no son expresiones XPath arbitrarias.
 
-`*` significa descendencia recursiva del helper actual. Por ejemplo,
+Los perfiles de exportación mantienen su propia sintaxis en RC7. Aquí `dc.title`
+sigue leyendo los valores directos. Para incluir también los descendientes,
+usá `["dc.title", "dc.title.*"]`. En las [reglas de transformación y validación](VALIDACION_COMPATIBILIDAD.md#selección-de-valores-xoai)
+basta con `dc.title` para ese mismo alcance.
+
+`*` significa descendencia recursiva. Por ejemplo,
 `dc.identifier.*` selecciona elementos descendientes bajo `dc.identifier` y
 excluye al propio elemento padre. Un comodín puede abarcar varios niveles; no
 significa solamente “un segmento”. Esto puede capturar calificadores anidados,

@@ -179,6 +179,11 @@ Las planillas anteriores sin esa columna conservan los tags al actualizar. Una c
 o `[]` en una columna presente los elimina. La exportación incluye los tags y mantiene su
 alcance actual: todas las fuentes, independientemente del filtro visible en la UI.
 
+Si una acción exclusivamente manual tiene `scheduleEnabled: true` en la columna
+`actionsJson`, la validación del XLSX identifica la fila, el acrónimo y la acción.
+Cambia ese valor a `false` y vuelve a validar. La importación comprueba todo el
+archivo antes de guardar y devuelve `422 NETWORK_IMPORT_INVALID` si hay filas inválidas.
+
 La persistencia usa `network_tag(network_id, tag)`, clave primaria compuesta, índice
 `(tag, network_id)` y borrado en cascada. Antes de ejecutar este código debe aplicarse la
 migración Flyway `V5.0.0.16__Network_tags.sql` mediante el mecanismo del módulo shell;
@@ -310,6 +315,8 @@ Ejemplo de cuerpo para `POST /api/v5/validators/{id}/rules`. Este perfil XOAI id
 El prefijo predefinido `xoai` corresponde a `http://www.lyncode.com/xoai` y funciona también cuando el XML declara ese espacio de nombres como predeterminado. Para otro vocabulario se puede añadir a `configuration` un mapa como `"namespaces": {"mods": "http://www.loc.gov/mods/v3"}` y usar ese prefijo en ambas expresiones. Una expresión inválida o un resultado del tipo equivocado produce HTTP 422 al probar o guardar el borrador. El cuerpo del error identifica `field` y `code`.
 
 #### Selectores de ocurrencias XPath
+
+Al generar un XPath desde un campo XOAI, `dc.title` incluye valores directos y descendientes, `dc.title:value` solo los directos y `dc.title.*` solo los descendientes. El editor conserva las expresiones XPath ya guardadas. Antes de regenerarlas, revisá el [alcance de la selección y sus efectos en las transformaciones](VALIDACION_COMPATIBILIDAD.md#selección-de-valores-xoai).
 
 Los tipos nuevos son `validator--content-length-validator-rule-xpath`, `validator--regex-content-validator-rule-xpath`, `transformer--remove-duplicate-occurrences-rule-xpath` y `transformer--remove-empty-occurrences-rule-xpath`. La API sigue aceptando los identificadores anteriores terminados en `-v5` y los nombres de clase terminados en `RuleV5` en los perfiles guardados o exportados. El selector se guarda en `configuration.expression` y los prefijos personalizados en `configuration.namespaces`. Los validadores admiten los mismos límites de longitud o patrón y cuantificadores que sus equivalentes de campo.
 
