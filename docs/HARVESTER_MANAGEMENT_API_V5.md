@@ -184,6 +184,12 @@ Si una acción exclusivamente manual tiene `scheduleEnabled: true` en la columna
 Cambia ese valor a `false` y vuelve a validar. La importación comprueba todo el
 archivo antes de guardar y devuelve `422 NETWORK_IMPORT_INVALID` si hay filas inválidas.
 
+La [limpieza de metadatos huérfanos](METADATA_CLEANUP.md) requiere `RUN_ACTION`
+con `METADATA_ORPHAN_CLEANUP_ACTION` habilitada globalmente y para la fuente.
+El cron y `RUN_ENABLED_ACTIONS` la omiten. La API devuelve `scheduleEnabled: false`
+aunque exista una programación antigua y rechaza activarla con `ACTION_MANUAL_ONLY`.
+La acción de limpieza de snapshots (`NETWORK_CLEAN_ACTION`) sigue siendo programable.
+
 La persistencia usa `network_tag(network_id, tag)`, clave primaria compuesta, índice
 `(tag, network_id)` y borrado en cascada. Antes de ejecutar este código debe aplicarse la
 migración Flyway `V5.0.0.16__Network_tags.sql` mediante el mecanismo del módulo shell;
@@ -217,7 +223,26 @@ Ejemplo de creación o reemplazo:
 }
 ```
 
-La API valida que la URL sea absoluta, que el cron sea válido, que el acrónimo no esté repetido y que cada relación exista. Si cambia el cron, reprograma la red a través del mecanismo existente.
+La API valida que la URL sea absoluta, que el cron sea válido, que el acrónimo no esté repetido y que cada relación exista. Al editar una fuente, cambiar o quitar el cron actualiza la programación después de confirmar la transacción.
+
+En el motor `legacy`, al crear una fuente con `POST /api/v5/networks` o mediante la
+importación XLSX de la API, Harvester registra el horario después de confirmar la
+transacción. La primera ejecución corresponde a la próxima fecha del cron. Por ejemplo,
+`0 0 2 * * *` programa la fuente para las próximas 02:00. Si `scheduleCronExpression`
+se omite, es `null` o está en blanco, la fuente queda sin horario.
+
+En una importación XLSX, el registro espera a que se guarden todas las filas y sus
+políticas de `actionsJson`. Si se revierte la transacción, no se registra ninguna
+tarea del archivo. Flowable conserva su comportamiento anterior.
+
+Al reiniciar, Harvester inicializa las políticas que faltan para el motor activo.
+Conserva las opciones guardadas por fuente, su programación y el último editor.
+En cada política, `configuration` contiene los valores propios de la fuente y
+`effectiveConfiguration` incluye los valores globales heredados. Para heredar una
+opción, omitir su clave en `configuration` al reemplazar la política y conservar
+las demás opciones propias. Un `false` explícito prevalece sobre un `true` global.
+Los valores copiados en arranques anteriores se mantienen.
+[Ejemplo de herencia](WORKFLOW_ACTIONS.md#source-policies-on-restart).
 
 La eliminación requiere `ROLE_ADMIN`, que no haya tareas en ejecución o cola y el encabezado:
 
@@ -226,6 +251,46 @@ X-Confirm-Network-Deletion: NETWORK
 ```
 
 La eliminación devuelve `202 Accepted`, invoca `NETWORK_DELETE_ACTION` y queda sujeta a la ejecución asíncrona del worker ya configurado.
+
+### Intercambio XLSX de fuentes
+
+Admin y los comandos `networks-table-dump` y `networks-table-update` de Shell
+comparten la hoja `Fuentes` de 21 columnas. Ambos identifican cada fuente por
+`acronym`. El valor `sourceId` es informativo. Cambiar el acrónimo al importar en
+modo `UPSERT` puede crear otra fuente.
+
+| Método | Ruta | Resultado |
+|---|---|---|
+| GET | `/api/v5/network-transfers/export.xlsx` | Exporta todas las fuentes y las políticas guardadas del motor activo. |
+| POST | `/api/v5/network-transfers/import/validate` | Devuelve las operaciones y los errores por fila sin guardar. |
+| POST | `/api/v5/network-transfers/import` | Valida y aplica la planilla en una transacción. |
+
+Las tres operaciones requieren el rol `ADMIN`. Los POST reciben `file` como
+multipart y el parámetro `mode` admite `UPSERT` (predeterminado), `CREATE_ONLY` o
+`UPDATE_ONLY`. Shell usa `UPSERT`. El límite de entrada es de 10 MiB y 10 000 filas
+de datos. Las columnas obligatorias son `acronym`, `name`, `institutionName` y
+`originUrl`. Para actualizar, partir de una exportación completa. Omitir otros
+campos básicos puede restablecerlos a sus valores predeterminados.
+
+| Campo | Comportamiento al importar |
+|---|---|
+| `published` | Vacío o ausente significa `false`. Solo se aceptan `true` y `false`, sin distinguir mayúsculas. |
+| `metadataPrefix`, `metadataStoreSchema` | Vacíos se completan con `oai_dc` y `xoai`, respectivamente. |
+| `attributeProfile` | Se resuelve por identificador o clase instalada. Si está vacío, se valida la referencia de `attributesJson`. |
+| `actionsJson` | Se reemplazan las políticas enumeradas. Las omitidas se conservan. Se comprueban las claves, las restricciones de programación y la configuración contra el catálogo del motor de destino. |
+| `tagsJson` | Sin columna se conservan las etiquetas. Una celda vacía o `[]` las elimina. |
+| `resourceLinkXpathsJson` | Con columna se reemplazan los XPath. Si falta, se conservan salvo los formatos que especifiquen los atributos históricos. |
+
+Las planillas anteriores de Shell de 19 columnas siguen siendo válidas. Carecen
+de `actionsJson` y `tagsJson`, por lo que no pueden reproducir esas decisiones
+al crear fuentes. Revisar la programación antes de activar la cosecha. El XLSX
+no instala perfiles, validadores, transformadores ni acciones globales. Las
+referencias deben existir en destino. Usar el mismo motor en ambos extremos
+porque `actionsJson` identifica las acciones por clave y no incluye el motor.
+
+La API comprueba las tareas activas y en cola al actualizar y gestiona la
+reprogramación al confirmar la transacción. Shell opera directamente sobre
+la base. Para trabajar sin Harvester, consultar la [guía de Shell](../lareferencia-shell/README.md#source-spreadsheets).
 
 ### Validadores, transformadores y reglas
 
@@ -442,7 +507,7 @@ El cuerpo de un comando es:
 Los tipos disponibles son:
 
 - `RUN_ACTION`: requiere `actionName` configurado.
-- `RUN_ENABLED_ACTIONS`: ejecuta las acciones habilitadas de la red.
+- `RUN_ENABLED_ACTIONS`: en legacy, **Ejecutar flujo programado ahora** aplica la misma selección que una ejecución programada, incluso si la fuente no tiene cron. Una acción con `enabled=true` y `scheduleEnabled=false` se puede ejecutar por separado con `RUN_ACTION`. En Flowable, el comando inicia el proceso principal `networkProcessing`. [Configuración en Admin](WORKFLOW_ACTIONS.md#source-actions-and-scheduling)
 - `CANCEL_ALL`: detiene y limpia la cola de la red.
 - `RESCHEDULE`: vuelve a programar la red según su cron.
 
@@ -468,6 +533,34 @@ Verificados en `ApiV5ManagementController`, `ApiV5ApplicationActionController`, 
 | GET/POST/DELETE | `/api/v5/service-accounts/{id}/tokens` y `.../tokens/{tokenId}` | Listado, emisión y revocación de tokens (ADMIN). |
 | POST | `/api/v5/networks/{id}/metadata-cleanup/preview` | Vista previa de limpieza de metadata. |
 | GET/POST | `/api/v5/validators` y `/api/v5/transformers` (con `/{id}`, `/{id}/rules`, `/{id}/rules/{ruleId}`, `/{id}/clone`, `/{id}/export`, `/{id}/usage`) | CRUD, clonado, uso y exportación de reglas y transformaciones. |
+
+### Uso de una acción global
+
+`GET /api/v5/application-actions/{actionKey}/usage` conserva su contrato para clientes existentes.
+En el motor legacy, los conteos y el listado se calculan a partir de las propiedades históricas
+de las fuentes. Pueden incluir fuentes inactivas u omitir fuentes programadas. Un resultado
+de cero no garantiza que la acción esté en desuso.
+
+Al deshabilitar una acción, Admin pide revisar los flujos de las fuentes sin consultar
+este endpoint. Para revisar una fuente concreta, consultá
+`GET /api/v5/networks/{networkId}/actions/{actionKey}` y comprobá el estado global,
+la habilitación y la programación de la acción junto con el horario de la fuente.
+La deshabilitación global conserva las configuraciones individuales.
+
+### Configuración compartida para publicar y retirar
+
+En legacy, consultar `GET /api/v5/application-actions/{actionKey}` y usar
+`definition.workerKeys` para identificar la configuración activa. Por ejemplo,
+`XOAI_DELETE_ACTION` usa `xoaiIndexer` cuando se consolida y `xoaiDeleteWorker`
+si aún conserva un destino, campo de red o carril diferente.
+
+Para modificar XOAI, semántica por API o semántica precalculada, leer primero
+`GET /api/v5/worker-configurations/{workerKey}` y enviar en el `PUT` la
+configuración completa del worker activo. Estas tres configuraciones se
+reemplazan al guardar. Al consolidar, omitir `executeIndexing` y `executeDeletion`.
+Las claves antiguas guardadas con `available=false` se pueden consultar, pero
+rechazan escrituras con `WORKER_CONFIGURATION_UNAVAILABLE`.
+[Claves y actualización](WORKFLOW_ACTIONS.md#upgrading-shared-solr-settings).
 
 ### Filtros de perfiles de indexación
 

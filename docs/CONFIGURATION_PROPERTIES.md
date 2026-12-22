@@ -199,8 +199,9 @@ read** (the real key is `dark.minter.base-url`). Real dARK API routes: see
 | `embedding.vector.field.name` / `embedding.use.multivalued.vector` | `vector_multivalued` / `true` | Solr vector field |
 
 Chunking algorithm details: [`SEMANTIC_INDEXING_CHUNKING.md`](SEMANTIC_INDEXING_CHUNKING.md).
-The worker indexes into `semantic.solr.url` (falls back to `frontend.solr.url`,
-`SemanticIndexerWorker` ~:121).
+The initial semantic destination is `semantic.solr.url`, falling back to
+`frontend.solr.url`. In legacy mode, check the saved [publication and removal
+settings](WORKFLOW_ACTIONS.md#choosing-solr-destinations) when changing collections.
 
 ### `08-workflow.properties` — engine selection
 

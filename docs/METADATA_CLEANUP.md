@@ -12,6 +12,19 @@ La plataforma protege el último snapshot válido y el último cosechado. Cuando
 
 Ejemplo con una red cuyo último snapshot válido es el 100 y cuya última cosecha es la 101. Se conservan ambos. Al validar correctamente la 101, esta puede ocupar ambos lugares. En la siguiente limpieza, el snapshot 100 conservará sus indicadores generales. Sus XML exclusivos podrán eliminarse.
 
+## Ejecución manual en Harvester
+
+La limpieza de XML huérfanos requiere una solicitud explícita para la fuente.
+En un catálogo legacy nuevo empieza deshabilitada. Para usarla desde Admin,
+habilita la acción global y la de la fuente. El cron y **Ejecutar flujo
+programado ahora** la omiten. La limpieza de snapshots sigue siendo programable.
+
+Al actualizar se conserva la habilitación existente. Harvester ignora las
+programaciones antiguas de limpieza de XML y las muestra desactivadas en Admin
+y al exportar XLSX. No hace falta una migración SQL. Si una planilla anterior
+incluye esta acción, comprueba que tenga `scheduleEnabled: false` en `actionsJson`
+antes de importarla. Los comandos de Shell conservan su comportamiento.
+
 ## Orden de operación
 
 Las dos acciones se ejecutan por separado. Utiliza una ventana sin cosechas, validaciones ni otros procesos que escriban en la misma red. El gestor de tareas serializa los trabajos de una red dentro de su propia instancia. Un Shell externo u otra instancia puede trabajar en paralelo.
@@ -19,7 +32,7 @@ Las dos acciones se ejecutan por separado. Utiliza una ventana sin cosechas, val
 1. Ejecuta **Limpiar snapshots** (`NETWORK_CLEAN_ACTION`). Para cada snapshot antiguo, el worker elimina los datos locales de validación y el catálogo. Conserva los históricos válidos en PostgreSQL con `deleted=true`. Los intentos fallidos pueden eliminarse por completo.
 2. Confirma que la acción finalizó correctamente. Si se detuvo o falló, revisa el último snapshot procesado antes de continuar.
 3. En Admin o Shell, previsualiza la limpieza de metadatos. Comprueba el ID de red, los snapshots protegidos y la cantidad de candidatos. La previsualización recorre el almacén completo y no reserva un plan de borrado.
-4. Si corresponde, ejecuta **Limpiar metadatos huérfanos** (`METADATA_ORPHAN_CLEANUP_ACTION`, deshabilitada por defecto) o el comando de Shell con borrado explícito. Revisa los contadores y los límites alcanzados.
+4. Si corresponde, ejecuta **Limpiar metadatos huérfanos** (`METADATA_ORPHAN_CLEANUP_ACTION`) o el comando de Shell con borrado explícito. Revisa los contadores y los límites alcanzados.
 
 Cada ejecución vuelve a determinar los snapshots protegidos. Si se ejecuta primero la limpieza de XML, un diagnóstico antiguo aún visible puede perder el XML histórico, su descarga o el enlace «Ir al recurso». La pestaña XML lee la versión procesada y el enlace utiliza el original almacenado. OAI GetRecord consulta la versión actual del repositorio de origen.
 

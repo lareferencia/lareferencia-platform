@@ -112,13 +112,26 @@ El borrado hace commit y comprueba que no queden documentos de la red.
 | Semántica por API | `semantic.solr.url` o, si falta, `frontend.solr.url` |
 | Semántica precalculada | `indexing.embeddings.solr-url` o, si falta, `frontend.solr.url` |
 
-Si Frontend y los indexadores semánticos comparten URL, borrar una red afecta
-a todos los que usan ese core. Revisar también las URL efectivas si existen
-configuraciones personalizadas.
+En el motor legacy, las propiedades de instalación dan los valores iniciales.
+Frontend, XOAI y los dos indexadores semánticos usan la configuración del
+publicador para retirar. Si una configuración anterior difiere en `solrUrl`,
+`solrNetworkIDField` o `serialLaneId`, la retirada sigue usando ese worker.
+Para unificar, alinear los tres valores y actualizar el catálogo en Admin.
+Consultar la [tabla de destinos y workers](WORKFLOW_ACTIONS.md#choosing-solr-destinations).
 
-XOAI conserva `xoaiDeleteWorker` como `IndexerWorker` con `executeDeletion=true`
-y `executeIndexing=false`. Así acepta los parámetros que ya guardaba PostgreSQL,
-incluido `pageSize`. El borrado se confirma y se verifica aunque no haya paginador.
+Si Frontend y los indexadores semánticos comparten colección, retirar una red
+del índice semántico elimina también sus documentos del buscador común. Una
+reconstrucción completa reemplaza los documentos de la red, incluso si la
+publicación nueva aplica un filtro. Conviene reservar una colección propia
+para OAI-PMH, otra para tesis y una por cada portal independiente. Comprobar
+el destino físico en Solr cuando se usen alias o proxies. La validación de
+las URL no detecta todas las coincidencias.
+
+En XOAI, `XOAI_DELETE_ACTION` selecciona `UNINDEX` sobre `xoaiIndexer` al
+consolidar. Los indicadores antiguos `executeDeletion` y `executeIndexing`
+no impiden la consolidación. Revisarlos antes de actualizar si se habían
+personalizado. El bean `xoaiDeleteWorker` sigue disponible para XML anteriores
+y Flowable. El borrado se confirma y se verifica aunque no haya paginador.
 
 Los XML anteriores siguen admitidos. El mapa opcional `indexerUrls` relaciona el
 nombre del bean que publica con su URL de Solr. Si falta, el borrado se verifica

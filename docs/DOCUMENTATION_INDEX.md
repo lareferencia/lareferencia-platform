@@ -31,6 +31,7 @@ Module links work in a complete workspace or release ZIP.
 
 ## Develop and test
 
+- [Pending improvements (in Spanish)](MEJORAS.md)
 - [Package conventions](REFACTORING_PACKAGE_STRUCTURE.md) · [Incremental processing](ISSUE_INCREMENTAL_RECORD_PROCESSING.md)
 - [Build and test commands](ONBOARDING.md#testing) · [Dashboard fixtures](../testing/dashboard-validation/README.md) · [Incremental OAI harness](../testing/oai-incremental/README.md)
 - [OAI integration](../lareferencia-oai-pmh/docs/architecture/0001-platform-alignment.md) · [Protocol compatibility](../lareferencia-oai-pmh/docs/testing/oai-compatibility-contract.md)

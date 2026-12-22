@@ -8,7 +8,18 @@ Decision records: [`WORKERS_TASKS_ACTIONS_ANALYSIS.md`](archive/WORKERS_TASKS_AC
 
 ## Snapshot and XML cleanup
 
-Run `NETWORK_CLEAN_ACTION` before `METADATA_ORPHAN_CLEANUP_ACTION`. Both protect the last valid and last harvested snapshots per network. Historical totals remain available in the Dashboard after older diagnostics are retired. XML cleanup is disabled by default. See the [retention policy and Shell migration](METADATA_CLEANUP.md).
+Snapshot cleanup (`NETWORK_CLEAN_ACTION`) remains schedulable. Wait for it to
+finish, preview orphan XML for the source, then explicitly run
+`METADATA_ORPHAN_CLEANUP_ACTION` if needed. Both actions protect the last valid
+and last harvested snapshots. Historical totals remain available in the Dashboard.
+See the [retention policy and Shell instructions](METADATA_CLEANUP.md).
+
+Orphan XML cleanup starts disabled in new legacy catalogues. Enable it globally
+and for the source to run it manually. On upgrade, existing enablement is kept.
+Both cron and **Run scheduled workflow now** skip XML cleanup, including actions
+with a previously saved schedule. Admin and XLSX exports show scheduling as off.
+For older workbooks, set `scheduleEnabled` to `false` for this action before
+import. No SQL migration is required.
 
 ## Action definitions (beans)
 
@@ -28,7 +39,7 @@ the standard distribution. UI labels are localized separately.
 ### Manual removal
 
 To withdraw a source from an index, enable the removal action and run it explicitly
-for that source. The scheduled workflow and **Run all actions** skip it. This applies
+for that source. The scheduled workflow and **Run scheduled workflow now** skip it. This applies
 to Frontend, Thesis, both semantic indexes, XOAI, RCAAP, network profile removal
 and custom indexing profiles. Full rebuilds and incremental publications still
 remove documents as part of normal indexing.
@@ -53,6 +64,71 @@ For custom XML, any explicit `UNINDEX` step makes the whole action manual.
 If a custom action uses nonstandard names for both the action and its workers, set
 `manualOnly` to `true` on its `NetworkAction` bean.
 
+### Choosing Solr destinations
+
+The administrator decides which publications share a physical Solr collection.
+In the standard legacy configuration, open **Application actions** in Admin.
+Check **Indexing profiles** for Frontend, Thesis and custom profiles, and
+**Worker configurations** for the other workers. The bundled actions use
+the same settings for indexing and manual removal. Installation properties
+supply initial values. An older removal key stays active only when its
+effective settings differ, as described below.
+
+| Publication | Shared settings | Older removal key | Initial URL |
+|---|---|---|---|
+| Frontend | `frontendIndexer` | `frontendDeleteWorker` | `frontend.solr.url` |
+| Semantic API | `semanticIndexer` | `semanticDeleteWorker` | `semantic.solr.url`, falling back to `frontend.solr.url` |
+| Precomputed semantic | `semanticDbIndexerWorker` | `semanticDbDeleteWorker` | `indexing.embeddings.solr-url`, falling back to `frontend.solr.url` |
+| OAI-PMH | `xoaiIndexer` | `xoaiDeleteWorker` | `xoai.solr.url` |
+| Thesis | `thesisIndexer` | — | `thesis.solr.url` |
+| Custom profile | `<identifier>Indexer` | — | URL chosen when creating the profile |
+
+Frontend and the two semantic publishers can intentionally share a collection.
+A full rebuild replaces the source's matching documents. Removal deletes those
+documents, including metadata and vectors, for every search interface using them.
+For example, removing source AR from a shared semantic index also removes AR
+from ordinary search. Other sources remain in the collection.
+
+Use separate collections for OAI-PMH, Thesis and each independent portal.
+OAI-PMH uses a different schema. A filtered publication sharing the Frontend
+collection could replace a source's full records with just the matching subset.
+Existing checks cover some combinations only. Different aliases and proxy URLs
+can also resolve to the same collection.
+
+Before switching destinations, check where the source is currently published
+and which collection the removal action targets. Changing a URL leaves the old
+documents in place. Run a full publication at the new destination and verify it
+before retiring the old copy. See [index status and recovery](INDEXING_RESULTS.md#desindexar-una-red).
+
+### Upgrading shared Solr settings
+
+Deploy Core Lib and Harvester together with `config/beans/index.frontend.actions.xml`,
+`index.frontend.semantic.xml` and `xoai.actions.xml`. Restart Harvester.
+Existing action keys, permissions, source schedules and indexing history stay
+in place. Consolidation requires neither a SQL migration nor a reindex.
+Flowable and custom XML can still reference the original worker beans.
+
+On startup or catalogue refresh, Harvester compares the effective `solrUrl`,
+`solrNetworkIDField` and `serialLaneId` for each pair in the table.
+
+- If all three match, the shared key controls both operations. The old row
+  becomes unavailable and retains its saved values. A later change to the
+  shared destination does not reactivate the old row.
+- If any differ, the old worker remains active for removal. The log lists the
+  differing fields. Review the intended destination, align those settings
+  if appropriate and refresh the action catalogue to consolidate.
+
+**Review custom operation flags before upgrading.** For shared workers, the
+action selects `INDEX` or `UNINDEX`. Old `executeIndexing` and `executeDeletion`
+values do not prevent consolidation. For example, an aligned `xoaiDeleteWorker`
+with `executeDeletion=false` now performs a real removal when explicitly invoked.
+The active shared configuration no longer accepts those switches.
+
+Update scripts that write worker settings to use the active key. A saved
+inactive key remains readable, but a `PUT` returns `WORKER_CONFIGURATION_UNAVAILABLE`.
+Use the current shared worker's configuration as the starting point for updates.
+Do not copy the old deletion payload over the publisher's settings.
+
 ### Frontend indexing and removal
 
 With the standard legacy engine, set `solrUrl` once in the Admin worker settings for
@@ -74,15 +150,8 @@ The next publication can then rebuild the network. The harvested records stay in
 
 #### Upgrading an installation
 
-Deploy the updated `config/beans/index.frontend.actions.xml` with the core library and
-restart the harvester. No database migration is needed. The catalogue retains both action
-keys, permissions and order. Only indexing can run on a schedule for this pair.
-
-If the active `frontendDeleteWorker` configuration has a different `solrUrl`,
-`solrNetworkIDField` or `serialLaneId`, the harvester logs the differing property names
-and keeps using that worker for removal. Check the intended destination before changing
-either configuration. To consolidate, align those settings and refresh the action catalogue.
-The old row becomes unavailable. Later changes to `frontendIndexer` apply to both actions.
+Follow [Upgrading shared Solr settings](#upgrading-shared-solr-settings).
+Only indexing can run on a schedule for this pair.
 
 In Admin, open **Actions → Worker configurations** and use the trash icon on an
 unavailable worker to remove its saved settings. Confirm only if you no longer need
@@ -127,7 +196,7 @@ dc.type.driver=='info:eu-repo/semantics/doctoralThesis' OR dc.type.driver=='info
 
 **Check existing installations before enabling schedules.** If the saved `thesisIndexer`
 configuration lacks `filterExpression`, Admin flags the profile. A manual indexing request
-fails with `THESIS_FILTER_REQUIRED`. Scheduled runs and **Run all actions** reject the
+fails with `THESIS_FILTER_REQUIRED`. Scheduled runs and **Run scheduled workflow now** reject the
 entire plan before queuing any work if it includes Thesis indexing. This also prevents
 harvesting and validation in that plan. Plans without Thesis indexing and the separate
 manual **Remove from thesis index** action remain available.
@@ -260,7 +329,41 @@ unavailable in their original positions and recover their policy when rediscover
 - Scheduled execution is guarded by `WorkflowService.setScheduledProcessGuard(BiConsumer<...>)` so the
   network-level schedule state is honored by both engines.
 
+### Source policies on restart
+
+Harvester initializes a policy only when the source has no row for that action
+in the active engine. A new legacy policy takes its initial scheduling choice
+and execution options from the source's historical properties. This also applies
+when an installation first discovers an action.
+
+On subsequent starts, Harvester keeps the saved `enabled`, `scheduleEnabled`,
+configuration and last editor. A null configuration becomes `{}` once.
+An empty object inherits the global action settings. A partial object overrides
+only the supplied keys, including explicit `false` values. If neither level sets
+`FORCE_FULL_HARVESTING` or `DETAILED_DIAGNOSE`, the worker still reads the
+historical source property at execution time.
+
+For example, with global `FORCE_FULL_HARVESTING=true`, a source with `{}`
+continues to force a full harvest after a restart. A source with
+`{"FORCE_FULL_HARVESTING": false}` can still harvest incrementally.
+
+**Upgrade** — No SQL migration is required. Earlier starts may have copied
+historical values into source policies. Those values remain explicit overrides.
+To restore inheritance for a specific option, omit its key when replacing the
+source configuration and retain any other overrides. Global action and worker
+catalogue refreshes are unchanged.
+
 ### Initial source schedules
+
+With the legacy engine, creating a source through API v5 or its XLSX importer
+registers a nonblank `scheduleCronExpression` after the transaction commits.
+The first run waits for the next cron occurrence. A blank or omitted schedule
+leaves the source unscheduled. An XLSX import commits all sources and their
+action policies together. A rollback registers no schedules.
+
+For a source created on an earlier build with a saved cron but no registered
+task, use **Reschedule** in Admin or send the `RESCHEDULE` command for that
+source. Flowable scheduling is unchanged.
 
 When a source has no saved policy for a legacy action, the first property in the
 action XML controls initial participation in scheduled runs. Later properties
@@ -302,10 +405,48 @@ Engine selection is wired with `@ConditionalOnProperty` (`TransactionManagerConf
 
 ## Managing actions
 
+### Source actions and scheduling
+
+In **Admin → Sources → Edit → Actions and scheduling**, each checkbox saves
+immediately. Leaving the page without saving the source keeps those changes.
+Use **Save options** separately for execution parameters.
+
+- **Enable action for this source** allows individual execution and is required
+  for scheduled execution. Clearing it preserves the scheduling preference.
+- **Include in scheduled workflow** selects an enabled action for the workflow.
+  Manual-only actions cannot be selected.
+
+The individual action menu lists actions enabled for the installation. If a
+request returns `ACTION_DISABLED`, the error names the action and source. Check
+**Actions and scheduling** for that source and **Application actions** for the
+installation. Batch commands still report rejections separately for each source.
+
+In the legacy engine, **Run scheduled workflow now** uses the same selection as a
+scheduled run, even if the source has no cron expression. For example, if harvesting
+and validation are selected but indexing is enabled only for individual execution,
+the workflow harvests and validates. Run indexing separately when needed.
+
+The command remains `RUN_ENABLED_ACTIONS`. In Flowable, **Run enabled actions**
+starts the main `networkProcessing` process.
+
+### Disabling an action
+
+In **Admin → Application actions**, switch off the action and review the workflows
+of the sources that use it before confirming. Disabling an action blocks new manual
+and scheduled runs across all sources. Running and queued jobs continue. Each source
+keeps its settings for when the action is enabled again.
+
+The confirmation names the action and omits usage counts. The compatibility endpoint
+`GET /api/v5/application-actions/{actionKey}/usage` can miss scheduled sources or
+include inactive ones because it reads historical properties in the legacy engine.
+Check the **Actions** tab of each source for its saved policy.
+
+### Interfaces
+
 - **API v5**: `GET/PUT /api/v5/networks/{networkId}/actions[/{key}]`, `/api/v5/application-actions`
   (with `/usage`, `/move`, `/refresh`), `/api/v5/worker-configurations`, and
   `POST /api/v5/networks/{id}/commands` (`{actionName, incremental}`).
 - **Admin UI**: "Actions" page (application actions + worker parameters) and per-network schedule
-  editor (manual/scheduled checkboxes + RJSF-generated configuration form).
+  editor (action and scheduling checkboxes + RJSF-generated configuration form).
 - **Shell**: action commands and `config/beans/*actions.xml` definitions; configuration lives outside
   component scans in the shell (see dARK isolation notes in `dark.actions.xml` usage).
