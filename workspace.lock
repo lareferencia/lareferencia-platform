@@ -59,7 +59,7 @@
       "name": "lareferencia-lrharvester-app",
       "path": "lareferencia-lrharvester-app",
       "url": "https://github.com/lareferencia/lareferencia-lrharvester-app",
-      "commit": "006d31e4d3f6a5315bf8ee21656577e4bfd9cd2d"
+      "commit": "5c5af6d563a14b78c06a0f605ab82c0b974f600d"
     },
     {
       "name": "lareferencia-lrharvester-admin-web",
@@ -83,7 +83,7 @@
       "name": "lareferencia-oai-pmh",
       "path": "lareferencia-oai-pmh",
       "url": "https://github.com/lareferencia/lareferencia-oai-pmh",
-      "commit": "87d7853540abc0d9882ee7eb54f6decad8841b81"
+      "commit": "4753bddd9b0fdb1a6a5629da1c659087459c6512"
     },
     {
       "name": "lareferencia-dark-lib",

@@ -4,6 +4,13 @@
 
 El perfil predeterminado `vufind5` conserva la salida bibliográfica de la distribución. Para fuentes con formato de almacenamiento `xoai` y un core preparado para puntuaciones, seleccionar `vufind5lr`. Este perfil importa `xoai2vufind5.xsl` y añade el tratamiento de los calificadores reservados. La variante IBICT mantiene su configuración. La ruta `xoai_openaire` tiene otra estructura y requiere su propia transformación. Revisar los formatos de todas las fuentes que usan el mismo worker antes de activarlo globalmente.
 
+En los tres perfiles de VuFind 5, un identificador local directo en
+`dc.identifier` se incluye en `identifier_str_mv` igual que en
+`dc.identifier.none`. Las URL HTTP y HTTPS se publican en `url`.
+IBICT también incorpora `dc.source` directo en `source_reference_txt_mv`.
+Para recuperar estos campos en documentos existentes, reindexar por completo
+las fuentes afectadas. Se mantiene el esquema Solr actual.
+
 ## Preparación del XOAI
 
 Instalar la edición de cada red en `<store>/<red>/enrichments/enrichments.sqlite`. En el transformador del perfil de validación configurar ImportEnrichments. La regla busca las ocurrencias por `catalog_id` y escribe los destinos en el XOAI publicado. El indexador lee esa versión para cada registro válido y activo. La identidad Solr sigue siendo la huella de la red y del registro. [Guía de validación](VALIDACION_COMPATIBILIDAD.md#enriquecimientos-sqlite)

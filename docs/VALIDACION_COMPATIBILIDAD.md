@@ -22,6 +22,8 @@ El comodín `*` conserva su alcance anterior en cualquier posición. El marcador
 
 Los destinos de escritura siguen siendo exactos. Por ejemplo, al mover `dc.contributor.author` a `dc.creator.none`, la regla también mueve el texto de `dc.contributor.author.es` y elimina el valor original. El destino no hereda el idioma ni comprueba por sí mismo si ya existe un creador idéntico. Cada regla conserva sus límites y su propia política de duplicados.
 
+Al [publicar valores directos](INDEXING_RESULTS.md#valores-directos-de-dublin-core-en-xoai), un título escrito en `dc.title` se trata como uno sin idioma en `dc.title.none`. Al validar, `dc.title.*` sigue excluyendo el valor directo. Usá `dc.title` si querés incluir ambos y sus variantes calificadas.
+
 **Después de actualizar**, la primera validación por red recalcula el catálogo activo porque cambió la huella del motor. Prevé el tiempo de una validación completa. Si la selección afecta al XML publicado o a los filtros, ejecutá una [publicación completa de los índices afectados](WORKFLOW_ACTIONS.md#thesis-portal) para incluir los registros sin cambios. El cambio de selección por sí solo no requiere recosechar ni migrar la base de datos.
 
 ## Efectos al actualizar

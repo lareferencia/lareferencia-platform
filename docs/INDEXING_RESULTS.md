@@ -91,6 +91,42 @@ nueva estructura. El selector `dc.title` también incluye títulos alternativos.
 Las reglas de movimiento y eliminación de duplicados mantienen su comportamiento
 y pueden descartar idiomas antes de publicar. Ver [selección de valores XOAI](VALIDACION_COMPATIBILIDAD.md#selección-de-valores-xoai).
 
+## Valores directos de Dublin Core en XOAI
+
+Una regla puede escribir un `field` llamado `value` directamente en
+`dc.title`. Los conversores activos lo publican como un título sin calificador
+ni idioma, igual que `dc.title.none`. Esta equivalencia se aplica al leer
+los términos que admite cada formato. El XML almacenado, la salida `xoai`
+y los selectores de las reglas conservan la diferencia entre las dos rutas.
+
+Por ejemplo, si el XML contiene estos títulos en este orden, OAI-DC devuelve
+las tres primeras filas. La última repite el primer valor sin idioma.
+
+| Ruta | Texto | Salida OAI-DC |
+|---|---|---|
+| `dc.title` | Atlas | `<dc:title>Atlas</dc:title>` |
+| `dc.title.none.es` | Atlas | `<dc:title xml:lang="es">Atlas</dc:title>` |
+| `dc.title.none` | Maps | `<dc:title>Maps</dc:title>` |
+| `dc.title.none` | Atlas | Se omite por duplicado |
+
+Cada formato mantiene sus filtros y límites. METS puede elegir un título
+principal distinto si el primero era directo. DIM genera un `dim:field`
+sin `lang` ni `qualifier` para el valor directo. Harvester conserva el orden
+de los valores de un mismo término en Entities DC y genera campos estructurados
+en OpenAIRE sin usar el nombre del término como idioma. Se mantiene la prioridad
+de los códigos COAR para el tipo documental y el acceso.
+
+**Actualización.** No se requiere migración ni recosecha. Si se usan plantillas
+externas, actualizar las de OAI-PMH y las de Harvester. Verificar por separado
+las personalizaciones. Los conversores históricos VuFind, VuFind 4 y RCAAP
+conservan su comportamiento.
+
+| Destino | Cómo actualizar registros existentes |
+|---|---|
+| Respuestas OAI-PMH | El proveedor usa el XML de `item.compile` al responder. Si ya contiene los valores, basta con cargar las plantillas nuevas. El cambio de plantilla no modifica la fecha del registro. Los consumidores incrementales pueden necesitar volver a pedir registros antiguos. |
+| Campos Solr del proveedor | Ejecutar una indexación OAI-PMH completa de las fuentes afectadas. Comprobar `metadata.dc.type` y la selección en los contextos `/thesis` y `/lareferencia`. Pueden incorporarse registros antes ausentes. |
+| VuFind 5 | Reindexar las fuentes con identificadores locales directos o referencias directas de IBICT. Ver [campos y perfiles](VUFIND5LR.md#elección-del-perfil). |
+
 ## Deduplicación en la salida OAI-DC
 
 En `GetRecord` y `ListRecords` el proveedor lee el XOAI de `item.compile`.
