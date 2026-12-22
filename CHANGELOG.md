@@ -52,6 +52,8 @@
 
 ### dARK and metadata
 
+- The bundled dARK L1 XOAI template now keeps the edition year when the source contains both `Año 2022` and `2022`, even if a citation mentions an older year. Conflicting edition years leave the year unset when no higher-priority date is available. Saved profiles are unchanged. Compare rules 51–55 with the bundled template and preview L1 before applying the fix to a saved copy. [Year extraction](docs/VALIDACION_COMPATIBILIDAD.md#extracción-del-año-en-dark-l1-xoai)
+- The bundled XOAI and XOAI-OpenAIRE L1 templates now normalize the first language even when the source also contains its two-letter code. For example, `spa` followed by `es` now produces `es`. Saved profiles retain their settings. To update a saved copy, set the destination of rule 133 to `dark.language:value` and check the L1 preview. [Dictionary destinations](docs/VALIDACION_COMPATIBILIDAD.md#destino-exacto-en-traducciones-por-diccionario)
 - Grouped XOAI exports now read languages from DSpace Dublin Core paths. For example, `dc.description.abstract.spa` yields qualifier `abstract` and language `spa` while preserving the original path. Explicit `language` fields take precedence. [Grouped occurrences](docs/METADATA_EXCHANGE_FORMAT.md#53-ocurrencias-agrupadas)
 - Connection, L1, L2 and advanced settings now have separate edit controls. Assign dARK Enrichment to a source to add published ARKs during transformation.
 - L2 can now convert stored XOAI-OpenAIRE to DSpace XOAI. Flattening nested groups can lose relationships between values.

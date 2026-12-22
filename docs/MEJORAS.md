@@ -37,3 +37,45 @@ Al retomar, verificar la exportación y reimportación con cada motor activo,
 el cambio de motor y la vuelta al original, y el tratamiento de archivos
 mixtos antiguos. Las opciones A y B mantienen el formato XLSX actual, que
 no identifica el motor de origen de una clave aislada.
+
+## D.1.4.2 — Traducciones encadenadas y circulares por diccionario
+
+**Pendiente en Core Lib.** `FieldContentTranslateRule` actualiza el recuento
+de valores del destino mientras recorre el origen. Con reemplazo activado,
+origen y destino iguales y las equivalencias `A → B`, `B → C`, las entradas
+`A, B` producen `C`, mientras que `B, A` producen `C, B`. Con `A → B`,
+`B → A`, las entradas `A, B` producen solo `A`.
+
+El sufijo `:value` limita la búsqueda de duplicados al destino exacto, pero
+no resuelve esta dependencia del orden. Antes de cambiar el motor, decidir
+si cada traducción debe operar sobre los valores iniciales o sobre el
+resultado de las anteriores. Comparar ambos comportamientos con perfiles
+existentes y probar cadenas, ciclos y traducciones de identidad.
+
+## D.1.4.3 — Duplicados en expresiones regulares y traducciones prioritarias
+
+**Pendiente en Core Lib.** `RegexTranslateRule` y
+`FieldContentPriorityTranslateRule` comprueban los textos del origen y los
+resultados agregados en la ejecución actual. El sufijo `:value` en el destino
+no cambia esa comprobación. Se reprodujeron estos casos con origen y destino
+independientes y la equivalencia `A → B`.
+
+| Origen | Destino inicial | Resultado observado |
+|---|---|---|
+| `A, B` | Vacío | El valor `B` del origen impide escribirlo en el destino. |
+| `A` | `B` | El destino queda con `B, B`. |
+| `A` | Vacío | Si se conserva el original, una segunda ejecución sobre el mismo XML vuelve a agregar `B`. |
+
+Cuando `A` y `C` se traducen a `B` con eliminación del original, la primera
+ejecución puede dejar `C` en el origen. La segunda elimina `C` y duplica `B`.
+
+Antes de cambiar el contrato, revisar qué debe pasar con el original si el
+destino ya contiene el resultado y si la primera coincidencia consume la
+prioridad en ese caso. Probar también selectores que se solapan, coincidencias
+sin cambio de texto y expresiones sin coincidencia. Una expresión que no
+coincide devuelve el texto original mediante `replaceFirst`, por lo que
+consultar solo el destino podría copiar valores no seleccionados.
+
+La [plantilla dARK L1 XOAI](VALIDACION_COMPATIBILIDAD.md#extracción-del-año-en-dark-l1-xoai)
+resuelve la extracción de años con `SelectFieldValuesRule`. El comportamiento
+general de las dos reglas y las copias guardadas se conserva.

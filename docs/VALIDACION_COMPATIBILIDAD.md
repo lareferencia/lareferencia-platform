@@ -26,6 +26,52 @@ Al [publicar valores directos](INDEXING_RESULTS.md#valores-directos-de-dublin-co
 
 **Después de actualizar**, la primera validación por red recalcula el catálogo activo porque cambió la huella del motor. Prevé el tiempo de una validación completa. Si la selección afecta al XML publicado o a los filtros, ejecutá una [publicación completa de los índices afectados](WORKFLOW_ACTIONS.md#thesis-portal) para incluir los registros sin cambios. El cambio de selección por sí solo no requiere recosechar ni migrar la base de datos.
 
+## Destino exacto en traducciones por diccionario
+
+En **Traducción de contenido** (`FieldContentTranslateRule`), el destino
+indica dónde escribir y también determina dónde se buscan duplicados.
+Por compatibilidad, la comprobación puede incluir campos vecinos. Si se
+activa el reemplazo y el texto traducido ya existe en ese conjunto, la
+regla puede quitar el original sin agregar un valor en la ruta elegida.
+
+Por ejemplo, con `dc.title.none.es = Mapa`, `dc.title.none.pt = Atlas` y
+la traducción `Mapa → Atlas` aplicada al título en español, el resultado
+depende del destino.
+
+| Destino | Resultado con reemplazo |
+|---|---|
+| `dc.title.none.es` | Se conserva solo el título portugués porque la comprobación incluye los valores de `dc.title.none` y sus descendientes. |
+| `dc.title.none.es:value` | Se conserva el título portugués y se escribe `Atlas` en español. |
+
+Usá `:value` en el destino para comprobar únicamente los valores directos
+de esa ruta. El sufijo no copia el idioma del origen. En diccionarios con
+equivalencias encadenadas, por ejemplo `A → B` y `B → C`, el resultado puede
+seguir dependiendo del orden de las ocurrencias.
+
+Las plantillas incluidas de dARK L1 para XOAI y XOAI-OpenAIRE usan
+`dark.language:value` en la regla 133. Si usás una copia guardada, podés
+actualizar solo ese destino y verificar en la vista previa de L1 que
+`spa` seguido de `es` produzca `es`. Se mantienen la selección del primer
+idioma y la alternativa para códigos sin equivalencia. La corrección no
+modifica automáticamente los perfiles guardados ni requiere recosechar.
+
+## Extracción del año en dARK L1 XOAI
+
+La plantilla incluida usa **Seleccionar valores por prioridad** con
+`selection = all` en las reglas 51 y 52. Cada regla conserva una vez cada
+año extraído, aunque el número también figure como texto independiente en
+el origen. Las rutas simples ya incluyen los valores bajo un idioma, por lo
+que se retiraron las búsquedas repetidas 53 y 54.
+
+La regla 55 mantiene el orden de prioridad de publicación, creación, fecha
+genérica, edición y cita. Si el primer grupo válido contiene dos años
+distintos, se omite `year`. Para comprobar una copia guardada, probá un
+registro sin fechas de mayor prioridad, con `Año 2022` y `2022` en
+`dc.relation.citationedition` y `Revista (2020)` en `dc.identifier.citation`.
+La vista previa de L1 debe mostrar `2022`. Compará las reglas 51 a 55 con
+la plantilla incluida antes de adaptar la copia. Este cambio se limita a
+XOAI y conserva las reglas del motor y el XML de L2.
+
 ## Efectos al actualizar
 
 | Configuración existente | Efecto en la siguiente validación |
