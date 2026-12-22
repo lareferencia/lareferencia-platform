@@ -64,6 +64,85 @@ XML. Si falta el XML de un registro válido, la ejecución falla y el índice pu
 quedar parcial. Tras reparar los archivos, volver a ejecutar la indexación.
 Un intento incremental posterior al fallo registrado reconstruye la red.
 
+## Idiomas en la cosecha OAI-DC
+
+En nuevas conversiones de `oai_dc` a `xoai`, Harvester mantiene `none` como
+marcador de ausencia de calificador. Si el valor declara un idioma, lo añade
+como cuarto nivel. La conversión respeta el orden de las ocurrencias de cada
+término, el idioma heredado de `oai_dc:dc` y la cancelación con `xml:lang=""`.
+Se aplica a los 15 términos de Dublin Core simple.
+
+| Entrada | Ruta XOAI almacenada | Salida OAI-DC |
+|---|---|---|
+| `<dc:title xml:lang="es">Atlas</dc:title>` | `dc.title.none.es` | `<dc:title xml:lang="es">Atlas</dc:title>` |
+| `<dc:title>Atlas</dc:title>` sin idioma heredado | `dc.title.none` | `<dc:title>Atlas</dc:title>` |
+| XOAI nativo de DSpace | `dc.title.es` | Título sin etiqueta de idioma |
+| XOAI nativo de DSpace | `dc.description.abstract.pt_BR` | Descripción con `xml:lang="pt-BR"` |
+
+XOAI nativo conserva su estructura. La conversión desde DIM sigue la
+convención de DSpace y la de IMF conserva sus valores planos. La salida DIM
+representa `dc.title.none.es` y `dc.title.es` con `lang="es"` y sin calificador.
+Conserva el calificador `abstract` de `dc.description.abstract.es`.
+
+**Reglas existentes.** En registros convertidos desde OAI-DC, `dc.title.none`
+sigue alcanzando todos los títulos. Revisar `dc.title.none:value` y los XPath
+que solo leen hijos directos. Estos solo encuentran títulos sin idioma en la
+nueva estructura. El selector `dc.title` también incluye títulos alternativos.
+Las reglas de movimiento y eliminación de duplicados mantienen su comportamiento
+y pueden descartar idiomas antes de publicar. Ver [selección de valores XOAI](VALIDACION_COMPATIBILIDAD.md#selección-de-valores-xoai).
+
+## Deduplicación en la salida OAI-DC
+
+En `GetRecord` y `ListRecords` el proveedor lee el XOAI de `item.compile`.
+Solo interpreta el cuarto nivel como idioma. El tercer nivel puede ser un
+calificador como `doi` o `iso`. La salida omite la etiqueta para `none`, `*`,
+valores vacíos y etiquetas que no tengan la forma admitida. El elemento
+`dc:language` sigue describiendo el idioma del recurso.
+
+Cada registro conserva la primera aparición de cada combinación de término
+de salida, idioma publicado y texto exacto. `pt_BR` y `pt-br` son equivalentes
+para esta comparación. El texto distingue mayúsculas, acentos y espacios.
+Si tres títulos «Atlas» aparecen en `dc.title.none.es`, `dc.title.none.pt`
+y `dc.title.none`, se publican los tres. En cambio, `dc.title.es` y
+`dc.title.pt` con el mismo texto se publican una sola vez sin idioma.
+Consultar el formato `xoai` para recuperar las rutas almacenadas.
+
+**Actualización.** Si la configuración se monta por separado, actualizar primero
+las plantillas de `config/crosswalks/oai/metadataFormats/` del proveedor y
+después `config/mdfcrosswalks/` y `config/beans/mdformats.xml` de Harvester.
+Incluir `imf2xoai.xsl` junto a `oai_dc2xoai.xsl`. Comparar `GetRecord` en los
+formatos `xoai`, `oai_dc` y `dim` con un título traducido y otro sin idioma.
+
+La nueva conversión se aplica a los registros que vuelvan a recibirse.
+Puede convivir con registros históricos sin migrarlos ni forzar una recosecha
+por este cambio. Revalidar o reindexar no recupera idiomas descartados en el
+pasado. El cambio de salida se aplica sin reindexar ni modificar los datestamps.
+Un cliente incremental puede necesitar volver a pedir registros anteriores.
+Ver el [contrato de compatibilidad](../lareferencia-oai-pmh/docs/testing/oai-compatibility-contract.md#oai-dc-deduplication).
+
+## Procedencia en las descripciones
+
+Las notas administrativas de `dc.description.provenance` se excluyen tanto en
+la forma plana de RC6 como en la anidada, por ejemplo
+`dc.description.provenance.none`. Se conservan las descripciones normales,
+los resúmenes y la procedencia técnica de la cosecha en `about/provenance`.
+
+| Destino | Cómo actualizarlo |
+|---|---|
+| Respuestas `oai_dc`, `rdf`, `etdms` y `didl` | Actualizar las cuatro plantillas homónimas en `config/crosswalks/oai/metadataFormats/` del proveedor. Se aplican al leer el XML ya almacenado. |
+| Campo Solr `metadata.dc.description` | Actualizar `config/mdfcrosswalks/xoai2provider.xsl` de Harvester. Para corregir documentos existentes sin cambios, ejecutar una indexación OAI-PMH completa de las fuentes afectadas. |
+
+Antes de reconstruir, revisar el destino Solr y el efecto sobre las
+[bajas temporales](#bajas-temporales-de-oai-pmh). No se requiere recosechar
+ni cambiar el esquema de Solr.
+
+**Alcance de la exclusión.** Las notas siguen disponibles en `item.compile`
+y en las respuestas completas `xoai` y `dim` si forman parte del XML publicado.
+Para comprobarlo, elegir un registro que tenga una nota y un resumen, consultar
+`GetRecord` en los distintos formatos y verificar que solo el resumen figure
+como descripción bibliográfica. Si las notas deben ser privadas, revisar las
+reglas de transformación de la fuente antes de publicar.
+
 ## Bajas temporales de OAI-PMH
 
 El proveedor anuncia `deletedRecord=transient` en `Identify`. En una indexación
