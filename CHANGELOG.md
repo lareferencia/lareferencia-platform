@@ -2,6 +2,126 @@
 
 ## Unreleased
 
+## 5.0.0-rc7
+
+RC7 changes how rules select XOAI values, how sources are scheduled and how enriched metadata reaches search indexes. It also adds configurable indexing profiles and a preview of the metadata sent to dARK.
+
+### Upgrading from 5.0.0-rc6
+
+**Before resuming scheduled work**, check the features your installation uses. The standard Docker Dev setup and national nodes can keep `vufind5` and their existing Solr schema.
+
+| If you use… | What to check before the next run |
+| --- | --- |
+| XOAI rules or filters | Simple paths now include descendants. Preview removal, replacement and cardinality rules. Use `:value` for direct values only. |
+| `ImportEnrichments` | **Breaking change.** Convert legacy mappings to `fields` and review which properties will become public. Incompatible profiles fail before processing records. |
+| Thesis indexing | Check the saved filter. A missing filter blocks every task in a workflow that includes Thesis. An explicitly empty filter indexes all valid, active records. |
+| Scheduled maintenance | Plan manual runs for index withdrawal, source deletion and orphan XML cleanup. Snapshot cleanup can still run on schedule. |
+| dARK deposits | Preview the L1 JSON and L2 XML. Saved profiles keep their rules and the former `dark.metadata.schema` setting is ignored. |
+| Central node using `vufind5lr` | Verify support for numeric FORD scores in the destination core before enabling the profile. |
+
+**Deployment order.** Install the OAI-PMH provider stylesheets first. Then deploy Harvester with its matching crosswalks, including `imf2xoai.xsl`, updated `mdformats.xml` and worker XML files. The changes above require no SQL migration.
+
+#### When to process existing records again
+
+- **Harvest again** to recover previously discarded languages or regenerate stored DIM conversions. Existing native DSpace XOAI needs no conversion.
+- **Validate** after changing rules or enrichment mappings. The first validation after upgrading recomputes each source's active catalog. Allow time for this before scheduling publication.
+- **Reindex affected sources in full** when the published metadata, filter, destination or output mapping changes. Incremental indexing can skip unchanged records. A full publication replaces the source's documents in the target collection. [Check Solr destinations](docs/WORKFLOW_ACTIONS.md#choosing-solr-destinations)
+- **OAI-PMH response changes** apply immediately to existing indexed XML. Record datestamps stay unchanged, so downstream harvesters may need to request older records again. Refresh stored Solr fields separately as described below.
+
+### XOAI rules and SQLite enrichments
+
+#### Field selection
+
+- **Compatibility change.** Simple field paths in rules, indexing filters and Admin's XPath generator now select direct and nested values in document order. For example, `dc.type.driver` also finds `dc.type.driver.none`. Use `:value` for direct values only. Wildcards, explicit XPath expressions and write destinations retain their previous behavior.
+- The Thesis filter now recognizes DRIVER types nested under a language or `none`. For example, a doctoral thesis stored under `dc.type.driver.none` matches the standard `dc.type.driver` filter. Shell export selectors keep their [existing syntax](docs/METADATA_EXCHANGE_FORMAT.md#52-selectores-y-comodines).
+- For example, `dc.title.none` now reads both an untagged title and a translation under `dc.title.none.es`. Use `dc.title.none:value` to select only the untagged title. [Selector examples](docs/VALIDACION_COMPATIBILIDAD.md#selección-de-valores-xoai)
+
+#### Migrating ImportEnrichments
+
+1. Replace `mappings` or `groups` with `fields`. Specify the producer, source and destination on each row.
+2. Remove `fields[].property`. Keep `condition.property` for numeric tests. Combine separate mappings for scores or jurisdiction with the value they describe.
+3. Preview a known record in Admin. Each accepted occurrence publishes its value and **all top-level scalar properties** together in XOAI. Check that the producer's properties are suitable for publication.
+
+Admin lists detected properties and evaluates conditions per occurrence. Review both primary and secondary transformers. [Configuration and migration examples](docs/VALIDACION_COMPATIBILIDAD.md#enriquecimientos-sqlite)
+
+### Metadata conversion and OAI-PMH
+
+#### Languages and duplicate values
+
+- Harvester preserves `xml:lang` when converting OAI-DC to XOAI. A Spanish title becomes `dc.title.none.es`. Untagged titles remain under `dc.title.none`. Native DSpace XOAI retains its original structure. Review direct-child XPath expressions. [Language paths](docs/INDEXING_RESULTS.md#idiomas-en-la-cosecha-oai-dc)
+- OAI-DC reads language only from the fourth level. It keeps the first occurrence of each combination of term, language and exact text. Identical Spanish and Portuguese titles both survive. A three-level path such as `dc.title.es` remains untagged. [Deduplication](docs/INDEXING_RESULTS.md#deduplicación-en-la-salida-oai-dc)
+- DIM output omits the placeholder qualifier on translated titles. DIM input now converts to DSpace-style XOAI nesting. OpenAIRE and VuFind 5 read this structure.
+- Grouped XOAI exports now read languages from DSpace Dublin Core paths. For example, `dc.description.abstract.spa` yields qualifier `abstract` and language `spa` while preserving the original path. Explicit `language` fields take precedence. [Grouped occurrences](docs/METADATA_EXCHANGE_FORMAT.md#53-ocurrencias-agrupadas)
+
+#### Published fields and descriptions
+
+- Direct values such as `dc.title` now publish alongside `dc.title.none` in document order. This can change the first title in METS. DIM and OpenAIRE emit structured fields. Entities DC, the OAI index and VuFind 5 also read direct values. METS now uses supported date functions for its UTC creation timestamp.
+- Harvester and the OAI-PMH provider now exclude flat and nested `dc.description.provenance` notes from Solr's `metadata.dc.description` and the bibliographic descriptions in OAI-DC, RDF, ETDMS and DIDL. Full XOAI and DIM exports still include these notes. OAI harvest provenance is unchanged.
+- Run full OAI indexing to refresh existing descriptions and `metadata.dc.type` for the Thesis and LA Referencia contexts. [Direct values](docs/INDEXING_RESULTS.md#valores-directos-de-dublin-core-en-xoai) · [Provenance](docs/INDEXING_RESULTS.md#procedencia-en-las-descripciones)
+
+### Source management and scheduling
+
+#### Admin and Shell spreadsheets
+
+- Admin and Shell now use the same 21-column XLSX format and validation rules. Shell exports and automatic backups include tags and the selected engine's action policies. Imports validate all rows and save them in one transaction. Older 19-column files preserve existing tags and policies but cannot recreate them on new sources.
+- Match Shell's `workflow.engine` (default `legacy`) and attribute profiles to Harvester. A blank or omitted `published` now means `false` in Shell. Invalid flags and unknown references are rejected. Blank metadata fields default to `oai_dc` and `xoai`. [Shell instructions](lareferencia-shell/README.md#source-spreadsheets) · [API and compatibility](docs/HARVESTER_MANAGEMENT_API_V5.md#intercambio-xlsx-de-fuentes)
+
+#### Scheduling and manual actions
+
+- Admin now distinguishes enabling an action from including it in a source's scheduled workflow. Checkboxes save immediately. **Run scheduled workflow now** in the legacy engine uses the scheduled selection even without a cron expression. Existing settings and commands are unchanged. [Source actions and scheduling](docs/WORKFLOW_ACTIONS.md#source-actions-and-scheduling)
+- The legacy engine now registers schedules for new sources created through API v5 or its XLSX importer after the transaction commits. The first run starts at the next cron occurrence without a Harvester restart. A failed transaction leaves no scheduled tasks. Flowable is unchanged. [Initial source schedules](docs/WORKFLOW_ACTIONS.md#initial-source-schedules)
+- Harvester restarts now preserve saved source action policies and their last editor. Empty and partial configurations keep inheriting global options, including forced full harvesting and detailed diagnostics. Missing policies still use the initial defaults. Values copied by earlier starts remain in place. [Source policies on restart](docs/WORKFLOW_ACTIONS.md#source-policies-on-restart)
+- Full-text indexing alone no longer schedules a source for Frontend, Thesis or RCAAP. For new source policies, only the first property of a conditional legacy action selects it. existing schedules are preserved. Review sources previously selected through `INDEX_FULLTEXT` and check property order in custom XML. [Initial source schedules](docs/WORKFLOW_ACTIONS.md#initial-source-schedules)
+- Scheduled workflows skip index withdrawals, source deletion and orphan XML cleanup, including schedules saved before the upgrade. A cleanup configured with `deleteEntireNetwork=true` logs a warning and is skipped while other actions continue. Regular indexing, full rebuilds and snapshot cleanup remain schedulable. [Manual removal](docs/WORKFLOW_ACTIONS.md#manual-removal)
+- The API and XLSX exports show effective schedules. Imports reject prohibited schedules before saving any source and identify the row, source and action. Set `scheduleEnabled=false` for `METADATA_ORPHAN_CLEANUP_ACTION` in older workbooks. New legacy catalogs disable this action by default. Existing enablement and Shell commands are unchanged. [Cleanup procedure](docs/METADATA_CLEANUP.md)
+- Admin identifies the action and source when a disabled action is requested individually. Batch results are unchanged. Before disabling a global action, Admin asks operators to check source workflows. The existing `/usage` endpoint remains available. [Disabling actions](docs/WORKFLOW_ACTIONS.md#disabling-an-action)
+
+### Solr indexing and removal
+
+#### Frontend, Thesis and custom profiles
+
+- Admin can create and duplicate legacy indexing profiles without editing XML. Frontend and Thesis remain system profiles. The original Frontend keeps its RC6 settings without an XOAI filter. Thesis and custom profiles, including copies of Frontend, support filters. Each new profile requires a separate Solr collection and creates two disabled actions. Indexing can be scheduled per source and removal is manual. [Configure a profile](docs/WORKFLOW_ACTIONS.md#custom-indexing-profiles)
+- The optional Thesis portal uses a separate Solr collection and an XOAI filter. Both actions start disabled. Set the destination before enabling them. Indexing results keep the RC6 JSON format.
+- If the Thesis filter is missing, review and save it in Admin before running the affected workflow. Manual removal remains available. Harvester does not migrate filters or republish records automatically. [Thesis setup and recovery](docs/WORKFLOW_ACTIONS.md#thesis-portal)
+- Partial updates to Solr indexing profiles now preserve omitted settings, including the XOAI filter, destination and serial lane, through both API routes. New custom profiles use descriptor defaults and require their own Solr URL. Invalid filters and JSON `null` are rejected. [API examples](docs/WORKFLOW_ACTIONS.md#custom-indexing-profiles)
+
+#### Shared worker settings
+
+- The standard legacy frontend actions now share one Solr destination in `frontendIndexer`. Existing XML worker lists remain supported. Deploy the updated `index.frontend.actions.xml`. If the old deletion settings differ, the separate worker stays active until you align them and refresh the catalogue. [Worker configuration](docs/WORKFLOW_ACTIONS.md#frontend-indexing-and-removal)
+- XOAI and both semantic indexers now share settings with their manual removal actions in the standard legacy configuration. Deploy the updated XML with Harvester. Different URLs, network fields or execution lanes keep the old removal worker active. Matching pairs retire the old settings key and use the action's operation even if old mode flags were customized. Update scripts that write to retired keys. [Settings and compatibility](docs/WORKFLOW_ACTIONS.md#upgrading-shared-solr-settings)
+- Administrators can remove an unavailable worker's saved settings after confirmation in Admin. Active workers and indexing profiles are protected. [Worker configuration](docs/WORKFLOW_ACTIONS.md#frontend-indexing-and-removal)
+
+#### VuFind profiles
+
+- **Standard installations and Docker Dev** keep `vufind5`. It publishes bibliographic fields without the central node's enrichment facets. Direct identifiers now populate `identifier_str_mv` and web addresses populate `url`. IBICT also reads direct `dc.source` values into `source_reference_txt_mv`.
+- **The LA Referencia central node** uses `vufind5lr` for XOAI sources. Verify multivalued strings (`*_str_mv`) and single-valued numeric fields (`*_f`, type `pfloat`) on the actual destination. Without numeric support, Solr rejects documents containing FORD scores. [Schema requirements](docs/VUFIND5LR.md#esquema-y-activación)
+- The central profile reads flat and structured XOAI. It preserves FORD scores and license jurisdictions, separates licenses, RightsStatements.org declarations and copyright notices, and assigns `NO_LICENSE` when no L1 license is identified, including records awaiting evaluation.
+- Inferred Sustainable Development Goals appear as distinct facet codes. Each code retains its own score for the record view. Update VuFind facets and translations alongside the index. [Score mapping](docs/VUFIND5LR.md#predicciones-multietiqueta) · [VuFind driver](https://github.com/LA-Referencia-IOI/vufind/pull/4) · [VuFind theme](https://github.com/LA-Referencia-IOI/vufind-themes/pull/3)
+
+### dARK deposits
+
+#### Profile selection and preview
+
+- Connection, L1, L2 and advanced settings now have separate edit controls. Assign dARK Enrichment to a source to add published ARKs during transformation.
+- Preview, evaluation and deposit use the same L1 rules. Network overrides take priority over format assignments, the general profile and the bundled template. Open bundled templates in the transformer editor as unsaved drafts. Save creates a new profile with all its rules. Existing profiles must emit final `dark.*` fields.
+- L1 requires only a title among its eight bibliographic fields. The templates normalize document types to COAR URIs. The new field selection rule supports priority, uniqueness, capture groups and URL filtering.
+- Collection evaluation reports coverage and destination URL selection without reserving ARKs. If a custom profile omits a valid `dark.target`, the bundled template searches the original identifiers, preferring repository pages. [Evaluation API](docs/HARVESTER_MANAGEMENT_API_V5.md#evaluación-de-colecciones-dark)
+- L2 sends the original XML in its storage schema by default. Administrators can select an installed crosswalk for each source format. Converting XOAI-OpenAIRE to DSpace XOAI can lose relationships when nested groups are flattened.
+- Admin shows the L1 JSON and outgoing L2 XML. When a conversion is selected, operators can also inspect the stored XML. Check format support before resuming deposits. Payload changes can trigger updates. [Configuration](docs/CONFIGURATION_PROPERTIES.md)
+
+#### Updating saved L1 profiles
+
+Bundled template corrections do not overwrite saved copies. Compare the following rules and preview L1 before applying changes.
+
+- **XOAI rules 10, 50 and 70.** The template reads `dc.title:value`, `dc.date:value` and `dc.type:value` to prioritize the main title and exclude accession dates and version labels. Only direct values in final fields supply the payload and target URL.
+- **XOAI rules 51–55.** When the source contains both `Año 2022` and `2022`, the edition year now takes precedence over an older citation. Conflicting edition years leave the year unset if no higher-priority date exists. [Year extraction](docs/VALIDACION_COMPATIBILIDAD.md#extracción-del-año-en-dark-l1-xoai)
+- **XOAI and XOAI-OpenAIRE rule 133.** Set the destination to `dark.language:value`. A first language of `spa` followed by `es` now produces `es`. [Dictionary destinations](docs/VALIDACION_COMPATIBILIDAD.md#destino-exacto-en-traducciones-por-diccionario)
+
+### Developer tools
+
+- Added [`lareferencia-vufind-indexing`](.agents/skills/lareferencia-vufind-indexing/SKILL.md) for verifying XOAI crosswalks, enriched Solr fields and reindexing, and [`lareferencia-vufind`](.agents/skills/lareferencia-vufind/SKILL.md) for maintaining and testing bibliographic records, search results, facets and translations.
+- Updated the existing `lareferencia-metadata-enrichment`, `lareferencia-metadata-export`, `lareferencia-license-export` and `lareferencia-features` skills. They now cover ImportEnrichments configuration and validation, embedding compatibility, license traceability through VuFind, and coordination of VuFind repository changes and the RC7 release cycle.
+
 ## 5.0.0-rc6
 
 RC6 builds on 5.0.0-rc5. Administrators can test rules against harvested XML, apply enrichments from multiple producers and evaluate dARK mappings before reserving identifiers. Repository users can open original resources and download identifier reports. Harvesting, indexing and cleanup now handle incomplete runs more explicitly.

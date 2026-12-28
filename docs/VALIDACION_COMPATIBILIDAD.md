@@ -2,6 +2,76 @@
 
 El motor abre las filas de reglas con los nombres actuales y los de los paquetes históricos `org.lareferencia.backend.validation.validator` y `org.lareferencia.backend.validation.transformer`. Resuelve el tipo al cargar la regla, también para el validador embebido de normalización. Los textos de diccionarios, expresiones y descripciones conservan su valor. La actualización de binarios no requiere una migración de perfiles.
 
+## Selección de valores XOAI
+
+Desde RC7, una ruta simple selecciona los campos `value` del elemento indicado y de todos sus descendientes en orden documental. Se conservan las repeticiones. La misma selección se aplica al validar, evaluar filtros de indexación, transformar, sustituir y eliminar valores.
+
+Por ejemplo, un registro tiene un título directo en `dc.title`, otro en `dc.title.es` y una variante en `dc.title.alternative.en`.
+
+| Selector | Valores que alcanza en ese registro |
+|---|---|
+| `dc.title` | Los tres títulos, incluida la variante |
+| `dc.title:value` | Solo el título directo, como hacía antes `dc.title` |
+| `dc.title.*` | El título en español y la variante, sin el título directo |
+| `dc.title.alternative` | La variante en inglés |
+| `dc.title:language` | Solo los campos llamados `language` directamente en `dc.title`, si existen |
+
+El comodín `*` conserva su alcance anterior en cualquier posición. El marcador `.$` sigue seleccionando el contenedor. Los XPath escritos o guardados se evalúan tal como están. Los [perfiles de exportación de Shell](METADATA_EXCHANGE_FORMAT.md#52-selectores-y-comodines) tienen su propia sintaxis de selección.
+
+**Antes de actualizar**, revisá las reglas que quitan o mueven valores, conservan el primero o cuentan ocurrencias. Para mantener la selección directa de una ruta simple, añadí `:value` al origen. Probá las reglas con un registro que combine valores directos, idiomas y calificadores. Un selector amplio como `dc.subject` también alcanza los valores de enriquecimientos que ya estén presentes al ejecutar la regla.
+
+Los destinos de escritura siguen siendo exactos. Por ejemplo, al mover `dc.contributor.author` a `dc.creator.none`, la regla también mueve el texto de `dc.contributor.author.es` y elimina el valor original. El destino no hereda el idioma ni comprueba por sí mismo si ya existe un creador idéntico. Cada regla conserva sus límites y su propia política de duplicados.
+
+Al [publicar valores directos](INDEXING_RESULTS.md#valores-directos-de-dublin-core-en-xoai), un título escrito en `dc.title` se trata como uno sin idioma en `dc.title.none`. Al validar, `dc.title.*` sigue excluyendo el valor directo. Usá `dc.title` si querés incluir ambos y sus variantes calificadas.
+
+**Después de actualizar**, la primera validación por red recalcula el catálogo activo porque cambió la huella del motor. Prevé el tiempo de una validación completa. Si la selección afecta al XML publicado o a los filtros, ejecutá una [publicación completa de los índices afectados](WORKFLOW_ACTIONS.md#thesis-portal) para incluir los registros sin cambios. El cambio de selección por sí solo no requiere recosechar ni migrar la base de datos.
+
+## Destino exacto en traducciones por diccionario
+
+En **Traducción de contenido** (`FieldContentTranslateRule`), el destino
+indica dónde escribir y también determina dónde se buscan duplicados.
+Por compatibilidad, la comprobación puede incluir campos vecinos. Si se
+activa el reemplazo y el texto traducido ya existe en ese conjunto, la
+regla puede quitar el original sin agregar un valor en la ruta elegida.
+
+Por ejemplo, con `dc.title.none.es = Mapa`, `dc.title.none.pt = Atlas` y
+la traducción `Mapa → Atlas` aplicada al título en español, el resultado
+depende del destino.
+
+| Destino | Resultado con reemplazo |
+|---|---|
+| `dc.title.none.es` | Se conserva solo el título portugués porque la comprobación incluye los valores de `dc.title.none` y sus descendientes. |
+| `dc.title.none.es:value` | Se conserva el título portugués y se escribe `Atlas` en español. |
+
+Usá `:value` en el destino para comprobar únicamente los valores directos
+de esa ruta. El sufijo no copia el idioma del origen. En diccionarios con
+equivalencias encadenadas, por ejemplo `A → B` y `B → C`, el resultado puede
+seguir dependiendo del orden de las ocurrencias.
+
+Las plantillas incluidas de dARK L1 para XOAI y XOAI-OpenAIRE usan
+`dark.language:value` en la regla 133. Si usás una copia guardada, podés
+actualizar solo ese destino y verificar en la vista previa de L1 que
+`spa` seguido de `es` produzca `es`. Se mantienen la selección del primer
+idioma y la alternativa para códigos sin equivalencia. La corrección no
+modifica automáticamente los perfiles guardados ni requiere recosechar.
+
+## Extracción del año en dARK L1 XOAI
+
+La plantilla incluida usa **Seleccionar valores por prioridad** con
+`selection = all` en las reglas 51 y 52. Cada regla conserva una vez cada
+año extraído, aunque el número también figure como texto independiente en
+el origen. Las rutas simples ya incluyen los valores bajo un idioma, por lo
+que se retiraron las búsquedas repetidas 53 y 54.
+
+La regla 55 mantiene el orden de prioridad de publicación, creación, fecha
+genérica, edición y cita. Si el primer grupo válido contiene dos años
+distintos, se omite `year`. Para comprobar una copia guardada, probá un
+registro sin fechas de mayor prioridad, con `Año 2022` y `2022` en
+`dc.relation.citationedition` y `Revista (2020)` en `dc.identifier.citation`.
+La vista previa de L1 debe mostrar `2022`. Compará las reglas 51 a 55 con
+la plantilla incluida antes de adaptar la copia. Este cambio se limita a
+XOAI y conserva las reglas del motor y el XML de L2.
+
 ## Efectos al actualizar
 
 | Configuración existente | Efecto en la siguiente validación |
@@ -103,25 +173,24 @@ Instalar el archivo SQLite de una edición publicada de variante original en
 `{store.basepath}/{RED}/enrichments/enrichments.sqlite`. Copiar primero con un nombre
 temporal en el mismo directorio y renombrar al destino una vez completa la copia.
 En el perfil del transformador, agregar `ImportEnrichments` e indicar
-`enrichments.sqlite`. Cada fila de `fields` identifica un productor, un campo de origen, la propiedad que se copia y un destino opcional.
+`enrichments.sqlite`. Cada fila de `fields` indica el productor, el campo de origen, un destino XOAI opcional y una condición numérica opcional. Se busca únicamente por `catalog_id`. El destino vacío reutiliza el origen y requiere la forma `esquema.elemento.calificador`.
 
-| Productor | Campo publicado | Propiedad | Destino |
+| Productor | Campo publicado | Destino | Propiedades de ejemplo |
 |---|---|---|---|
-| rights | dc.rights.license_l2 | value | dc.rights.license_l2 |
-| rights | dc.rights.license_l2 | jurisdiction | dc.rights.jurisdiction |
-| ods | dc.subject.ods | value | dc.subject.ods |
+| rights | dc.rights.license_l2 | dc.rights.enr_license_l2 | value, jurisdiction, family, version |
+| ford | dc.subject.ford_field | dc.subject.prd_ford_field | value, probability, advantage |
+| ods | dc.subject.ods | dc.subject.prd_ods | value, probability |
 
-El destino vacío reutiliza el origen. Usar esquema.elemento.calificador y
-`none` como calificador del campo simple. La regla agrega valores distintos
-por destino cuando coincide el ID de catálogo, incluso si cambió el contenido cosechado.
+Cada ocurrencia aceptada crea un elemento independiente con un `field` por propiedad de primer nivel de tipo texto, número o booleano. Se exige un `value` escalar no vacío. Los nulos, arreglos y objetos anidados se omiten. Todas las propiedades escalares del productor serán públicas en XOAI, incluidas las que añada en el futuro. Las propiedades detectadas en la red de referencia son informativas.
+
+La regla evita duplicar grupos completos en el mismo destino. Dos códigos con la misma probabilidad o dos ocurrencias del mismo código con métricas diferentes se conservan. Para leer o borrar una ocurrencia completa, seleccionar su elemento por XPath. Una regla que borre solo `value` puede dejar métricas huérfanas. Conviene importar al final de las transformaciones y verificar que los perfiles de salida manejen los calificadores reservados.
+
 Un archivo ausente se registra y la corrida continúa. Un archivo inválido
 falla al inicializar. Instalar, cambiar o retirar la edición invalida la
 reutilización incremental en la siguiente corrida.
 
 En el Admin se puede elegir una **red de referencia** y un
-archivo SQLite instalado en su carpeta de enriquecimientos. El formulario sugiere
-productores, campos y propiedades de esa edición. También admite escribirlos
-manualmente. La regla guarda el nombre del archivo y cada red usa su propia copia.
+archivo SQLite instalado en su carpeta de enriquecimientos. El formulario sugiere productores, campos y propiedades para las condiciones. También admite escribirlos manualmente. La regla guarda el nombre del archivo y cada red usa su propia copia.
 Para probar los mapeos, abrir **Probar esta regla**, elegir el repositorio y la
 cosecha, y cargar un registro por su identificador OAI-PMH.
 
@@ -133,17 +202,18 @@ o contiene texto, la condición falla. La vista previa muestra el valor observad
 {
   "filename": "enrichments.sqlite",
   "fields": [
-    {"producer": "ford", "source": "dc.subject.ford_parent_area"},
-    {"producer": "ford", "source": "dc.subject.ford_predicted_area",
-     "condition": {"property": "probability", "operator": "gte", "threshold": 0.70}}
+    {"producer": "ford", "source": "dc.subject.ford_field", "destination": "dc.subject.prd_ford_field"},
+    {"producer": "rights", "source": "dc.rights.license_l2", "destination": "dc.rights.enr_license_l2"},
+    {"producer": "ods", "source": "dc.subject.ods", "destination": "dc.subject.prd_ods",
+     "condition": {"property": "probability", "operator": "gte", "threshold": 0.40}}
   ]
 }
 ```
 
-**Actualización desde RC5 o desde una versión de desarrollo.** Revisar los perfiles de transformación primarios y secundarios que usen `ImportEnrichments`. La regla acepta únicamente `fields`, con un productor explícito por fila. El productor se compara por nombre exacto. Para copiar el mismo campo de dos productores, crear una fila para cada uno.
+**Cambio incompatible en ImportEnrichments.** Revisar los perfiles de transformación primarios y secundarios que usen `ImportEnrichments`. La regla acepta únicamente `fields`, con un productor explícito por fila. El productor se compara por nombre exacto. Para copiar el mismo campo de dos productores, crear una fila para cada uno.
 
-1. En un perfil de RC5, sustituir `mappings` por `fields`. Conservar el productor, origen, propiedad y destino de cada correspondencia. Si el productor estaba vacío, elegir los productores cuyos datos deban copiarse.
+1. Sustituir `mappings` por `fields` y eliminar `fields[].property`. Conservar `condition.property`. Agrupar las filas de un mismo productor y origen en un mapeo por destino estructurado. Eliminar los destinos separados de probabilidad, ventaja y jurisdicción. Si el productor estaba vacío, elegir los productores cuyos datos deban copiarse.
 2. Si el perfil de desarrollo contiene `groups`, revisar las condiciones y salidas del grupo. Una condición en `fields` sólo puede leer la misma ocurrencia. Si dos salidas debían publicarse juntas o una dependía de otro campo, definir el comportamiento deseado antes de reemplazar el grupo.
 3. Eliminar las claves antiguas, también si están vacías. En el Admin se puede exportar el perfil, editar el JSON e importarlo con un nombre distinto. La importación crea otro perfil. Probar la regla con un registro conocido y, tras verificar el resultado, asignar el perfil corregido a las redes que usaban el anterior. Si se edita el perfil existente mediante la API, conservar los ID y el orden de las reglas.
 
-Si quedan `mappings` o `groups`, incluso junto a `fields`, la importación, el guardado de la regla y su vista previa devuelven el error `ENRICHMENT_LEGACY_FORMAT`. Si el perfil ya estaba instalado, la validación termina con error antes de leer el primer registro. El mensaje identifica el perfil, la regla y las claves que hay que sustituir. La actualización conserva la configuración almacenada hasta que el operador la edite.
+Si quedan `fields[].property`, `mappings` o `groups`, incluso junto a `fields`, la importación, el guardado de la regla y su vista previa devuelven el error `ENRICHMENT_LEGACY_FORMAT`. Si el perfil ya estaba instalado, la validación termina con error antes de leer el primer registro. El mensaje identifica el perfil, la regla y las claves que hay que sustituir. La actualización conserva la configuración almacenada hasta que el operador la edite.

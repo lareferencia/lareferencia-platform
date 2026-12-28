@@ -135,7 +135,6 @@ Bound by `DarkProperties` (`@ConfigurationProperties(prefix = "dark")`,
 | `dark.minter.base-url` | `http://dark-core-01.dark-pid.net:8001` | `http://localhost:8001` |
 | `dark.authority-id` | `<uuid>` | unset (**required** — the stage worker fails without it) |
 | `dark.auth-header-name` | `X-Authority-Id` | `X-Authority-Id` |
-| `dark.metadata.schema` | `xoai` | `dublin_core`; if it differs from `network.metadataStoreSchema`, metadata is transformed with configured crosswalks |
 | `dark.metadata.media-type` | `application/xml` | `application/xml` |
 | `dark.stage.page-size` | `100` | `100` |
 | `dark.reserve.batch-size` | `100` | `100` |
@@ -144,6 +143,39 @@ Bound by `DarkProperties` (`@ConfigurationProperties(prefix = "dark")`,
 Additional keys accepted by the same binder (not present in the file):
 `dark.minter.retry.max-retries` (default 5), `dark.minter.retry.backoff-seconds`
 (default `5,30,60,180,300`), `dark.stage.max-pages-per-run` (default `0` = unlimited).
+
+The stage settings below live in the existing dARK configuration JSON.
+The first available L1 assignment wins in this order.
+
+1. `l1TransformersByNetwork` maps network IDs to saved transformer IDs.
+2. `l1TransformersBySchema` maps `xoai` and `xoai_openaire` to saved transformer IDs.
+3. `l1TransformerId` provides the general fallback under Advanced settings.
+4. The bundled template for the network's storage schema runs by default.
+
+Other source formats require a compatible saved L1 profile. Custom profiles
+must produce `dark.title` and any optional L1 fields directly. Evaluating a
+different profile does not change these settings.
+
+L2 defaults to the stored XML and its schema. `l2FormatsBySchema` maps a
+source schema to an installed bibliographic crosswalk target. Removing an
+entry restores the original. Preview and evaluation use the same conversion
+as deposit. The resulting schema is sent as `metadata_schema`. Review the
+converted XML before sending, as crosswalks can omit fields. The old
+`dark.metadata.schema` and persisted `stage.metadataSchema` are ignored.
+
+For XOAI-OpenAIRE to DSpace XOAI, set `l2FormatsBySchema` to
+`{"xoai_openaire":"xoai"}` if this is the only conversion you need.
+For installations with external configuration, update `config/beans/mdformats.xml`
+and keep `xoai_openaire2xoai.xsl` alongside its import `dim2xoai.xsl` in
+`config/mdfcrosswalks/`. Compare both XML documents in the preview.
+Flattening groups can separate related values. Local fields in XOAI
+are outside the scope of the general OAI-DC export.
+
+To add published ARKs to harvested records, open the dARK Enrichment
+template below L2, save a copy and assign it to the relevant sources
+as a primary or secondary transformer. It runs during source transformation
+and writes to `dc.identifier.dark` by default. Run full validation and
+transformation again to enrich unchanged records after publication.
 
 Notes: the ARK NAAN is configured **per network** via `network.attributes.ark_naan`;
 `dark.minter.url=…/load` in the base `application.properties` is a v4 leftover and is **not
@@ -167,8 +199,9 @@ read** (the real key is `dark.minter.base-url`). Real dARK API routes: see
 | `embedding.vector.field.name` / `embedding.use.multivalued.vector` | `vector_multivalued` / `true` | Solr vector field |
 
 Chunking algorithm details: [`SEMANTIC_INDEXING_CHUNKING.md`](SEMANTIC_INDEXING_CHUNKING.md).
-The worker indexes into `semantic.solr.url` (falls back to `frontend.solr.url`,
-`SemanticIndexerWorker` ~:121).
+The initial semantic destination is `semantic.solr.url`, falling back to
+`frontend.solr.url`. In legacy mode, check the saved [publication and removal
+settings](WORKFLOW_ACTIONS.md#choosing-solr-destinations) when changing collections.
 
 ### `08-workflow.properties` — engine selection
 

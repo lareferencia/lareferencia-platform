@@ -65,7 +65,7 @@ The worker calls `OAIRecordMetadata.getFieldOcurrences(metadataField)`. That fun
 - discards blank values;
 - concatenates multiple occurrences with a space.
 
-The expressions follow the format used by the XOAI metadata store. For example, `dc.title.*` is processed by `XOAIXPATHHelper` and uses `*` as an element wildcard inside the hierarchy.
+The default `dc.title.*` selects descendants only, as before. From RC7, a custom selector such as `dc.title` includes both direct and nested values, including alternative titles. Use `dc.title:value` to keep direct values only. Check custom title and abstract selectors before regenerating embeddings, since the text sent to the model may change.
 
 ## Normalization
 
@@ -237,10 +237,16 @@ is stable across snapshots, so use a package prepared from the intended source d
 
 ### Remove a network from the precomputed index
 
-In **Acciones**, enable `SEMANTIC_DB_DELETE_ACTION`. For AR, open **Fuentes**,
-click **Ejecutar acción** on the AR row, select **Eliminar del índice semántico (precalculado)** and confirm. The worker `semanticDbDeleteWorker` uses the same
-Solr URL as precomputed indexing. It commits the deletion and checks that zero
-documents remain for the selected network.
+In **Acciones**, check the destination of `semanticDbIndexerWorker`. It also
+controls removal unless an older `semanticDbDeleteWorker` is still active.
+The API-based semantic pair follows the same rule with `semanticIndexer` and
+`semanticDeleteWorker`. See [shared settings and upgrade steps](WORKFLOW_ACTIONS.md#upgrading-shared-solr-settings).
+Removal requires neither a vector package nor an embedding request.
+
+Enable `SEMANTIC_DB_DELETE_ACTION`. For AR, open **Fuentes**, click **Ejecutar
+acción** on the AR row, select **Eliminar del índice semántico (precalculado)**
+and confirm. The worker commits the deletion and checks that zero documents
+remain for the selected network.
 
 The action deletes the network’s complete Solr documents, including metadata
 and vectors. If the semantic and ordinary frontend share a Solr core, these

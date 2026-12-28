@@ -1,0 +1,4 @@
+interface:
+  display_name: "LA Referencia · Indexación de VuFind"
+  short_description: "Verificar XOAI, XSLT y campos bibliográficos de Solr"
+  default_prompt: "Usá $lareferencia-vufind-indexing para rastrear un puntaje FORD desde XOAI hasta Solr."

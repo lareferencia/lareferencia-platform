@@ -288,7 +288,12 @@ Los selectores utilizan segmentos separados por puntos: por ejemplo,
 `dc.identifier.dark:value`. Los nombres deben seguir el patrón admitido por el
 schema; no son expresiones XPath arbitrarias.
 
-`*` significa descendencia recursiva del helper actual. Por ejemplo,
+Los perfiles de exportación mantienen su propia sintaxis en RC7. Aquí `dc.title`
+sigue leyendo los valores directos. Para incluir también los descendientes,
+usá `["dc.title", "dc.title.*"]`. En las [reglas de transformación y validación](VALIDACION_COMPATIBILIDAD.md#selección-de-valores-xoai)
+basta con `dc.title` para ese mismo alcance.
+
+`*` significa descendencia recursiva. Por ejemplo,
 `dc.identifier.*` selecciona elementos descendientes bajo `dc.identifier` y
 excluye al propio elemento padre. Un comodín puede abarcar varios niveles; no
 significa solamente “un segmento”. Esto puede capturar calificadores anidados,
@@ -322,8 +327,11 @@ adjuntan hasta el próximo inicio. En ese modo, los campos internos deben usar
 selectores directos `:field`, también cuando se indican en una lista. Cuando el inicio es
 `value`, los campos `authority` y `confidence` que aparecen antes del primer
 valor se asocian a ese valor. Si el elemento solo contiene esos campos, no se
-emite ninguna ocurrencia. Otros campos antes del primer inicio siguen siendo
-ambiguos y producen un error de registro.
+emite ninguna ocurrencia. Si el grupo empieza con `value` y todos los selectores
+internos leen únicamente `:value`, se ignoran los campos `language` anteriores
+al primer valor. Si el perfil también solicita el idioma u otro campo, ese
+orden sigue produciendo un error para evitar asociaciones ambiguas.
+Los demás campos inesperados antes del inicio también producen un error.
 
 `includeContext` puede añadir al objeto `schema`, `qualifier` y/o `path`:
 
@@ -331,6 +339,19 @@ ambiguos y producen un error de registro.
 - `qualifier`: segmentos bajo el nombre del campo, unidos por puntos; se omite
   para el calificador `none` o si no hay calificador.
 - `path`: ruta completa, por ejemplo `dc.title.alternative`.
+
+En los grupos `forEach` de `dc`, el selector `:language` también lee el idioma
+del nivel final de DSpace. Por ejemplo, `dc.description.abstract.spa` conserva
+esa ruta y devuelve `abstract` como calificador y `spa` como idioma. El cuarto
+nivel representa el idioma. En el tercero solo se reconocen códigos ISO de
+dos letras y sus equivalentes de tres letras disponibles en Java, opcionalmente
+con país ISO de dos letras (`es_CO`, `pt-BR`). Se conserva la grafía original.
+Los nombres simples `id`, `iso`, `uri` y `doi` se conservan como calificadores.
+Los marcadores de ruta `none` y `*` no aportan idioma.
+
+Si existe un campo hermano `language`, se mantiene la lectura anterior del
+grupo completo. Los perfiles que solo solicitan valores no reciben un campo
+de idioma adicional. Los demás esquemas conservan sus rutas y calificadores.
 
 Los metadatos de contexto se agregan al objeto de la ocurrencia y no se infieren
 desde los values. Evitar nombrar un campo interno igual que una propiedad de

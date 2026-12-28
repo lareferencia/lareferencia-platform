@@ -31,8 +31,8 @@ original. El estado remoto que responda dARK pasa a ser el estado local.
 1. La tabla origen debe contener ARKs que ya existen en dARK.
 2. El shell debe usar la configuración de la base de datos destino.
 3. Cada red afectada debe tener `network.attributes.ark_naan` configurado.
-4. La configuración dARK debe incluir, como mínimo, `dark.minter.base-url`,
-   `dark.authority-id` y `dark.metadata.schema`.
+4. La configuración dARK debe incluir, como mínimo, `dark.minter.base-url` y
+   `dark.authority-id`.
 5. Debe existir una snapshot válida con metadata para que el worker de stage
    pueda construir el payload.
 

@@ -1,6 +1,6 @@
 ---
 name: lareferencia-metadata-export
-description: Exportar y anotar metadata bibliográfica de LA Referencia, preparar datasets de clasificación FORD y calcular embeddings en JSONL o SQLite. Usar para revisar idiomas, roles, etiquetas y trazabilidad por registro.
+description: Exportar y anotar metadata bibliográfica de LA Referencia, preparar datasets de clasificación FORD y calcular embeddings en JSONL o SQLite. Usar para revisar idiomas, roles, etiquetas y trazabilidad por registro. Comprobar compatibilidad de embeddings con el modelo de consulta y el índice.
 ---
 
 # Metadata bibliográfica para embeddings y clasificación
@@ -73,3 +73,14 @@ Verificá el estado, los conteos, la revisión, las dimensiones y los truncamien
 Al informar una prueba, indicar si se verificó el paquete, se generaron textos o se ejecutó el modelo real. Si el pedido usa un servicio remoto en lugar del calculador local, consultar su contrato de inferencia e importación. Informar el snapshot, los conteos y la configuración con el manifiesto de la corrida actual.
 
 El preparador, sus pruebas y su contrato viven en `lareferencia-metadata-tools`. El perfil de extracción vive en el shell. La plataforma conserva la documentación transversal y el lock. Para cambios coordinados usar `lareferencia-features`.
+
+## Entregar vectores al indexador SQLite
+
+Antes de elegir una edición comparar modelo, revisión, preparación del texto, dimensión y normalización con el modelo de consulta. Dos modelos con la misma dimensión pueden usar espacios incompatibles. Registrar red, snapshot y hash del manifiesto. Verificar una muestra con el ID de catálogo real:
+
+```sh
+enrichments lookup-vector "$SQLITE_EDITION_DIR/embeddings.sqlite" \
+  --network "$NETWORK" --catalog-id "$CATALOG_ID"
+```
+
+Contrastar dimensión declarada, longitud efectiva, números finitos, norma esperada y etiquetas de la muestra. Si la edición está particionada revisar `parts[]` en el manifiesto y `docs/METADATA_ENRICHMENT_PACKAGE.md` del módulo. Conservar los flotantes originales para Solr cuantizado. Mantener separadas la edición de vectores en `embeddings/` y las ocurrencias de `ImportEnrichments` en `enrichments/`. Para comparar con el schema y probar KNN seguir `vufind_semantic_config`.

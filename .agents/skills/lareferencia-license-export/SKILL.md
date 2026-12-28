@@ -1,6 +1,6 @@
 ---
 name: lareferencia-license-export
-description: Extraer y normalizar declaraciones de licencia de dc.rights en LA Referencia. Usar para inventarios de valores, cobertura por ítem o desgloses por familia y país.
+description: Extraer y normalizar declaraciones de licencia de dc.rights en LA Referencia. Usar para inventarios de valores, cobertura por ítem o desgloses por familia y país. Trazar L1, L2, jurisdicción y Copyright hasta VuFind.
 ---
 
 # Exportación y normalización de licencias
@@ -52,3 +52,16 @@ En la salida de enriquecimientos de esquema 4, los avisos de Copyright van en `d
 Contar Copyright en todos los ítems que contengan la declaración, incluso cuando coexista con CC u otra familia. Para «solo Copyright», exigir que el conjunto de familias sea exactamente `{Copyright}`.
 
 Consultar los antecedentes metodológicos de la campaña v5 en el [documento de trabajo de normalización de licencias](https://github.com/LA-Referencia-IOI/lareferencia-license-normalization/blob/main/docs/LICENSE_NORMALIZATION_WORKING_PAPER.md).
+
+## Trazar una licencia hasta el buscador
+
+Elegir un ítem con detalle y otro sin jurisdicción. Conservar el literal original y contrastarlo con el diccionario de la misma edición antes de revisar las ocurrencias `rights`. L1 agrupa valores normalizados y L2 aporta detalle. Para términos institucionales, comprobar la categoría `INSTITUTIONAL` y su detalle L2.
+
+| Campo publicado por rights | Propiedad | Calificador XOAI del perfil LR |
+|---|---|---|
+| `dc.rights.license_l1` | `value` | `enr_license_l1` |
+| `dc.rights.license_l2` | `value` | `enr_license_l2` |
+| `dc.rights.license_l2` | `jurisdiction` | `enr_jurisdiction` |
+| `dc.rights.copyright` | `value` | `enr_copyright` |
+
+Verificar `jurisdiction` en la misma ocurrencia L2. No inferirla del país del repositorio ni reconstruir asociaciones por posición entre listas independientes. Comparar por ID de catálogo con `lareferencia-metadata-enrichment` y seguir `docs/VUFIND5LR.md` para los destinos completos. La faceta pública usa L1. Contar documentos bajo los filtros efectivos, no ocurrencias. Con `lareferencia-vufind` comprobar la traducción del código en ES, EN y PT, la guía y el enlace a la fuente para confirmar las condiciones de uso.

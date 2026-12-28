@@ -179,6 +179,17 @@ Las planillas anteriores sin esa columna conservan los tags al actualizar. Una c
 o `[]` en una columna presente los elimina. La exportación incluye los tags y mantiene su
 alcance actual: todas las fuentes, independientemente del filtro visible en la UI.
 
+Si una acción exclusivamente manual tiene `scheduleEnabled: true` en la columna
+`actionsJson`, la validación del XLSX identifica la fila, el acrónimo y la acción.
+Cambia ese valor a `false` y vuelve a validar. La importación comprueba todo el
+archivo antes de guardar y devuelve `422 NETWORK_IMPORT_INVALID` si hay filas inválidas.
+
+La [limpieza de metadatos huérfanos](METADATA_CLEANUP.md) requiere `RUN_ACTION`
+con `METADATA_ORPHAN_CLEANUP_ACTION` habilitada globalmente y para la fuente.
+El cron y `RUN_ENABLED_ACTIONS` la omiten. La API devuelve `scheduleEnabled: false`
+aunque exista una programación antigua y rechaza activarla con `ACTION_MANUAL_ONLY`.
+La acción de limpieza de snapshots (`NETWORK_CLEAN_ACTION`) sigue siendo programable.
+
 La persistencia usa `network_tag(network_id, tag)`, clave primaria compuesta, índice
 `(tag, network_id)` y borrado en cascada. Antes de ejecutar este código debe aplicarse la
 migración Flyway `V5.0.0.16__Network_tags.sql` mediante el mecanismo del módulo shell;
@@ -212,7 +223,26 @@ Ejemplo de creación o reemplazo:
 }
 ```
 
-La API valida que la URL sea absoluta, que el cron sea válido, que el acrónimo no esté repetido y que cada relación exista. Si cambia el cron, reprograma la red a través del mecanismo existente.
+La API valida que la URL sea absoluta, que el cron sea válido, que el acrónimo no esté repetido y que cada relación exista. Al editar una fuente, cambiar o quitar el cron actualiza la programación después de confirmar la transacción.
+
+En el motor `legacy`, al crear una fuente con `POST /api/v5/networks` o mediante la
+importación XLSX de la API, Harvester registra el horario después de confirmar la
+transacción. La primera ejecución corresponde a la próxima fecha del cron. Por ejemplo,
+`0 0 2 * * *` programa la fuente para las próximas 02:00. Si `scheduleCronExpression`
+se omite, es `null` o está en blanco, la fuente queda sin horario.
+
+En una importación XLSX, el registro espera a que se guarden todas las filas y sus
+políticas de `actionsJson`. Si se revierte la transacción, no se registra ninguna
+tarea del archivo. Flowable conserva su comportamiento anterior.
+
+Al reiniciar, Harvester inicializa las políticas que faltan para el motor activo.
+Conserva las opciones guardadas por fuente, su programación y el último editor.
+En cada política, `configuration` contiene los valores propios de la fuente y
+`effectiveConfiguration` incluye los valores globales heredados. Para heredar una
+opción, omitir su clave en `configuration` al reemplazar la política y conservar
+las demás opciones propias. Un `false` explícito prevalece sobre un `true` global.
+Los valores copiados en arranques anteriores se mantienen.
+[Ejemplo de herencia](WORKFLOW_ACTIONS.md#source-policies-on-restart).
 
 La eliminación requiere `ROLE_ADMIN`, que no haya tareas en ejecución o cola y el encabezado:
 
@@ -221,6 +251,46 @@ X-Confirm-Network-Deletion: NETWORK
 ```
 
 La eliminación devuelve `202 Accepted`, invoca `NETWORK_DELETE_ACTION` y queda sujeta a la ejecución asíncrona del worker ya configurado.
+
+### Intercambio XLSX de fuentes
+
+Admin y los comandos `networks-table-dump` y `networks-table-update` de Shell
+comparten la hoja `Fuentes` de 21 columnas. Ambos identifican cada fuente por
+`acronym`. El valor `sourceId` es informativo. Cambiar el acrónimo al importar en
+modo `UPSERT` puede crear otra fuente.
+
+| Método | Ruta | Resultado |
+|---|---|---|
+| GET | `/api/v5/network-transfers/export.xlsx` | Exporta todas las fuentes y las políticas guardadas del motor activo. |
+| POST | `/api/v5/network-transfers/import/validate` | Devuelve las operaciones y los errores por fila sin guardar. |
+| POST | `/api/v5/network-transfers/import` | Valida y aplica la planilla en una transacción. |
+
+Las tres operaciones requieren el rol `ADMIN`. Los POST reciben `file` como
+multipart y el parámetro `mode` admite `UPSERT` (predeterminado), `CREATE_ONLY` o
+`UPDATE_ONLY`. Shell usa `UPSERT`. El límite de entrada es de 10 MiB y 10 000 filas
+de datos. Las columnas obligatorias son `acronym`, `name`, `institutionName` y
+`originUrl`. Para actualizar, partir de una exportación completa. Omitir otros
+campos básicos puede restablecerlos a sus valores predeterminados.
+
+| Campo | Comportamiento al importar |
+|---|---|
+| `published` | Vacío o ausente significa `false`. Solo se aceptan `true` y `false`, sin distinguir mayúsculas. |
+| `metadataPrefix`, `metadataStoreSchema` | Vacíos se completan con `oai_dc` y `xoai`, respectivamente. |
+| `attributeProfile` | Se resuelve por identificador o clase instalada. Si está vacío, se valida la referencia de `attributesJson`. |
+| `actionsJson` | Se reemplazan las políticas enumeradas. Las omitidas se conservan. Se comprueban las claves, las restricciones de programación y la configuración contra el catálogo del motor de destino. |
+| `tagsJson` | Sin columna se conservan las etiquetas. Una celda vacía o `[]` las elimina. |
+| `resourceLinkXpathsJson` | Con columna se reemplazan los XPath. Si falta, se conservan salvo los formatos que especifiquen los atributos históricos. |
+
+Las planillas anteriores de Shell de 19 columnas siguen siendo válidas. Carecen
+de `actionsJson` y `tagsJson`, por lo que no pueden reproducir esas decisiones
+al crear fuentes. Revisar la programación antes de activar la cosecha. El XLSX
+no instala perfiles, validadores, transformadores ni acciones globales. Las
+referencias deben existir en destino. Usar el mismo motor en ambos extremos
+porque `actionsJson` identifica las acciones por clave y no incluye el motor.
+
+La API comprueba las tareas activas y en cola al actualizar y gestiona la
+reprogramación al confirmar la transacción. Shell opera directamente sobre
+la base. Para trabajar sin Harvester, consultar la [guía de Shell](../lareferencia-shell/README.md#source-spreadsheets).
 
 ### Validadores, transformadores y reglas
 
@@ -310,6 +380,8 @@ Ejemplo de cuerpo para `POST /api/v5/validators/{id}/rules`. Este perfil XOAI id
 El prefijo predefinido `xoai` corresponde a `http://www.lyncode.com/xoai` y funciona también cuando el XML declara ese espacio de nombres como predeterminado. Para otro vocabulario se puede añadir a `configuration` un mapa como `"namespaces": {"mods": "http://www.loc.gov/mods/v3"}` y usar ese prefijo en ambas expresiones. Una expresión inválida o un resultado del tipo equivocado produce HTTP 422 al probar o guardar el borrador. El cuerpo del error identifica `field` y `code`.
 
 #### Selectores de ocurrencias XPath
+
+Al generar un XPath desde un campo XOAI, `dc.title` incluye valores directos y descendientes, `dc.title:value` solo los directos y `dc.title.*` solo los descendientes. El editor conserva las expresiones XPath ya guardadas. Antes de regenerarlas, revisá el [alcance de la selección y sus efectos en las transformaciones](VALIDACION_COMPATIBILIDAD.md#selección-de-valores-xoai).
 
 Los tipos nuevos son `validator--content-length-validator-rule-xpath`, `validator--regex-content-validator-rule-xpath`, `transformer--remove-duplicate-occurrences-rule-xpath` y `transformer--remove-empty-occurrences-rule-xpath`. La API sigue aceptando los identificadores anteriores terminados en `-v5` y los nombres de clase terminados en `RuleV5` en los perfiles guardados o exportados. El selector se guarda en `configuration.expression` y los prefijos personalizados en `configuration.namespaces`. Los validadores admiten los mismos límites de longitud o patrón y cuantificadores que sus equivalentes de campo.
 
@@ -435,7 +507,7 @@ El cuerpo de un comando es:
 Los tipos disponibles son:
 
 - `RUN_ACTION`: requiere `actionName` configurado.
-- `RUN_ENABLED_ACTIONS`: ejecuta las acciones habilitadas de la red.
+- `RUN_ENABLED_ACTIONS`: en legacy, **Ejecutar flujo programado ahora** aplica la misma selección que una ejecución programada, incluso si la fuente no tiene cron. Una acción con `enabled=true` y `scheduleEnabled=false` se puede ejecutar por separado con `RUN_ACTION`. En Flowable, el comando inicia el proceso principal `networkProcessing`. [Configuración en Admin](WORKFLOW_ACTIONS.md#source-actions-and-scheduling)
 - `CANCEL_ALL`: detiene y limpia la cola de la red.
 - `RESCHEDULE`: vuelve a programar la red según su cron.
 
@@ -450,7 +522,10 @@ Verificados en `ApiV5ManagementController`, `ApiV5ApplicationActionController`, 
 | Método | Ruta | Descripción |
 |---|---|---|
 | GET/POST/PUT/DELETE | `/api/v5/application-actions` (más `/{actionKey}`, `/{actionKey}/usage`, `/{actionKey}/move`, `/refresh`) | Catálogo global de acciones y su uso. |
-| GET/PUT | `/api/v5/worker-configurations` (más `/{workerKey}`, `/configuration`) | Configuración de workers por instalación. |
+| GET/POST/PUT | `/api/v5/indexing-profiles` y `/{workerKey}` | Perfiles de indexación del motor legacy. Los administradores pueden crear, duplicar y editar perfiles personalizados. [Configuración y ejemplo](WORKFLOW_ACTIONS.md#custom-indexing-profiles). |
+| GET | `/api/v5/worker-configurations` | Configuraciones de workers por instalación. |
+| GET/PUT | `/api/v5/worker-configurations/{workerKey}` | Consulta o actualiza los parámetros. En perfiles de indexación Solr conserva los valores omitidos. En los demás workers reemplaza la configuración. |
+| DELETE | `/api/v5/worker-configurations/{workerKey}` | Solo ADMIN. Elimina la configuración de un worker no disponible (204). Devuelve 404 si no existe y 409 si está disponible o es un perfil de indexación. |
 | POST | `/api/v5/dark/naans/{arkNaan}/preview`, `.../stage`, `.../reconcile` | Operaciones dARK por NAAN (las rutas reales son por NAAN, no `networks/{networkId}`). |
 | GET/POST | `/api/v5/network-transfers` | Transferencias entre redes. |
 | GET/POST/PUT/DELETE | `/api/v5/users` y `/api/v5/users/{username}` | Administración de usuarios locales (ADMIN). |
@@ -458,6 +533,42 @@ Verificados en `ApiV5ManagementController`, `ApiV5ApplicationActionController`, 
 | GET/POST/DELETE | `/api/v5/service-accounts/{id}/tokens` y `.../tokens/{tokenId}` | Listado, emisión y revocación de tokens (ADMIN). |
 | POST | `/api/v5/networks/{id}/metadata-cleanup/preview` | Vista previa de limpieza de metadata. |
 | GET/POST | `/api/v5/validators` y `/api/v5/transformers` (con `/{id}`, `/{id}/rules`, `/{id}/rules/{ruleId}`, `/{id}/clone`, `/{id}/export`, `/{id}/usage`) | CRUD, clonado, uso y exportación de reglas y transformaciones. |
+
+### Uso de una acción global
+
+`GET /api/v5/application-actions/{actionKey}/usage` conserva su contrato para clientes existentes.
+En el motor legacy, los conteos y el listado se calculan a partir de las propiedades históricas
+de las fuentes. Pueden incluir fuentes inactivas u omitir fuentes programadas. Un resultado
+de cero no garantiza que la acción esté en desuso.
+
+Al deshabilitar una acción, Admin pide revisar los flujos de las fuentes sin consultar
+este endpoint. Para revisar una fuente concreta, consultá
+`GET /api/v5/networks/{networkId}/actions/{actionKey}` y comprobá el estado global,
+la habilitación y la programación de la acción junto con el horario de la fuente.
+La deshabilitación global conserva las configuraciones individuales.
+
+### Configuración compartida para publicar y retirar
+
+En legacy, consultar `GET /api/v5/application-actions/{actionKey}` y usar
+`definition.workerKeys` para identificar la configuración activa. Por ejemplo,
+`XOAI_DELETE_ACTION` usa `xoaiIndexer` cuando se consolida y `xoaiDeleteWorker`
+si aún conserva un destino, campo de red o carril diferente.
+
+Para modificar XOAI, semántica por API o semántica precalculada, leer primero
+`GET /api/v5/worker-configurations/{workerKey}` y enviar en el `PUT` la
+configuración completa del worker activo. Estas tres configuraciones se
+reemplazan al guardar. Al consolidar, omitir `executeIndexing` y `executeDeletion`.
+Las claves antiguas guardadas con `available=false` se pueden consultar, pero
+rechazan escrituras con `WORKER_CONFIGURATION_UNAVAILABLE`.
+[Claves y actualización](WORKFLOW_ACTIONS.md#upgrading-shared-solr-settings).
+
+### Filtros de perfiles de indexación
+
+Al crear un perfil, indicá una colección propia en `configuration.solrUrl`. El resto de los parámetros toma los valores predeterminados del descriptor. El filtro inicial de un perfil personalizado es vacío. Al editarlo por `PUT /api/v5/indexing-profiles/{workerKey}`, enviá también el `identifier` original y el `name`.
+
+En ambas rutas de actualización, omitir un campo de `configuration` conserva su valor guardado. Por ejemplo, enviar `{"configuration":{"pageSize":75}}` a `PUT /api/v5/worker-configurations/thesisIndexer` mantiene el filtro, la URL y el carril de ejecución. En tesis y perfiles personalizados, `"filterExpression": ""` acepta todos los registros válidos activos. Una expresión inválida o `null` produce HTTP 422 y deja intacta la configuración. Frontend original sigue rechazando ese campo.
+
+Si falta `filterExpression` en la configuración guardada de tesis, la indexación devuelve HTTP 409 con `THESIS_FILTER_REQUIRED`. El bloqueo alcanza a todo plan programado o de **Ejecutar todo** que incluya esa indexación, antes de encolar tareas. La retirada manual sigue disponible. Revisá y guardá el filtro en Admin antes de volver a ejecutar el plan. [Guía de operación](WORKFLOW_ACTIONS.md#thesis-portal)
 
 ## Seguridad
 
@@ -490,17 +601,23 @@ Los fallos de negocio y validación usan `application/problem+json` y RFC 9457:
 
 Los errores de validación incluyen además `violations` con los campos afectados.
 
+## Plantillas y formatos dARK
+
+`GET /api/v5/dark/metadata-options` devuelve las plantillas importables en `templates` y los destinos bibliográficos instalados por origen en `crosswalks`. La configuración de `stage` admite `l1TransformersByNetwork`, `l1TransformersBySchema` y `l2FormatsBySchema`. Para quitar una asignación envía el mapa actualizado, incluso si queda vacío.
+
+En la vista previa, `originalMetadata` conserva el significado del campo del minter y contiene el XML que se enviará. `metadataSchema` identifica la salida y `sourceSchema` el origen. Si se aplica una conversión, `sourceXml` contiene además el XML almacenado.
+
 ## Evaluación de colecciones dARK
 
 Los administradores pueden evaluar los registros activos de la última cosecha finalizada de una red. La evaluación utiliza la misma preparación de metadatos que el envío. La autorización y la aceptación por el minter se comprueban al enviar.
 
 | Método | Ruta | Resultado |
 | --- | --- | --- |
-| GET | `/api/v5/dark/networks/{networkId}/evaluation-source` | Devuelve la red, el ID de la cosecha y la cantidad de registros activos. |
-| POST | `/api/v5/dark/networks/{networkId}/evaluations` | Acepta `{"snapshotId":17,"transformerId":null}` y devuelve HTTP 202 con el ID de la evaluación. El valor `null` selecciona el mapeo integrado. Un ID aplica ese transformador solo a esta ejecución. |
+| GET | `/api/v5/dark/networks/{networkId}/evaluation-source` | Devuelve la red, el esquema almacenado (`sourceSchema`), el ID de la cosecha y la cantidad de registros activos. |
+| POST | `/api/v5/dark/networks/{networkId}/evaluations` | Acepta `{"snapshotId":17,"transformerId":null}` y devuelve HTTP 202 con el ID de la evaluación. El valor `null` selecciona la plantilla incluida para el esquema de origen, incluso si hay un perfil guardado. Un ID aplica ese transformador solo a esta ejecución. |
 | GET | `/api/v5/dark/evaluations/{id}` | Devuelve el estado (`RUNNING`, `COMPLETED` o `FAILED`), el avance, la cantidad de registros aptos, la cobertura de campos y los fallos agrupados por motivo. |
 
-Cada registro fallido se cuenta una vez, por el primer motivo que impidió prepararlo. El informe muestra hasta cinco identificadores OAI de ejemplo por motivo. La cobertura de cada campo se calcula sobre los registros aptos. Si la ejecución se interrumpe, se conserva el avance de la última página procesada.
+Cada registro fallido se cuenta una vez, por el primer motivo que impidió prepararlo. El informe muestra hasta cinco identificadores OAI de ejemplo por motivo. La cobertura de título, autores, año, tipo, idioma, editorial, derechos e identificadores alternativos se calcula sobre los registros aptos. El mapa `targetSources` agrupa sus destinos por origen de la URL. Solo el título es obligatorio entre los campos bibliográficos. También se necesita una URL HTTP o HTTPS válida y el XML original. Si la ejecución se interrumpe, se conserva el avance de la última página procesada.
 
 Cada instancia del cosechador admite una evaluación simultánea. Iniciar otra durante su ejecución o pedir una cosecha que ya fue reemplazada devuelve HTTP 409. Los diez informes más recientes se guardan en memoria hasta que se reinicia la instancia o se reemplazan por informes nuevos. La evaluación lee el catálogo y los metadatos en modo de consulta y es independiente del seguimiento y de la reserva de ARKs.
 
