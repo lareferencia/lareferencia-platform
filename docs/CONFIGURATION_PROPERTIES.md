@@ -144,6 +144,17 @@ Additional keys accepted by the same binder (not present in the file):
 `dark.minter.retry.max-retries` (default 5), `dark.minter.retry.backoff-seconds`
 (default `5,30,60,180,300`), `dark.stage.max-pages-per-run` (default `0` = unlimited).
 
+The scheduled `DARK_STAGE_ACTION` defaults to incremental in the supplied
+`config/beans/dark.actions.xml`. For an external configuration, set the
+`incremental` property of `darkStageNetworkAction` to `true` to enable it.
+Keeping the old `false` value preserves full processing. Deploy the matching
+core and dARK libraries together. No database migration is required.
+
+Incremental runs trust the source hash for confirmed drafts and publications.
+After changing templates, target selection or L2 settings, run the individual
+network action with **Incremental** unchecked (`incremental: false`) and a
+zero page limit. This recomputes the deposit and sends only necessary updates.
+
 The stage settings below live in the existing dARK configuration JSON.
 The first available L1 assignment wins in this order.
 

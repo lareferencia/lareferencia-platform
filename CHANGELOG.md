@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- dARK reads tracking by page and uses the existing SQLite ID index for ordered
+  catalog scans. Scheduled incremental staging skips unchanged confirmed drafts
+  and publications before loading XML. Run a full pass after mapping changes.
+  [Configuration and upgrade notes](docs/CONFIGURATION_PROPERTIES.md)
+
 ## 5.0.0-rc7
 
 RC7 changes how rules select XOAI values, how sources are scheduled and how enriched metadata reaches search indexes. It also adds configurable indexing profiles and a preview of the metadata sent to dARK.
