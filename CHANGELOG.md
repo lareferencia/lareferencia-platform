@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- Validation saves valid and transformed counts every 1,000 records and at
+  completion. It streams incremental changes and skips redundant diagnostic
+  cleanup on fresh runs. dARK Enrichment looks up published ARKs by page.
+  Existing profiles and database schemas still work.
+  [Validation and compatibility](docs/VALIDACION_COMPATIBILIDAD.md#progreso-de-la-validación-por-bloques)
+
 - dARK reads tracking by page and uses the existing SQLite ID index for ordered
   catalog scans. Scheduled incremental staging skips unchanged confirmed drafts
   and publications before loading XML. Run a full pass after mapping changes.

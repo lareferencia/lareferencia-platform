@@ -2,6 +2,16 @@
 
 El motor abre las filas de reglas con los nombres actuales y los de los paquetes históricos `org.lareferencia.backend.validation.validator` y `org.lareferencia.backend.validation.transformer`. Resuelve el tipo al cargar la regla, también para el validador embebido de normalización. Los textos de diccionarios, expresiones y descripciones conservan su valor. La actualización de binarios no requiere una migración de perfiles.
 
+## Progreso de la validación por bloques
+
+El porcentaje de avance de la tarea sigue contando cada registro. El cosechador guarda los contadores de registros válidos y transformados cada 1.000 registros procesados y al finalizar. Si la tarea procesa menos de 1.000 registros, los contadores se actualizan al cierre. Una cancelación normal guarda el bloque parcial y deja la validación detenida.
+
+En una validación incremental, los contadores parciales corresponden a los registros nuevos y modificados. Los totales finales incluyen los registros heredados y excluyen las bajas. El cosechador reemplaza los diagnósticos de los registros modificados y conserva los de los registros sin cambios. En una validación completa genera los diagnósticos desde cero.
+
+La validación incremental lee las bajas y después los cambios activos sin cargar toda la lista en memoria. Si el catálogo histórico carece de la columna `change_type`, el cosechador realiza una validación completa. También se puede elegir la validación completa para volver a procesar todos los registros activos. Estos cambios no requieren migrar bases ni editar perfiles.
+
+Cuando el perfil incluye **dARK Enrichment**, la regla consulta el seguimiento local por página y solo agrega ARK publicados. Si una regla previa cambia el identificador OAI-PMH por otro que no figura en la página, lo consulta individualmente. La vista previa de un registro mantiene la consulta individual.
+
 ## Selección de valores XOAI
 
 Desde RC7, una ruta simple selecciona los campos `value` del elemento indicado y de todos sus descendientes en orden documental. Se conservan las repeticiones. La misma selección se aplica al validar, evaluar filtros de indexación, transformar, sustituir y eliminar valores.

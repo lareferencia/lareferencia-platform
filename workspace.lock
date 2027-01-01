@@ -17,7 +17,7 @@
       "name": "lareferencia-core-lib",
       "path": "lareferencia-core-lib",
       "url": "https://github.com/lareferencia/lareferencia-core-lib",
-      "commit": "de2f97e7f948fa5a35ee8dbdec771af1206adf43"
+      "commit": "64001bf17f791d2fa2461fb69ffa7122c807de5d"
     },
     {
       "name": "lareferencia-entity-lib",
@@ -89,7 +89,7 @@
       "name": "lareferencia-dark-lib",
       "path": "lareferencia-dark-lib",
       "url": "https://github.com/lareferencia/lareferencia-dark-lib",
-      "commit": "83484636e5c4b9feeb3fa2211a7d32be11c89257"
+      "commit": "0184e70510ac4025319852ed4d56fd4eeb5db5ee"
     },
     {
       "name": "lareferencia-metadata-tools",
